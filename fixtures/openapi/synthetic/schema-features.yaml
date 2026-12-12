@@ -1,0 +1,197 @@
+# Spec sintética: recursos de schema que o corpus do Open Finance não cobre ou cobre pouco
+# (discriminator, herança com allOf, additionalProperties com schema, recursão, multipart,
+# nullable, enums inline, nomes de componente inválidos, operação sem operationId).
+openapi: 3.0.3
+info:
+  title: Synthetic Schema Features
+  version: 2.1.0
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [cat, dog]
+        - name: Authorization
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de pets.
+          content:
+            application/json; charset=utf-8:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pet'
+                  page:
+                    type: object
+                    properties:
+                      number:
+                        type: integer
+                        format: int32
+                      total:
+                        type: integer
+                        format: int64
+                  tags:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  extra:
+                    type: object
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pet'
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                metadata:
+                  $ref: '#/components/schemas/Pet'
+      responses:
+        '201':
+          description: Criado.
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+  /trees/{treeId}:
+    get:
+      parameters:
+        - name: treeId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Uma árvore.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeNode'
+components:
+  responses:
+    Problem:
+      description: Erro.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+              status:
+                type: integer
+  schemas:
+    Pet:
+      type: object
+      required: [id, kind]
+      discriminator:
+        propertyName: kind
+        mapping:
+          cat: '#/components/schemas/Cat'
+          dog: '#/components/schemas/Dog'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    BasePet:
+      type: object
+      required: [id, kind]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+        name:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 60
+        birthDate:
+          type: string
+          format: date
+        updatedAt:
+          type: string
+          format: date-time
+    Cat:
+      allOf:
+        - $ref: '#/components/schemas/BasePet'
+        - type: object
+          properties:
+            livesLeft:
+              type: integer
+              minimum: 0
+              maximum: 9
+    Dog:
+      allOf:
+        - $ref: '#/components/schemas/BasePet'
+        - type: object
+          required: [goodBoy]
+          properties:
+            goodBoy:
+              type: boolean
+            size:
+              type: string
+              enum: [small, medium, large]
+    DescribedPet:
+      description: Alias com descrição, no estilo das specs do Open Finance.
+      allOf:
+        - $ref: '#/components/schemas/BasePet'
+        - type: object
+          description: Só acrescenta descrição.
+    TreeNode:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/TreeNode'
+    Money:
+      type: string
+      pattern: '^\d{1,15}\.\d{2,4}$'
+      x-cds-type: AmountString
+    Price:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        currency:
+          type: string
+    X-V:
+      type: string
+      pattern: '^\d+\.\d+\.\d+$'
+    Level-Code:
+      type: object
+      properties:
+        code:
+          type: string

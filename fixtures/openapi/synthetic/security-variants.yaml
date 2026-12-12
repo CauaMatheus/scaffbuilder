@@ -1,0 +1,116 @@
+# Spec sintética: esquemas de segurança que o corpus do Open Finance não cobre
+# (http bearer, http basic, apiKey em header exigida) e combinações OU/E.
+openapi: 3.0.3
+info:
+  title: Synthetic Security Variants
+  version: 1.0.0
+servers:
+  - url: https://api.example.test/v1
+security:
+  - ApiKeyHeader: []
+tags:
+  - name: Reports
+paths:
+  /reports:
+    get:
+      operationId: listReports
+      tags: [Reports]
+      responses:
+        '200':
+          description: Lista de relatórios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+  /reports/{reportId}:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getReport
+      tags: [Reports]
+      security:
+        - BearerJwt: []
+        - BasicAuth: []
+          ApiKeyHeader: []
+      responses:
+        '200':
+          description: Um relatório.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+  /health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '204':
+          description: Sem conteúdo.
+  /exports:
+    post:
+      operationId: createExport
+      tags: [Reports]
+      security:
+        - ClientCredentials: [reports:write]
+        - AuthCode: [reports:write, 'tenant:tenantId', openId]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reportId]
+              properties:
+                reportId:
+                  type: string
+                  format: uuid
+      responses:
+        '202':
+          description: Exportação aceita.
+components:
+  securitySchemes:
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    BearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    BasicAuth:
+      type: http
+      scheme: basic
+    ClientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example.test/token
+          scopes:
+            reports:write: Criar exportações.
+    AuthCode:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.example.test/authorize
+          tokenUrl: https://auth.example.test/token
+          scopes:
+            reports:write: Criar exportações.
+            openid: OpenID Connect.
+  schemas:
+    Report:
+      type: object
+      required: [id, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 120
