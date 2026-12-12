@@ -1,7 +1,7 @@
 // Leitura do YAML (ou JSON) de uma spec, com proteções contra documentos maliciosos:
 // tamanho máximo e limite de aliases, para evitar expansão exponencial ("billion laughs").
 
-import { parseDocument } from 'yaml';
+import { LineCounter, parseDocument } from 'yaml';
 import type { Diagnostics } from './diagnostics.ts';
 import { isObject } from './pointer.ts';
 
@@ -18,11 +18,12 @@ export function readYaml(text: string, diagnostics: Diagnostics): Record<string,
     return undefined;
   }
 
-  const document = parseDocument(text, { uniqueKeys: true, prettyErrors: false });
+  const lineCounter = new LineCounter();
+  const document = parseDocument(text, { uniqueKeys: true, prettyErrors: false, lineCounter });
   if (document.errors.length > 0) {
     for (const error of document.errors) {
-      const position = error.linePos?.[0];
-      const where = position ? ` (linha ${position.line}, coluna ${position.col})` : '';
+      const position = lineCounter.linePos(error.pos[0]);
+      const where = ` (linha ${position.line}, coluna ${position.col})`;
       diagnostics.error('yaml-syntax', `YAML inválido${where}: ${error.message}`, '#');
     }
     return undefined;
