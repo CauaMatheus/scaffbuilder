@@ -54,7 +54,7 @@ describe('fluxos', () => {
     const flow = useFlows.getState().flows.op!;
     expect(flow.calls.map((c) => c.id)).toEqual(['call-1']);
     expect(flow.mappings).toEqual([]);
-    expect(flow.layout).toEqual({ positions: { 'call-1': { x: 0, y: 0 } }, toggled: { 'call-1': ['body.data'] } });
+    expect(flow.layout).toEqual({ positions: { 'call-1': { x: 0, y: 0 } }, sizes: {}, toggled: { 'call-1': ['body.data'] } });
   });
 
   it('migra o que a versão anterior da tela salvou no navegador', () => {

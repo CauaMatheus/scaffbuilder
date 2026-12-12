@@ -2,11 +2,11 @@
 //
 // Guarda as specs (o texto inteiro, porque o browser não guarda o caminho dos arquivos), qual
 // é a principal e, para cada operação da principal, o fluxo: chamadas às secundárias,
-// ligações entre campos e o layout do canvas. É gravado com chaves em ordem alfabética, para
+// "Para cada" (D9), condições, ligações entre campos e o layout do canvas. É gravado com chaves em ordem alfabética, para
 // dar diff limpo no git, e versões antigas do formato são migradas ao abrir.
 
 export const PROJECT_FORMAT = 'scaffbuilder-project';
-export const PROJECT_FORMAT_VERSION = 2;
+export const PROJECT_FORMAT_VERSION = 3;
 
 export interface ProjectApi {
   /** Identificador único no projeto; vira prefixo de classes em colisões de nome (D22). */
@@ -29,11 +29,37 @@ export interface FieldRef {
   field: string;
 }
 
+export type GuardValue = string | number | boolean;
+export type GuardOperator = 'equals' | 'notEquals' | 'in' | 'isTrue' | 'isFalse' | 'exists' | 'notExists';
+
+/** Condição de uma chamada (D9): a chamada só acontece se `field` satisfizer o operador. */
+export interface Guard {
+  field: FieldRef;
+  operator: GuardOperator;
+  /** Valor para `equals` e `notEquals`; lista de valores para `in`. */
+  value?: GuardValue | GuardValue[];
+}
+
 /** Chamada a uma operação de uma API secundária. */
 export interface Call {
   id: string;
   apiId: string;
   operationId: string;
+  /** "Para cada" dentro do qual a chamada roda, uma vez por item. */
+  loop?: string;
+  guard?: Guard;
+}
+
+/**
+ * "Para cada" (D9): roda as chamadas de dentro uma vez por item da lista `source`. Os campos
+ * mapeados para os itens de `target` formam um elemento dessa lista por item.
+ */
+export interface Loop {
+  id: string;
+  /** Campo de lista (sem `[]`) de onde vêm os itens: `{ node: 'call-1', field: 'res:body.data' }`. */
+  source: FieldRef;
+  /** Campo de lista que recebe um elemento por item. */
+  target?: FieldRef;
 }
 
 export interface Mapping {
@@ -42,18 +68,30 @@ export interface Mapping {
   target: FieldRef;
 }
 
+export interface Size {
+  width: number;
+  height: number;
+}
+
 export interface FlowLayout {
+  /** Posições dos nós; para chamadas dentro de um "Para cada", relativas a ele. */
   positions: Record<string, XY>;
+  /** Tamanho dos nós redimensionáveis ("Para cada"). */
+  sizes: Record<string, Size>;
   /** Por nó, os caminhos cujo estado aberto/fechado difere do padrão do canvas. */
   toggled: Record<string, string[]>;
 }
 
 export interface Flow {
   calls: Call[];
+  loops: Loop[];
   mappings: Mapping[];
   layout: FlowLayout;
-  /** Próximo número de chamada; números não são reaproveitados, para os ids ficarem estáveis. */
+  /** Listas de destino com streaming desligado pela pessoa (D30), como `node|field`. */
+  streamingOff: string[];
+  /** Próximos números de chamada e de "Para cada"; não são reaproveitados, para os ids ficarem estáveis. */
   nextCall: number;
+  nextLoop: number;
 }
 
 export interface ProjectFile {
@@ -92,7 +130,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function emptyFlow(): Flow {
-  return { calls: [], mappings: [], layout: { positions: {}, toggled: {} }, nextCall: 1 };
+  return {
+    calls: [],
+    loops: [],
+    mappings: [],
+    layout: { positions: {}, sizes: {}, toggled: {} },
+    streamingOff: [],
+    nextCall: 1,
+    nextLoop: 1,
+  };
+}
+
+/** Chave de um campo usada em listas como `streamingOff`. */
+export function fieldKey(ref: FieldRef): string {
+  return `${ref.node}|${ref.field}`;
 }
 
 export function mappingId(source: FieldRef, target: FieldRef): string {
@@ -114,7 +165,7 @@ export function parseProject(text: string): ProjectParseResult {
     return { ok: false, error: 'O arquivo não é um projeto do scaffbuilder.' };
   }
   const version = data.formatVersion;
-  if (version !== 1 && version !== PROJECT_FORMAT_VERSION) {
+  if (version !== 1 && version !== 2 && version !== PROJECT_FORMAT_VERSION) {
     return { ok: false, error: `Versão de projeto ${String(version)} não suportada.` };
   }
 
@@ -138,7 +189,7 @@ export function parseProject(text: string): ProjectParseResult {
     ...(typeof data.principalId === 'string' ? { principalId: data.principalId } : {}),
     ...(typeof data.selectedOperationId === 'string' ? { selectedOperationId: data.selectedOperationId } : {}),
   };
-  return { ok: true, project, warnings, ...(version === 1 ? { migratedFrom: 1 } : {}) };
+  return { ok: true, project, warnings, ...(version !== PROJECT_FORMAT_VERSION ? { migratedFrom: version } : {}) };
 }
 
 function isXY(value: unknown): value is XY {
@@ -149,6 +200,24 @@ function isFieldRef(value: unknown): value is FieldRef {
   return isRecord(value) && typeof value.node === 'string' && typeof value.field === 'string';
 }
 
+const GUARD_OPERATORS = new Set<string>(['equals', 'notEquals', 'in', 'isTrue', 'isFalse', 'exists', 'notExists']);
+
+function isGuardValue(value: unknown): value is GuardValue {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
+function normalizeGuard(raw: unknown): Guard | undefined {
+  if (!isRecord(raw) || !isFieldRef(raw.field) || typeof raw.operator !== 'string' || !GUARD_OPERATORS.has(raw.operator)) {
+    return undefined;
+  }
+  const value = Array.isArray(raw.value) ? raw.value.filter(isGuardValue) : isGuardValue(raw.value) ? raw.value : undefined;
+  return {
+    field: { node: raw.field.node, field: raw.field.field },
+    operator: raw.operator as GuardOperator,
+    ...(value !== undefined ? { value } : {}),
+  };
+}
+
 /** Completa valores ausentes e descarta entradas inválidas de um fluxo lido de arquivo. */
 export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Flow {
   const flow = emptyFlow();
@@ -157,7 +226,24 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
 
   for (const call of Array.isArray(raw.calls) ? raw.calls : []) {
     if (isRecord(call) && typeof call.id === 'string' && typeof call.apiId === 'string' && typeof call.operationId === 'string') {
-      flow.calls.push({ id: call.id, apiId: call.apiId, operationId: call.operationId });
+      const guard = call.guard === undefined ? undefined : normalizeGuard(call.guard);
+      if (call.guard !== undefined && !guard) dropped++;
+      flow.calls.push({
+        id: call.id,
+        apiId: call.apiId,
+        operationId: call.operationId,
+        ...(typeof call.loop === 'string' ? { loop: call.loop } : {}),
+        ...(guard ? { guard } : {}),
+      });
+    } else dropped++;
+  }
+  for (const loop of Array.isArray(raw.loops) ? raw.loops : []) {
+    if (isRecord(loop) && typeof loop.id === 'string' && isFieldRef(loop.source)) {
+      flow.loops.push({
+        id: loop.id,
+        source: { node: loop.source.node, field: loop.source.field },
+        ...(isFieldRef(loop.target) ? { target: { node: loop.target.node, field: loop.target.field } } : {}),
+      });
     } else dropped++;
   }
   for (const mapping of Array.isArray(raw.mappings) ? raw.mappings : []) {
@@ -174,8 +260,16 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
   for (const [node, paths] of Object.entries(isRecord(layout.toggled) ? layout.toggled : {})) {
     if (Array.isArray(paths)) flow.layout.toggled[node] = paths.filter((p): p is string => typeof p === 'string');
   }
-  const highest = Math.max(0, ...flow.calls.map((c) => Number(/^call-(\d+)$/.exec(c.id)?.[1] ?? 0)));
-  flow.nextCall = Math.max(typeof raw.nextCall === 'number' ? raw.nextCall : 1, highest + 1);
+  for (const [node, size] of Object.entries(isRecord(layout.sizes) ? layout.sizes : {})) {
+    if (isRecord(size) && typeof size.width === 'number' && typeof size.height === 'number') {
+      flow.layout.sizes[node] = { width: size.width, height: size.height };
+    }
+  }
+  flow.streamingOff = Array.isArray(raw.streamingOff) ? raw.streamingOff.filter((k): k is string => typeof k === 'string') : [];
+  const highest = (prefix: string, ids: string[]) =>
+    Math.max(0, ...ids.map((id) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(id)?.[1] ?? 0)));
+  flow.nextCall = Math.max(typeof raw.nextCall === 'number' ? raw.nextCall : 1, highest('call', flow.calls.map((c) => c.id)) + 1);
+  flow.nextLoop = Math.max(typeof raw.nextLoop === 'number' ? raw.nextLoop : 1, highest('loop', flow.loops.map((l) => l.id)) + 1);
 
   if (dropped > 0) warnings.push(`Fluxo ${key}: ${dropped} entrada(s) inválida(s) foram descartadas.`);
   return flow;

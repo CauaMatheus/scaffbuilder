@@ -36,7 +36,7 @@ describe('arquivo de projeto', () => {
       flows: { op: connect(flow, { node: 'input', field: 'req:path.id' }, { node: 'call-1', field: 'req:path.clientId' }) },
     };
     const parsed = parseProject(serializeProject(project));
-    expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: 2, ...project } });
+    expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: 3, ...project } });
   });
 
   it('migra o formato 1 do app web', () => {
@@ -66,6 +66,9 @@ describe('arquivo de projeto', () => {
     expect(parsed.migratedFrom).toBe(1);
     expect(parsed.project.flows.op).toEqual({
       calls: [{ id: 'call-2', apiId: 'b', operationId: 'getB' }],
+      loops: [],
+      streamingOff: [],
+      nextLoop: 1,
       mappings: [
         {
           id: 'input|req:path.id->call-2|req:path.bId',
@@ -73,7 +76,7 @@ describe('arquivo de projeto', () => {
           target: { node: 'call-2', field: 'req:path.bId' },
         },
       ],
-      layout: { positions: { output: { x: 900, y: 0 }, 'call-2': { x: 5, y: 6 } }, toggled: { output: ['body.data'] } },
+      layout: { positions: { output: { x: 900, y: 0 }, 'call-2': { x: 5, y: 6 } }, sizes: {}, toggled: { output: ['body.data'] } },
       nextCall: 3,
     });
   });
@@ -82,22 +85,34 @@ describe('arquivo de projeto', () => {
     const parsed = parseProject(
       JSON.stringify({
         format: 'scaffbuilder-project',
-        formatVersion: 2,
+        formatVersion: 3,
         apis: [],
-        flows: { op: { calls: [{ id: 'call-7', apiId: 'x', operationId: 'y' }, { id: 1 }], mappings: [{ source: 'x' }], nextCall: 2 } },
+        flows: {
+          op: {
+            calls: [{ id: 'call-7', apiId: 'x', operationId: 'y' }, { id: 1 }, { id: 'call-8', apiId: 'x', operationId: 'z', guard: { operator: 'nada' } }],
+            loops: [{ id: 'loop-4', source: { node: 'call-7', field: 'res:body.items' } }, { id: 'loop-5' }],
+            mappings: [{ source: 'x' }],
+            nextCall: 2,
+          },
+        },
       }),
     );
     if (!parsed.ok) throw new Error(parsed.error);
-    expect(parsed.project.flows.op?.calls.map((c) => c.id)).toEqual(['call-7']);
-    expect(parsed.project.flows.op?.nextCall).toBe(8);
-    expect(parsed.warnings).toEqual(['Fluxo op: 2 entrada(s) inválida(s) foram descartadas.']);
+    expect(parsed.project.flows.op?.calls.map((c) => [c.id, c.guard])).toEqual([
+      ['call-7', undefined],
+      ['call-8', undefined],
+    ]);
+    expect(parsed.project.flows.op?.loops.map((l) => l.id)).toEqual(['loop-4']);
+    expect(parsed.project.flows.op?.nextCall).toBe(9);
+    expect(parsed.project.flows.op?.nextLoop).toBe(5);
+    expect(parsed.warnings).toEqual(['Fluxo op: 4 entrada(s) inválida(s) foram descartadas.']);
   });
 
   it.each([
     ['não é JSON', '{', /JSON válido/],
     ['outro formato', '{"format":"outra-coisa"}', /não é um projeto/],
     ['versão futura', '{"format":"scaffbuilder-project","formatVersion":9}', /Versão de projeto 9/],
-    ['spec incompleta', '{"format":"scaffbuilder-project","formatVersion":2,"apis":[{"id":"x"}]}', /specs sem id/],
+    ['spec incompleta', '{"format":"scaffbuilder-project","formatVersion":3,"apis":[{"id":"x"}]}', /specs sem id/],
   ])('recusa %s', (_, text, message) => {
     const parsed = parseProject(text);
     expect(parsed.ok).toBe(false);
@@ -124,7 +139,7 @@ describe('operações do fluxo', () => {
     const third = addCall(flow, 'core', 'c', { x: 3, y: 3 });
     expect([first.id, second.id, third.id]).toEqual(['call-1', 'call-2', 'call-3']);
     expect(third.flow.mappings).toEqual([]);
-    expect(third.flow.layout).toEqual({ positions: { 'call-2': { x: 2, y: 2 }, 'call-3': { x: 3, y: 3 } }, toggled: {} });
+    expect(third.flow.layout).toEqual({ positions: { 'call-2': { x: 2, y: 2 }, 'call-3': { x: 3, y: 3 } }, sizes: {}, toggled: {} });
   });
 
   it('move nós e alterna campos guardando só o que difere do padrão', () => {
@@ -132,7 +147,7 @@ describe('operações do fluxo', () => {
     flow = toggleField(flow, 'output', 'body.data');
     flow = toggleField(flow, 'output', 'body.meta');
     flow = toggleField(flow, 'output', 'body.data');
-    expect(flow.layout).toEqual({ positions: { output: { x: 900, y: 10 } }, toggled: { output: ['body.meta'] } });
+    expect(flow.layout).toEqual({ positions: { output: { x: 900, y: 10 } }, sizes: {}, toggled: { output: ['body.meta'] } });
   });
 
   it('remove de todos os fluxos as chamadas a uma API', () => {

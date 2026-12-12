@@ -2,7 +2,17 @@
 // original, para o estado da tela (e o desfazer, no futuro) ficarem simples.
 
 import type { FieldSide } from './fields.ts';
-import { emptyFlow, FIXED_NODES, mappingId, type FieldRef, type Flow, type XY } from './project.ts';
+import {
+  emptyFlow,
+  fieldKey,
+  FIXED_NODES,
+  mappingId,
+  type FieldRef,
+  type Flow,
+  type Guard,
+  type Size,
+  type XY,
+} from './project.ts';
 
 export type NodeRole = 'input' | 'output' | 'context' | 'call';
 
@@ -29,28 +39,47 @@ export const TARGET_SIDES: Record<NodeRole, FieldSide[]> = {
   call: ['req'],
 };
 
-export function addCall(flow: Flow, apiId: string, operationId: string, position: XY): { flow: Flow; id: string } {
+function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const { [key]: _removed, ...rest } = record;
+  return rest;
+}
+
+export function addCall(flow: Flow, apiId: string, operationId: string, position: XY, loop?: string): { flow: Flow; id: string } {
   const id = `call-${flow.nextCall}`;
   return {
     id,
     flow: {
       ...flow,
-      calls: [...flow.calls, { id, apiId, operationId }],
+      calls: [...flow.calls, { id, apiId, operationId, ...(loop ? { loop } : {}) }],
       layout: { ...flow.layout, positions: { ...flow.layout.positions, [id]: position } },
       nextCall: flow.nextCall + 1,
     },
   };
 }
 
+/** Remove uma chamada, as ligações e condições que dependem dela e o que ela ocupava no layout. */
 export function removeCall(flow: Flow, nodeId: string): Flow {
-  const { [nodeId]: _position, ...positions } = flow.layout.positions;
-  const { [nodeId]: _toggled, ...toggled } = flow.layout.toggled;
+  // Um "Para cada" cuja lista vinha desta chamada também sai.
+  const withoutLoops = flow.loops.filter((l) => l.source.node === nodeId).reduce((f, l) => removeLoop(f, l.id), flow);
   return {
-    ...flow,
-    calls: flow.calls.filter((c) => c.id !== nodeId),
-    mappings: flow.mappings.filter((m) => m.source.node !== nodeId && m.target.node !== nodeId),
-    layout: { positions, toggled },
+    ...withoutLoops,
+    calls: withoutLoops.calls
+      .filter((c) => c.id !== nodeId)
+      .map((c) => (c.guard?.field.node === nodeId ? withoutGuard(c) : c)),
+    loops: withoutLoops.loops.map((l) => (l.target?.node === nodeId ? { id: l.id, source: l.source } : l)),
+    mappings: withoutLoops.mappings.filter((m) => m.source.node !== nodeId && m.target.node !== nodeId),
+    layout: {
+      positions: withoutKey(withoutLoops.layout.positions, nodeId),
+      sizes: withoutLoops.layout.sizes,
+      toggled: withoutKey(withoutLoops.layout.toggled, nodeId),
+    },
+    streamingOff: withoutLoops.streamingOff.filter((k) => !k.startsWith(`${nodeId}|`)),
   };
+}
+
+function withoutGuard<T extends { guard?: Guard }>(call: T): Omit<T, 'guard'> {
+  const { guard: _guard, ...rest } = call;
+  return rest;
 }
 
 /** Liga dois campos. Um campo de destino recebe só uma ligação: a nova substitui a anterior. */
@@ -72,11 +101,96 @@ export function moveNode(flow: Flow, nodeId: string, position: XY): Flow {
   return { ...flow, layout: { ...flow.layout, positions: { ...flow.layout.positions, [nodeId]: position } } };
 }
 
+export function resizeNode(flow: Flow, nodeId: string, size: Size): Flow {
+  return { ...flow, layout: { ...flow.layout, sizes: { ...flow.layout.sizes, [nodeId]: size } } };
+}
+
 /** Alterna o estado aberto/fechado de um campo no canvas. */
 export function toggleField(flow: Flow, nodeId: string, path: string): Flow {
   const current = flow.layout.toggled[nodeId] ?? [];
   const next = current.includes(path) ? current.filter((p) => p !== path) : [...current, path];
   return { ...flow, layout: { ...flow.layout, toggled: { ...flow.layout.toggled, [nodeId]: next } } };
+}
+
+/** Cria um "Para cada" sobre o campo de lista `source` (D9). */
+export function addLoop(flow: Flow, source: FieldRef, position: XY, size: Size): { flow: Flow; id: string } {
+  const id = `loop-${flow.nextLoop}`;
+  return {
+    id,
+    flow: {
+      ...flow,
+      loops: [...flow.loops, { id, source }],
+      layout: {
+        ...flow.layout,
+        positions: { ...flow.layout.positions, [id]: position },
+        sizes: { ...flow.layout.sizes, [id]: size },
+      },
+      nextLoop: flow.nextLoop + 1,
+    },
+  };
+}
+
+/**
+ * Remove um "Para cada". As chamadas de dentro continuam no fluxo, fora dele; as posições delas,
+ * que eram relativas ao "Para cada", viram absolutas.
+ */
+export function removeLoop(flow: Flow, loopId: string): Flow {
+  const origin = flow.layout.positions[loopId] ?? { x: 0, y: 0 };
+  const positions = withoutKey(flow.layout.positions, loopId);
+  for (const call of flow.calls) {
+    const relative = positions[call.id];
+    if (call.loop === loopId && relative) positions[call.id] = { x: origin.x + relative.x, y: origin.y + relative.y };
+  }
+  return {
+    ...flow,
+    loops: flow.loops.filter((l) => l.id !== loopId),
+    calls: flow.calls.map((c) => {
+      if (c.loop !== loopId) return c;
+      const { loop: _loop, ...rest } = c;
+      return rest;
+    }),
+    layout: {
+      positions,
+      sizes: withoutKey(flow.layout.sizes, loopId),
+      toggled: withoutKey(flow.layout.toggled, loopId),
+    },
+  };
+}
+
+export function setLoopTarget(flow: Flow, loopId: string, target: FieldRef | undefined): Flow {
+  return {
+    ...flow,
+    loops: flow.loops.map((l) => (l.id !== loopId ? l : target ? { ...l, target } : { id: l.id, source: l.source })),
+  };
+}
+
+/** Põe uma chamada dentro de um "Para cada" (ou tira, com `undefined`), já na posição nova. */
+export function setCallLoop(flow: Flow, callId: string, loopId: string | undefined, position: XY): Flow {
+  return {
+    ...flow,
+    calls: flow.calls.map((c) => {
+      if (c.id !== callId) return c;
+      const { loop: _loop, ...rest } = c;
+      return loopId ? { ...rest, loop: loopId } : rest;
+    }),
+    layout: { ...flow.layout, positions: { ...flow.layout.positions, [callId]: position } },
+  };
+}
+
+export function setGuard(flow: Flow, callId: string, guard: Guard | undefined): Flow {
+  return {
+    ...flow,
+    calls: flow.calls.map((c) => (c.id !== callId ? c : guard ? { ...c, guard } : withoutGuard(c))),
+  };
+}
+
+/** Liga ou desliga o streaming de uma lista de destino (D30: ligado por padrão quando possível). */
+export function toggleStreaming(flow: Flow, target: FieldRef): Flow {
+  const key = fieldKey(target);
+  return {
+    ...flow,
+    streamingOff: flow.streamingOff.includes(key) ? flow.streamingOff.filter((k) => k !== key) : [...flow.streamingOff, key],
+  };
 }
 
 /** Remove de todos os fluxos as chamadas a uma API (quando a spec sai do projeto). */
@@ -95,24 +209,23 @@ export function flowOrEmpty(flows: Record<string, Flow>, key: string): Flow {
   return flows[key] ?? emptyFlow();
 }
 
-/** `true` se ligar `sourceNode` → `targetNode` criaria um ciclo (inclui ligar um nó a ele mesmo). */
-export function wouldCreateCycle(flow: Flow, sourceNode: string, targetNode: string): boolean {
-  // Há ciclo se, a partir do destino, já é possível chegar à origem.
-  return sourceNode === targetNode || reaches(edgesByNode(flow), targetNode, sourceNode);
-}
-
-/** Chamadas que fazem parte de um ciclo (só acontece com arquivos editados à mão). */
-export function callsInCycles(flow: Flow): string[] {
-  const next = edgesByNode(flow);
-  return flow.calls.map((c) => c.id).filter((id) => [...(next.get(id) ?? [])].some((n) => reaches(next, n, id)));
-}
-
+/**
+ * Dependências entre nós: ligações, condições (o campo da condição precisa existir antes da
+ * chamada) e "Para cada" (as chamadas de dentro dependem do nó que fornece a lista).
+ */
 function edgesByNode(flow: Flow): Map<string, Set<string>> {
   const next = new Map<string, Set<string>>();
-  for (const m of flow.mappings) {
-    if (m.source.node === m.target.node) continue;
-    if (!next.has(m.source.node)) next.set(m.source.node, new Set());
-    next.get(m.source.node)!.add(m.target.node);
+  const add = (from: string, to: string) => {
+    if (from === to) return;
+    if (!next.has(from)) next.set(from, new Set());
+    next.get(from)!.add(to);
+  };
+  for (const m of flow.mappings) add(m.source.node, m.target.node);
+  const loops = new Map(flow.loops.map((l) => [l.id, l]));
+  for (const call of flow.calls) {
+    if (call.guard) add(call.guard.field.node, call.id);
+    const loop = call.loop ? loops.get(call.loop) : undefined;
+    if (loop) add(loop.source.node, call.id);
   }
   return next;
 }
@@ -130,6 +243,18 @@ function reaches(next: Map<string, Set<string>>, from: string, to: string): bool
   return false;
 }
 
+/** `true` se ligar `sourceNode` → `targetNode` criaria um ciclo (inclui ligar um nó a ele mesmo). */
+export function wouldCreateCycle(flow: Flow, sourceNode: string, targetNode: string): boolean {
+  // Há ciclo se, a partir do destino, já é possível chegar à origem.
+  return sourceNode === targetNode || reaches(edgesByNode(flow), targetNode, sourceNode);
+}
+
+/** Chamadas que fazem parte de um ciclo (só acontece com arquivos editados à mão). */
+export function callsInCycles(flow: Flow): string[] {
+  const next = edgesByNode(flow);
+  return flow.calls.map((c) => c.id).filter((id) => [...(next.get(id) ?? [])].some((n) => reaches(next, n, id)));
+}
+
 /**
  * Etapa de cada chamada (D6): uma chamada roda depois das chamadas de que depende.
  * Chamadas na mesma etapa não dependem umas das outras e podem rodar em paralelo.
@@ -137,11 +262,11 @@ function reaches(next: Map<string, Set<string>>, from: string, to: string): bool
 export function callStages(flow: Flow): Map<string, number> {
   const ids = flow.calls.map((c) => c.id);
   const calls = new Set(ids);
+  const next = edgesByNode(flow);
   const dependencies = new Map<string, Set<string>>(ids.map((id) => [id, new Set()]));
-  for (const m of flow.mappings) {
-    if (calls.has(m.source.node) && calls.has(m.target.node) && m.source.node !== m.target.node) {
-      dependencies.get(m.target.node)!.add(m.source.node);
-    }
+  for (const [from, targets] of next) {
+    if (!calls.has(from)) continue;
+    for (const to of targets) if (calls.has(to)) dependencies.get(to)!.add(from);
   }
   const stages = new Map<string, number>();
   const visiting = new Set<string>();

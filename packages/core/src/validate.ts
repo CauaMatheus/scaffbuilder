@@ -5,6 +5,9 @@
 // - error: o fluxo não pode ser gerado (referência que não existe, ligação inválida, ciclo).
 // - warning: dá para gerar, mas com TODO (D11) ou com conversão que ainda não existe.
 // - info: só para chamar atenção.
+//
+// Além dos diagnósticos, a análise devolve como cada lista de destino é formada (de qual lista
+// de origem vêm os itens, D8/D9) e se ela pode usar streaming (D30).
 
 import { compatibility } from './compat.ts';
 import type { Severity } from './diagnostics.ts';
@@ -12,29 +15,46 @@ import {
   childrenOf,
   fieldRoots,
   isAncestorPath,
+  mappableContent,
   resolveField,
   splitFieldId,
+  successResponse,
   type FieldInfo,
   type FieldSide,
 } from './fields.ts';
 import { callsInCycles, nodeRole, SOURCE_SIDES, TARGET_SIDES, type NodeRole } from './flow.ts';
-import type { ApiModel, OperationModel } from './model.ts';
-import { FIXED_NODES, type Flow, type ProjectFile, type ProjectApi } from './project.ts';
+import type { ApiModel, OperationModel, TypeRef } from './model.ts';
+import { fieldKey, FIXED_NODES, type FieldRef, type Flow, type Guard, type Loop, type ProjectApi, type ProjectFile } from './project.ts';
 
 export type FlowDiagnosticCode =
   | 'flow-principal-missing'
   | 'flow-operation-missing'
   | 'call-api-missing'
   | 'call-operation-missing'
+  | 'call-loop-missing'
   | 'call-input-unmapped'
   | 'call-output-unused'
   | 'flow-cycle'
+  | 'loop-source-invalid'
+  | 'loop-target-invalid'
+  | 'loop-unused'
+  | 'loop-result-outside'
+  | 'guard-field-missing'
+  | 'guard-direction-invalid'
+  | 'guard-operator-invalid'
+  | 'guard-value-invalid'
+  | 'guard-item-outside'
+  | 'array-item-to-scalar'
+  | 'array-nesting-mismatch'
+  | 'array-source-ambiguous'
+  | 'array-target-unpaired'
   | 'mapping-node-missing'
   | 'mapping-direction-invalid'
   | 'mapping-field-missing'
   | 'mapping-target-duplicate'
   | 'mapping-needs-conversion'
   | 'mapping-whole-object'
+  | 'mapping-maybe-null'
   | 'target-required-unmapped';
 
 export interface FlowDiagnostic {
@@ -46,6 +66,29 @@ export interface FlowDiagnostic {
   node?: string;
   field?: string;
   mapping?: string;
+}
+
+export interface StreamingInfo {
+  /** As restrições do D30 permitem streaming. */
+  possible: boolean;
+  /** Possível e não desligado pela pessoa. */
+  enabled: boolean;
+  /** Por que não é possível (vazio quando é). */
+  reasons: string[];
+}
+
+/** Como uma lista de destino é formada: um elemento por item da lista de origem (D8, D9). */
+export interface ArrayPairing {
+  target: FieldRef;
+  source: FieldRef;
+  loop?: string;
+  /** Só para listas da resposta da principal, as únicas que usam streaming (D30). */
+  streaming?: StreamingInfo;
+}
+
+export interface FlowAnalysis {
+  diagnostics: FlowDiagnostic[];
+  pairings: ArrayPairing[];
 }
 
 export interface FlowContext {
@@ -66,6 +109,26 @@ interface Endpoint {
 
 const MAX_DEPTH = 12;
 
+/** Caminho da lista mais interna que contém o campo: `body.data[].id` → `body.data`. */
+export function innermostArray(path: string): string | undefined {
+  const index = path.lastIndexOf('[]');
+  return index < 0 ? undefined : path.slice(0, index);
+}
+
+function arrayDepth(path: string): number {
+  return path.split('[]').length - 1;
+}
+
+function itemArrayOf(ref: FieldRef): FieldRef | undefined {
+  const { side, path } = splitFieldId(ref.field);
+  const array = innermostArray(path);
+  return array === undefined ? undefined : { node: ref.node, field: `${side}:${array}` };
+}
+
+function sameRef(a: FieldRef | undefined, b: FieldRef | undefined): boolean {
+  return !!a && !!b && a.node === b.node && a.field === b.field;
+}
+
 function describeNode(endpoint: Endpoint): string {
   switch (endpoint.role) {
     case 'input':
@@ -79,21 +142,30 @@ function describeNode(endpoint: Endpoint): string {
   }
 }
 
+function namedKind(model: ApiModel, type: TypeRef) {
+  return type.kind === 'named' ? model.types.find((t) => t.name === type.name) : undefined;
+}
+
 export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
+  return analyzeFlow(ctx).diagnostics;
+}
+
+export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
   const { flowKey, flow } = ctx;
   const diagnostics: FlowDiagnostic[] = [];
+  const pairings: ArrayPairing[] = [];
   const add = (severity: Severity, code: FlowDiagnosticCode, message: string, extra: Partial<FlowDiagnostic> = {}) =>
     diagnostics.push({ severity, code, message, flow: flowKey, ...extra });
 
   if (!ctx.principal) {
     add('error', 'flow-principal-missing', 'O projeto não tem API principal.');
-    return diagnostics;
+    return { diagnostics, pairings };
   }
   const principalModel = ctx.principal.model;
   const principalOperation = principalModel.operations.find((o) => o.operationId === flowKey);
   if (!principalOperation) {
     add('error', 'flow-operation-missing', `A operação ${flowKey} não existe mais na API principal.`);
-    return diagnostics;
+    return { diagnostics, pairings };
   }
 
   // Nós e as operações que cada um representa.
@@ -108,7 +180,11 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
   endpoints.set(FIXED_NODES.input, principalEndpoint('input'));
   endpoints.set(FIXED_NODES.output, principalEndpoint('output'));
   endpoints.set(FIXED_NODES.context, principalEndpoint('context'));
+  const loopIds = new Set(flow.loops.map((l) => l.id));
   for (const call of flow.calls) {
+    if (call.loop && !loopIds.has(call.loop)) {
+      add('error', 'call-loop-missing', `A chamada ${call.id} está num "Para cada" que não existe (${call.loop}).`, { node: call.id });
+    }
     if (!ctx.models.has(call.apiId)) {
       add('error', 'call-api-missing', `A chamada ${call.id} usa uma API que não está mais no projeto (${call.apiId}).`, { node: call.id });
       continue;
@@ -124,34 +200,127 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
     endpoints.set(call.id, { role: 'call', apiId: call.apiId, model, operation, title: model.info.title });
   }
 
+  /** Resolve um campo de um nó, conferindo se ele está do lado certo para ser origem ou destino. */
+  const resolveEnd = (ref: FieldRef, as: 'source' | 'target') => {
+    const role = nodeRole(flow, ref.node);
+    const endpoint = endpoints.get(ref.node);
+    if (!role || !endpoint) return { problem: 'node' as const };
+    const side = splitFieldId(ref.field).side as FieldSide;
+    const sides = as === 'source' ? SOURCE_SIDES[role] : TARGET_SIDES[role];
+    if (!sides.includes(side)) return { problem: 'direction' as const, endpoint };
+    const field = resolveField(endpoint.model, endpoint.operation, ref.field);
+    return field ? { endpoint, field } : { problem: 'field' as const, endpoint };
+  };
+
+  // "Para cada".
+  const callLoop = new Map(flow.calls.filter((c) => c.loop).map((c) => [c.id, c.loop!]));
+  const validLoops = new Map<string, Loop>();
+  for (const loop of flow.loops) {
+    const source = resolveEnd(loop.source, 'source');
+    if (!source.field || source.field.type.kind !== 'array') {
+      add('error', 'loop-source-invalid', `O "Para cada" ${loop.id} não percorre uma lista válida (${loop.source.field}).`, { node: loop.id });
+      continue;
+    }
+    if (loop.target) {
+      const target = resolveEnd(loop.target, 'target');
+      if (!target.field || target.field.type.kind !== 'array') {
+        add('error', 'loop-target-invalid', `O resultado do "Para cada" ${loop.id} não vai para uma lista válida (${loop.target.field}).`, {
+          node: loop.id,
+        });
+        continue;
+      }
+    }
+    validLoops.set(loop.id, loop);
+    if (!loop.target && !flow.calls.some((c) => c.loop === loop.id)) {
+      add('info', 'loop-unused', `O "Para cada" ${loop.id} não tem chamadas dentro nem lista de resultado.`, { node: loop.id });
+    }
+  }
+
+  // Condições (D9).
+  const usedSources = new Set<string>();
+  /** Chamadas com condição apontando para um nó que não pode ser origem; ficam fora da detecção de ciclos. */
+  const misdirectedGuards = new Set<string>();
+  for (const call of flow.calls) {
+    if (!call.guard) continue;
+    usedSources.add(call.guard.field.node);
+    checkGuard(call.id, call.guard);
+  }
+
+  function checkGuard(callId: string, guard: Guard) {
+    const extra = { node: callId };
+    const resolved = resolveEnd(guard.field, 'source');
+    if (resolved.problem === 'direction' || resolved.problem === 'node') misdirectedGuards.add(callId);
+    if (resolved.problem === 'direction') {
+      add('error', 'guard-direction-invalid', `A condição da chamada ${callId} usa um campo que não pode ser origem (${guard.field.field}).`, extra);
+      return;
+    }
+    if (!resolved.field) {
+      add('error', 'guard-field-missing', `A condição da chamada ${callId} usa um campo que não existe (${guard.field.field}).`, extra);
+      return;
+    }
+    const { field, endpoint } = resolved;
+    const type = field.type;
+    const named = namedKind(endpoint.model, type);
+    const isBoolean = type.kind === 'primitive' && type.type === 'boolean';
+    const isScalar = type.kind === 'primitive' || named?.kind === 'enum';
+    const needsValue = guard.operator === 'equals' || guard.operator === 'notEquals' || guard.operator === 'in';
+    if ((guard.operator === 'isTrue' || guard.operator === 'isFalse') && !isBoolean) {
+      add('error', 'guard-operator-invalid', `A condição da chamada ${callId} testa verdadeiro/falso num campo que não é booleano.`, extra);
+    } else if (needsValue && !isScalar) {
+      add('error', 'guard-operator-invalid', `A condição da chamada ${callId} compara um objeto ou lista; use "existe" ou "não existe".`, extra);
+    } else if (needsValue) {
+      const values = Array.isArray(guard.value) ? guard.value : guard.value === undefined ? [] : [guard.value];
+      const expected = named?.kind === 'enum' ? named.base : type.kind === 'primitive' ? type.type : 'string';
+      const wrongType = values.some((v) =>
+        expected === 'integer' || expected === 'number' ? typeof v !== 'number' : expected === 'boolean' ? typeof v !== 'boolean' : typeof v !== 'string',
+      );
+      const outsideEnum = named?.kind === 'enum' ? values.filter((v) => !named.values.includes(v)) : [];
+      if (values.length === 0) {
+        add('error', 'guard-value-invalid', `A condição da chamada ${callId} não tem valor para comparar.`, extra);
+      } else if (wrongType) {
+        add('error', 'guard-value-invalid', `A condição da chamada ${callId} compara com um valor de tipo diferente do campo (${expected}).`, extra);
+      } else if (outsideEnum.length > 0) {
+        add('error', 'guard-value-invalid', `A condição da chamada ${callId} usa valor(es) fora do enum: ${outsideEnum.join(', ')}.`, extra);
+      }
+    }
+    // O campo da condição precisa existir no momento da chamada.
+    const item = itemArrayOf(guard.field);
+    const loopOfCall = callLoop.get(callId);
+    const sourceLoop = callLoop.get(guard.field.node);
+    if (item && !sameRef(validLoops.get(loopOfCall ?? '')?.source, item)) {
+      add('error', 'guard-item-outside', `A condição da chamada ${callId} usa um campo de item, mas a chamada não está no "Para cada" dessa lista.`, extra);
+    } else if (sourceLoop && sourceLoop !== loopOfCall) {
+      add('error', 'guard-item-outside', `A condição da chamada ${callId} usa o resultado de uma chamada que roda por item em outro "Para cada".`, extra);
+    }
+  }
+
   // Ligações.
   const targets = new Map<string, string>();
   const mappedTargets = new Map<string, Set<string>>();
-  const usedSources = new Set<string>();
   const wellDirected: Flow['mappings'] = [];
+  /** Lista de destino → listas de origem dos itens ligados a ela. */
+  const itemSources = new Map<string, { target: FieldRef; sources: FieldRef[]; broadcastOnly: boolean; mapping: string }>();
+  const guardedCalls = new Set(flow.calls.filter((c) => c.guard).map((c) => c.id));
+
   for (const mapping of flow.mappings) {
     const ref = { mapping: mapping.id };
-    const source = endpoints.get(mapping.source.node);
-    const target = endpoints.get(mapping.target.node);
-    const sourceRole = nodeRole(flow, mapping.source.node);
-    const targetRole = nodeRole(flow, mapping.target.node);
-    if (!sourceRole || !targetRole) {
+    if (!nodeRole(flow, mapping.source.node) || !nodeRole(flow, mapping.target.node)) {
       add('error', 'mapping-node-missing', 'Ligação com um nó que não existe no fluxo.', ref);
       continue;
     }
-    if (!source || !target) continue; // a chamada já tem um erro próprio
+    if (!endpoints.has(mapping.source.node) || !endpoints.has(mapping.target.node)) continue; // a chamada já tem erro próprio
 
-    const sourceSide = splitFieldId(mapping.source.field).side as FieldSide;
-    const targetSide = splitFieldId(mapping.target.field).side as FieldSide;
-    if (!SOURCE_SIDES[sourceRole].includes(sourceSide) || !TARGET_SIDES[targetRole].includes(targetSide)) {
+    const source = resolveEnd(mapping.source, 'source');
+    const target = resolveEnd(mapping.target, 'target');
+    if (source.problem === 'direction' || target.problem === 'direction') {
       add('error', 'mapping-direction-invalid', `Ligação de ${mapping.source.field} para ${mapping.target.field} vai na direção errada.`, ref);
       continue;
     }
     wellDirected.push(mapping);
 
-    const targetKey = `${mapping.target.node}|${mapping.target.field}`;
+    const targetKey = fieldKey(mapping.target);
     if (targets.has(targetKey)) {
-      add('error', 'mapping-target-duplicate', `O campo ${mapping.target.field} ${describeNode(target)} recebe mais de uma ligação.`, {
+      add('error', 'mapping-target-duplicate', `O campo ${mapping.target.field} ${describeNode(target.endpoint!)} recebe mais de uma ligação.`, {
         ...ref,
         node: mapping.target.node,
         field: mapping.target.field,
@@ -160,12 +329,9 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
     }
     targets.set(targetKey, mapping.id);
 
-    const sourceField = resolveField(source.model, source.operation, mapping.source.field);
-    const targetField = resolveField(target.model, target.operation, mapping.target.field);
-    if (!sourceField || !targetField) {
-      const missing = !sourceField ? mapping.source : mapping.target;
-      const where = endpoints.get(missing.node)!;
-      add('error', 'mapping-field-missing', `O campo ${missing.field} não existe mais ${describeNode(where)}.`, {
+    if (!source.field || !target.field) {
+      const missing = !source.field ? mapping.source : mapping.target;
+      add('error', 'mapping-field-missing', `O campo ${missing.field} não existe mais ${describeNode(endpoints.get(missing.node)!)}.`, {
         ...ref,
         node: missing.node,
         field: missing.field,
@@ -177,9 +343,43 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
     if (!mappedTargets.has(mapping.target.node)) mappedTargets.set(mapping.target.node, new Set());
     mappedTargets.get(mapping.target.node)!.add(mapping.target.field);
 
+    // Escopo de listas e "Para cada".
+    const sourceItem = itemArrayOf(mapping.source);
+    const targetItem = itemArrayOf(mapping.target);
+    const sourceLoop = validLoops.get(callLoop.get(mapping.source.node) ?? '');
+    const targetLoop = validLoops.get(callLoop.get(mapping.target.node) ?? '');
+    if (sourceLoop && sourceLoop.id !== targetLoop?.id && !sameRef(targetItem, sourceLoop.target)) {
+      add('error', 'loop-result-outside', `${mapping.source.field} vem de uma chamada que roda por item e só pode ir para dentro do mesmo "Para cada" ou para a lista de resultado dele.`, ref);
+    } else if (sourceItem && !sourceLoop) {
+      if (targetLoop && sameRef(targetLoop.source, sourceItem)) {
+        // campo do item indo para uma chamada do "Para cada" dessa lista
+      } else if (targetItem) {
+        if (arrayDepth(splitFieldId(mapping.source.field).path) !== arrayDepth(splitFieldId(mapping.target.field).path)) {
+          add('error', 'array-nesting-mismatch', `${mapping.source.field} e ${mapping.target.field} estão em níveis diferentes de listas.`, ref);
+        } else {
+          const entry = itemSources.get(fieldKey(targetItem)) ?? { target: targetItem, sources: [], broadcastOnly: true, mapping: mapping.id };
+          entry.broadcastOnly = false;
+          if (!entry.sources.some((s) => sameRef(s, sourceItem))) entry.sources.push(sourceItem);
+          itemSources.set(fieldKey(targetItem), entry);
+        }
+      } else {
+        add('error', 'array-item-to-scalar', `${mapping.source.field} é um campo de cada item de uma lista e não pode ir para um campo único (${mapping.target.field}).`, ref);
+      }
+    } else if (targetItem && !sourceLoop) {
+      // Valor único repetido em todos os itens da lista de destino.
+      if (!itemSources.has(fieldKey(targetItem))) {
+        itemSources.set(fieldKey(targetItem), { target: targetItem, sources: [], broadcastOnly: true, mapping: mapping.id });
+      }
+    }
+
+    // Resultado de chamada condicional pode não existir (D9).
+    if (guardedCalls.has(mapping.source.node) && target.field.required) {
+      add('warning', 'mapping-maybe-null', `${mapping.target.field} é obrigatório, mas vem de uma chamada condicional e pode ficar sem valor.`, ref);
+    }
+
     const compat = compatibility(
-      { model: source.model, apiId: source.apiId, type: sourceField.type },
-      { model: target.model, apiId: target.apiId, type: targetField.type },
+      { model: source.endpoint!.model, apiId: source.endpoint!.apiId, type: source.field.type },
+      { model: target.endpoint!.model, apiId: target.endpoint!.apiId, type: target.field.type },
     );
     if (compat === 'conversion') {
       add('warning', 'mapping-needs-conversion', `${mapping.source.field} → ${mapping.target.field} precisa de conversão.`, ref);
@@ -188,14 +388,83 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
     }
   }
 
-  // Ligações na direção errada já foram apontadas e não entram na detecção de ciclos.
-  for (const id of callsInCycles({ ...flow, mappings: wellDirected })) {
+  // Origem de cada lista de destino: o "Para cada" que a tem como resultado, ou os itens ligados.
+  const fedByLoop = new Map<string, Loop>();
+  for (const loop of validLoops.values()) {
+    usedSources.add(loop.source.node);
+    if (loop.target) fedByLoop.set(fieldKey(loop.target), loop);
+  }
+  const targetKeys = new Set([...itemSources.keys(), ...fedByLoop.keys()]);
+  for (const key of targetKeys) {
+    const entry = itemSources.get(key);
+    const loop = fedByLoop.get(key);
+    const sources = [...(entry?.sources ?? [])];
+    if (loop && !sources.some((s) => sameRef(s, loop.source))) sources.push(loop.source);
+    const target = loop?.target ?? entry!.target;
+    if (sources.length > 1) {
+      add('error', 'array-source-ambiguous', `A lista ${target.field} recebe itens de mais de uma lista de origem: ${sources.map((s) => s.field).join(', ')}.`, {
+        node: target.node,
+        field: target.field,
+      });
+      continue;
+    }
+    if (sources.length === 0) {
+      add('error', 'array-target-unpaired', `A lista ${target.field} tem campos ligados, mas nenhuma lista de origem: ligue um campo de item ou use um "Para cada".`, {
+        node: target.node,
+        field: target.field,
+        ...(entry ? { mapping: entry.mapping } : {}),
+      });
+      continue;
+    }
+    const pairing: ArrayPairing = { target, source: sources[0]!, ...(loop ? { loop: loop.id } : {}) };
+    if (target.node === FIXED_NODES.output) pairing.streaming = streamingInfo(pairing, loop);
+    pairings.push(pairing);
+  }
+
+  function streamingInfo(pairing: ArrayPairing, loop: Loop | undefined): StreamingInfo {
+    const reasons: string[] = [];
+    if (nodeRole(flow, pairing.source.node) !== 'call') reasons.push('A lista não vem da resposta de uma secundária.');
+    if (mappableContent(successResponse(principalOperation!)?.contents)?.kind === 'jwt') {
+      reasons.push('A resposta da principal é assinada (application/jwt).');
+    }
+    if (loop && flow.calls.some((c) => c.loop === loop.id)) {
+      reasons.push('Há chamadas por item dentro do "Para cada"; na v1, streaming só sem chamadas por item.');
+    }
+    if (arrayDepth(splitFieldId(pairing.target.field).path) > 0 || arrayDepth(splitFieldId(pairing.source.field).path) > 0) {
+      reasons.push('A lista está dentro de outra lista.');
+    }
+    const targetItems = `${pairing.target.field}[]`;
+    const sameResponse = flow.mappings.some(
+      (m) =>
+        m.target.node === pairing.target.node &&
+        isAncestorPath(targetItems.slice(0, -2), m.target.field) &&
+        m.source.node === pairing.source.node &&
+        !isAncestorPath(pairing.source.field, m.source.field),
+    );
+    if (sameResponse) {
+      reasons.push('Um item usa um campo da mesma resposta fora da lista; a ordem dos campos no JSON não é garantida.');
+    }
+    const possible = reasons.length === 0;
+    return { possible, enabled: possible && !flow.streamingOff.includes(fieldKey(pairing.target)), reasons };
+  }
+
+  // Ligações e condições na direção errada já foram apontadas e não entram na detecção de ciclos.
+  const cycleFlow: Flow = {
+    ...flow,
+    mappings: wellDirected,
+    calls: flow.calls.map((c) => (misdirectedGuards.has(c.id) ? { id: c.id, apiId: c.apiId, operationId: c.operationId, ...(c.loop ? { loop: c.loop } : {}) } : c)),
+  };
+  for (const id of callsInCycles(cycleFlow)) {
     add('error', 'flow-cycle', `A chamada ${id} depende dela mesma por meio de outras chamadas.`, { node: id });
   }
 
   // Campos obrigatórios sem origem (D11): saída da principal e entrada de cada chamada.
+  const fedArrays = (node: string) =>
+    new Set(
+      [...fedByLoop.values()].filter((l) => l.target?.node === node).map((l) => l.target!.field),
+    );
   const output = endpoints.get(FIXED_NODES.output)!;
-  for (const field of unmappedRequired(output.model, fieldRoots(output.operation, 'res'), 'res', mappedTargets.get(FIXED_NODES.output))) {
+  for (const field of unmappedRequired(output.model, fieldRoots(output.operation, 'res'), 'res', mappedTargets.get(FIXED_NODES.output), fedArrays(FIXED_NODES.output))) {
     add('warning', 'target-required-unmapped', `Campo obrigatório da saída sem origem: ${field}. A geração deixa um TODO.`, {
       node: FIXED_NODES.output,
       field,
@@ -204,7 +473,7 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
   for (const call of flow.calls) {
     const endpoint = endpoints.get(call.id);
     if (!endpoint) continue;
-    for (const field of unmappedRequired(endpoint.model, fieldRoots(endpoint.operation, 'req'), 'req', mappedTargets.get(call.id))) {
+    for (const field of unmappedRequired(endpoint.model, fieldRoots(endpoint.operation, 'req'), 'req', mappedTargets.get(call.id), fedArrays(call.id))) {
       add('warning', 'call-input-unmapped', `Campo obrigatório sem origem ${describeNode(endpoint)}: ${field}.`, {
         node: call.id,
         field,
@@ -215,27 +484,37 @@ export function validateFlow(ctx: FlowContext): FlowDiagnostic[] {
     }
   }
 
-  return diagnostics;
+  return { diagnostics, pairings };
 }
 
 /**
  * Campos obrigatórios sem origem. Um objeto ligado inteiro cobre seus campos; ligado só em
- * parte, cada campo obrigatório dele precisa de origem. Uma lista ou união com algum campo
- * interno ligado conta como coberta.
+ * parte, cada campo obrigatório dele precisa de origem. Numa lista com algum campo de item
+ * ligado (ou que recebe o resultado de um "Para cada"), cada campo obrigatório do item precisa
+ * de origem. Uma união com algum campo interno ligado conta como coberta.
  */
-function unmappedRequired(model: ApiModel, roots: FieldInfo[], side: FieldSide, mapped: Set<string> | undefined): string[] {
+function unmappedRequired(
+  model: ApiModel,
+  roots: FieldInfo[],
+  side: FieldSide,
+  mapped: Set<string> | undefined,
+  fedArrays: Set<string>,
+): string[] {
   const targets = [...(mapped ?? [])];
   const missing: string[] = [];
   const covered = (id: string) => targets.some((t) => t === id || isAncestorPath(t, id));
   const hasMappedDescendant = (id: string) => targets.some((t) => isAncestorPath(id, t));
+  const fed = (id: string) => [...fedArrays].some((f) => f === id || isAncestorPath(id, f));
 
   const visit = (field: FieldInfo, depth: number) => {
     const id = `${side}:${field.path}`;
     if (covered(id)) return;
-    if (hasMappedDescendant(id)) {
+    if (hasMappedDescendant(id) || fed(id)) {
       const type = field.type;
-      const isPlainObject = type.kind === 'named' && model.types.find((t) => t.name === type.name)?.kind === 'object';
-      if (isPlainObject && depth < MAX_DEPTH) {
+      const objectLike =
+        (type.kind === 'named' && model.types.find((t) => t.name === type.name)?.kind === 'object') ||
+        (type.kind === 'array' && type.items.kind === 'named' && model.types.find((t) => t.name === (type.items as { name: string }).name)?.kind === 'object');
+      if (objectLike && depth < MAX_DEPTH) {
         for (const child of childrenOf(model, field.type, field.path)) if (child.required) visit(child, depth + 1);
       }
       return;
