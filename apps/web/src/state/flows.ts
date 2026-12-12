@@ -3,17 +3,26 @@
 
 import {
   addCall,
+  addLoop,
   connect,
   dropApi,
   migrateFlowsV1,
   moveNode,
   normalizeFlow,
   removeCall,
+  removeLoop,
   removeMapping,
+  resizeNode,
+  setCallLoop,
+  setGuard,
+  setLoopTarget,
   toggleField,
+  toggleStreaming,
   emptyFlow,
   type FieldRef,
   type Flow,
+  type Guard,
+  type Size,
   type XY,
 } from '@scaffbuilder/core';
 import { create } from 'zustand';
@@ -25,13 +34,22 @@ interface FlowsState {
   /** Chave: `operationId` da operação da principal. */
   flows: Record<string, Flow>;
   select(operationId: string | undefined): void;
-  addCall(key: string, apiId: string, operationId: string, position: XY): string;
+  /** `loop`: "Para cada" onde a chamada entra; `position` é relativa a ele. */
+  addCall(key: string, apiId: string, operationId: string, position: XY, loop?: string): string;
   moveNode(key: string, nodeId: string, position: XY): void;
   removeCall(key: string, nodeId: string): void;
   connect(key: string, source: FieldRef, target: FieldRef): void;
   removeMapping(key: string, id: string): void;
   toggle(key: string, nodeId: string, path: string): void;
   dropApi(apiId: string): void;
+  addLoop(key: string, source: FieldRef, position: XY, size: Size): string;
+  removeLoop(key: string, loopId: string): void;
+  setLoopTarget(key: string, loopId: string, target: FieldRef | undefined): void;
+  setCallLoop(key: string, callId: string, loopId: string | undefined, position: XY): void;
+  setGuard(key: string, callId: string, guard: Guard | undefined): void;
+  toggleStreaming(key: string, target: FieldRef): void;
+  /** Redimensiona um nó; `position` muda quando o canto de cima ou da esquerda é arrastado. */
+  resizeNode(key: string, nodeId: string, size: Size, position: XY): void;
   replaceAll(flows: Record<string, Flow>, selectedOperationId?: string): void;
 }
 
@@ -44,8 +62,8 @@ export const useFlows = create<FlowsState>()(
     (set, get) => ({
       flows: {},
       select: (operationId) => set({ selectedOperationId: operationId }),
-      addCall: (key, apiId, operationId, position) => {
-        const result = addCall(get().flows[key] ?? emptyFlow(), apiId, operationId, position);
+      addCall: (key, apiId, operationId, position, loop) => {
+        const result = addCall(get().flows[key] ?? emptyFlow(), apiId, operationId, position, loop);
         set((state) => ({ flows: { ...state.flows, [key]: result.flow } }));
         return result.id;
       },
@@ -55,12 +73,26 @@ export const useFlows = create<FlowsState>()(
       removeMapping: (key, id) => set((state) => update(state, key, (f) => removeMapping(f, id))),
       toggle: (key, nodeId, path) => set((state) => update(state, key, (f) => toggleField(f, nodeId, path))),
       dropApi: (apiId) => set((state) => ({ flows: dropApi(state.flows, apiId) })),
+      addLoop: (key, source, position, size) => {
+        const result = addLoop(get().flows[key] ?? emptyFlow(), source, position, size);
+        set((state) => ({ flows: { ...state.flows, [key]: result.flow } }));
+        return result.id;
+      },
+      removeLoop: (key, loopId) => set((state) => update(state, key, (f) => removeLoop(f, loopId))),
+      setLoopTarget: (key, loopId, target) => set((state) => update(state, key, (f) => setLoopTarget(f, loopId, target))),
+      setCallLoop: (key, callId, loopId, position) =>
+        set((state) => update(state, key, (f) => setCallLoop(f, callId, loopId, position))),
+      setGuard: (key, callId, guard) => set((state) => update(state, key, (f) => setGuard(f, callId, guard))),
+      toggleStreaming: (key, target) => set((state) => update(state, key, (f) => toggleStreaming(f, target))),
+      resizeNode: (key, nodeId, size, position) =>
+        set((state) => update(state, key, (f) => moveNode(resizeNode(f, nodeId, size), nodeId, position))),
       replaceAll: (flows, selectedOperationId) => set({ flows, selectedOperationId }),
     }),
     {
       // A chave é a mesma do formato 1, para o que já estava salvo ser migrado.
       name: 'scaffbuilder:canvas',
-      version: 2,
+      // 3: "Para cada", condições e streaming no formato do fluxo; versões anteriores são completadas.
+      version: 3,
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({ flows: state.flows, selectedOperationId: state.selectedOperationId }),
       migrate: (persisted, version) => migratePersistedFlows(persisted, version),

@@ -12,32 +12,35 @@ import {
   type NodeTypes,
   type OnConnect,
   type OnEdgesChange,
+  type OnNodeDrag,
   type OnNodesChange,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { buildCanvas, type FieldsNode, type MappingEdge } from '../canvas/flow.ts';
+import type { FieldRow } from '../canvas/fields.ts';
+import { buildCanvas, HANDLES, sourceFromHandle, type CanvasNode, type MappingEdge } from '../canvas/flow.ts';
 import { useFlows } from '../state/flows.ts';
 import { modelOf, useSpecs } from '../state/specs.ts';
 import { FieldsNodeView } from './FieldsNodeView.tsx';
+import { LoopNodeView } from './LoopNodeView.tsx';
 
 /** Tipo MIME usado ao arrastar uma operação da barra lateral para o canvas. */
 export const OPERATION_DRAG_TYPE = 'application/x-scaffbuilder-operation';
 
-const nodeTypes: NodeTypes = { fields: FieldsNodeView };
+const nodeTypes: NodeTypes = { fields: FieldsNodeView, loop: LoopNodeView };
 const EMPTY = emptyFlow();
 
-function mergeNodes(previous: FieldsNode[], next: FieldsNode[]): FieldsNode[] {
+function mergeNodes(previous: CanvasNode[], next: CanvasNode[]): CanvasNode[] {
   const byId = new Map(previous.map((n) => [n.id, n]));
   return next.map((node) => {
     const old = byId.get(node.id);
-    if (!old) return node;
+    if (!old || old.parentId !== node.parentId) return node;
     return {
       ...node,
       position: old.dragging ? old.position : node.position,
       ...(old.measured ? { measured: old.measured } : {}),
       ...(old.selected !== undefined ? { selected: old.selected } : {}),
       ...(old.dragging !== undefined ? { dragging: old.dragging } : {}),
-    };
+    } as CanvasNode;
   });
 }
 
@@ -46,12 +49,16 @@ function mergeEdges(previous: MappingEdge[], next: MappingEdge[]): MappingEdge[]
   return next.map((edge) => (selected.has(edge.id) ? { ...edge, selected: true } : edge));
 }
 
+function rowsOf(node: CanvasNode | undefined): FieldRow[] {
+  return node?.data.rows ?? [];
+}
+
 export function OperationCanvasView({ operationKey }: { operationKey: string }) {
   const apis = useSpecs((s) => s.apis);
   const principalId = useSpecs((s) => s.principalId);
   const flow = useFlows((s) => s.flows[operationKey]) ?? EMPTY;
-  const { connect, addCall, moveNode, removeCall, removeMapping } = useFlows.getState();
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const store = useFlows.getState();
+  const { screenToFlowPosition, fitView, getIntersectingNodes, getInternalNode } = useReactFlow<CanvasNode, MappingEdge>();
   const nodesInitialized = useNodesInitialized();
   const fitted = useRef(false);
 
@@ -68,7 +75,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
     });
   }, [apis, principalId, flow, operationKey]);
 
-  const [nodes, setNodes] = useState<FieldsNode[]>(graph?.nodes ?? []);
+  const [nodes, setNodes] = useState<CanvasNode[]>(graph?.nodes ?? []);
   const [edges, setEdges] = useState<MappingEdge[]>(graph?.edges ?? []);
   useEffect(() => setNodes((previous) => mergeNodes(previous, graph?.nodes ?? [])), [graph]);
   useEffect(() => setEdges((previous) => mergeEdges(previous, graph?.edges ?? [])), [graph]);
@@ -80,46 +87,82 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
     void fitView({ padding: 0.15, maxZoom: 1 });
   }, [nodesInitialized, fitView]);
 
-  const onNodesChange: OnNodesChange<FieldsNode> = useCallback(
+  const onNodesChange: OnNodesChange<CanvasNode> = useCallback(
     (changes) => {
       setNodes((current) => changes.applyTo(current));
       for (const change of changes) {
         if (change.type === 'position' && change.position && change.dragging !== true) {
-          moveNode(operationKey, change.id, change.position);
+          store.moveNode(operationKey, change.id, change.position);
         }
-        if (change.type === 'remove') removeCall(operationKey, change.id);
+        if (change.type === 'remove') {
+          if (flow.loops.some((l) => l.id === change.id)) store.removeLoop(operationKey, change.id);
+          else store.removeCall(operationKey, change.id);
+        }
       }
     },
-    [operationKey, moveNode, removeCall],
+    [operationKey, store, flow.loops],
   );
 
   const onEdgesChange: OnEdgesChange<MappingEdge> = useCallback(
     (changes) => {
       setEdges((current) => changes.applyTo(current));
-      for (const change of changes) if (change.type === 'remove') removeMapping(operationKey, change.id);
+      for (const change of changes) {
+        if (change.type !== 'remove') continue;
+        if (change.id.startsWith('loop-target:')) store.setLoopTarget(operationKey, change.id.slice('loop-target:'.length), undefined);
+        else if (change.id.startsWith('guard:')) store.setGuard(operationKey, change.id.slice('guard:'.length), undefined);
+        else if (!change.id.startsWith('loop-source:')) store.removeMapping(operationKey, change.id);
+      }
     },
-    [operationKey, removeMapping],
+    [operationKey, store],
+  );
+
+  /** Ao soltar uma chamada sobre um "Para cada", ela passa a rodar por item; ao tirá-la de lá, deixa de rodar. */
+  const onNodeDragStop: OnNodeDrag<CanvasNode> = useCallback(
+    (_, node) => {
+      if (node.type !== 'fields' || node.data.role !== 'call') return;
+      const absolute = getInternalNode(node.id)?.internals.positionAbsolute ?? node.position;
+      const loop = getIntersectingNodes(node).find((n) => n.type === 'loop');
+      if (loop && loop.id !== node.parentId) {
+        store.setCallLoop(operationKey, node.id, loop.id, { x: absolute.x - loop.position.x, y: absolute.y - loop.position.y });
+      } else if (!loop && node.parentId) {
+        store.setCallLoop(operationKey, node.id, undefined, { x: absolute.x, y: absolute.y });
+      }
+    },
+    [operationKey, store, getIntersectingNodes, getInternalNode],
   );
 
   const isValidConnection: IsValidConnection<MappingEdge> = useCallback(
     (connection: Edge | Connection) => {
       const { source, target, sourceHandle, targetHandle } = connection;
       if (!sourceHandle || !targetHandle || sourceHandle.includes(':section:') || targetHandle.includes(':section:')) return false;
-      return !wouldCreateCycle(flow, source, target);
+      if (sourceHandle === HANDLES.loopItems || targetHandle === HANDLES.loopSource) return false;
+      if (sourceHandle === HANDLES.loopResult) {
+        // O resultado de um "Para cada" só vai para um campo de lista.
+        return rowsOf(nodes.find((n) => n.id === target)).find((r) => r.id === targetHandle)?.type?.kind === 'array';
+      }
+      return !wouldCreateCycle(flow, sourceFromHandle(flow, source, sourceHandle).node, target);
     },
-    [flow],
+    [flow, nodes],
   );
 
   const onConnect: OnConnect = useCallback(
     (connection) => {
-      if (!connection.sourceHandle || !connection.targetHandle) return;
-      connect(
-        operationKey,
-        { node: connection.source, field: connection.sourceHandle },
-        { node: connection.target, field: connection.targetHandle },
-      );
+      const { source, target, sourceHandle, targetHandle } = connection;
+      if (!sourceHandle || !targetHandle) return;
+      if (sourceHandle === HANDLES.loopResult) {
+        store.setLoopTarget(operationKey, source, { node: target, field: targetHandle });
+        return;
+      }
+      const from = sourceFromHandle(flow, source, sourceHandle);
+      if (targetHandle === HANDLES.guard) {
+        const row = rowsOf(nodes.find((n) => n.id === source)).find((r) => r.id === sourceHandle);
+        const isBoolean = row?.type?.kind === 'primitive' && row.type.type === 'boolean';
+        store.setGuard(operationKey, target, { field: from, operator: isBoolean ? 'isTrue' : 'exists' });
+        return;
+      }
+      store.connect(operationKey, from, { node: target, field: targetHandle });
     },
-    [operationKey, connect],
+    [operationKey, store, flow, nodes],
   );
 
   const onDragOver = useCallback((event: DragEvent) => {
@@ -134,9 +177,13 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
       if (!raw) return;
       event.preventDefault();
       const { apiId, operationId } = JSON.parse(raw) as { apiId: string; operationId: string };
-      addCall(operationKey, apiId, operationId, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+      const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      // Solta dentro de um "Para cada" quando o ponto cai sobre ele.
+      const loop = getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 }).find((n) => n.type === 'loop');
+      if (loop) store.addCall(operationKey, apiId, operationId, { x: at.x - loop.position.x, y: at.y - loop.position.y }, loop.id);
+      else store.addCall(operationKey, apiId, operationId, at);
     },
-    [operationKey, addCall, screenToFlowPosition],
+    [operationKey, store, screenToFlowPosition, getIntersectingNodes],
   );
 
   const focusNode = useCallback((node: string) => void fitView({ nodes: [{ id: node }], duration: 300, maxZoom: 1 }), [fitView]);
@@ -144,15 +191,16 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
   if (!graph) return null;
 
   const counts = { ok: 0, conversion: 0, object: 0 };
-  for (const edge of graph.edges) if (edge.data) counts[edge.data.compatibility]++;
+  for (const edge of graph.edges) if (edge.data?.compatibility) counts[edge.data.compatibility]++;
 
   return (
-    <ReactFlow<FieldsNode, MappingEdge>
+    <ReactFlow<CanvasNode, MappingEdge>
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
+      onNodeDragStop={onNodeDragStop}
       onConnect={onConnect}
       isValidConnection={isValidConnection}
       onDragOver={onDragOver}
@@ -168,6 +216,8 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
         <Legend className="bg-slate-600" label={`${COMPATIBILITY_LABELS.ok} (${counts.ok})`} />
         <Legend className="border-t-2 border-dashed border-amber-600" label={`${COMPATIBILITY_LABELS.conversion} (${counts.conversion})`} />
         <Legend className="bg-violet-600" label={`${COMPATIBILITY_LABELS.object} (${counts.object})`} />
+        <Legend className="border-t-2 border-dashed border-violet-600" label="Lista do “Para cada”" />
+        <Legend className="border-t-2 border-dotted border-amber-600" label="Condição" />
       </Panel>
       <ProblemsPanel diagnostics={graph.diagnostics} onFocus={focusNode} />
       {flow.calls.length === 0 && (

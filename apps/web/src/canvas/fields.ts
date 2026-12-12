@@ -159,6 +159,18 @@ export function responseRows(model: ApiModel, operation: OperationModel, side: S
   return builder.rows;
 }
 
+/**
+ * Campos de cada item de uma lista, mostrados no nó "Para cada". Os ids são os mesmos do campo no
+ * nó de origem (`res:body.data[].accountId`), então uma ligação feita a partir do "Para cada" é
+ * guardada como ligação a partir do campo de item.
+ */
+export function itemRows(model: ApiModel, arrayType: TypeRef, arrayId: string, toggled: Iterable<string>): FieldRow[] {
+  const { side, path } = splitFieldId(arrayId);
+  const builder = new RowBuilder(model, side as Side, toggled);
+  for (const child of childrenOf(model, arrayType, path)) builder.field(child.label, child.path, child.type, child.required, 1);
+  return builder.rows;
+}
+
 /** Linhas do nó Contexto (D7). */
 export function contextRows(principal: OperationModel): FieldRow[] {
   return contextFields(principal).map((field) => ({

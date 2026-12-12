@@ -44,3 +44,32 @@ body {
 .react-flow__edge.selected .react-flow__edge-path {
   stroke-width: 2.5;
 }
+
+.react-flow__edge.loop-edge .react-flow__edge-path {
+  stroke: #7c3aed;
+  stroke-width: 2.5;
+  stroke-dasharray: 8 4;
+}
+
+.react-flow__edge.guard-edge .react-flow__edge-path {
+  stroke: #d97706;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.react-flow__handle.special-handle {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: #7c3aed;
+}
+
+.react-flow__handle.special-handle.guard-handle {
+  background: #d97706;
+}
+
+.react-flow__node-loop {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
