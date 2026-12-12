@@ -13,7 +13,9 @@
     "fixtures": "node scripts/fetch-fixtures.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/core/test --noEmit && tsc -p scripts --noEmit"
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/core/test --noEmit && tsc -p apps/web --noEmit && tsc -p apps/web/test --noEmit && tsc -p scripts --noEmit",
+    "build": "pnpm --filter @scaffbuilder/web build",
+    "dev": "pnpm --filter @scaffbuilder/web dev"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
