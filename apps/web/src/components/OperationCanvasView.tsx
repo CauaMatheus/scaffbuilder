@@ -14,7 +14,7 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { COMPATIBILITY_LABELS } from '../canvas/compat.ts';
+import { COMPATIBILITY_LABELS } from '@scaffbuilder/core';
 import { buildFlow, type FieldsNode, type MappingEdge } from '../canvas/flow.ts';
 import { wouldCreateCycle } from '../canvas/graph.ts';
 import { emptyCanvas, useCanvases } from '../state/canvases.ts';

@@ -5,7 +5,7 @@
 //   API, que exige tabela de valores pelo D42).
 // - object: objeto ou lista inteira; os campos internos serão casados (D8).
 
-import type { ApiModel, TypeRef } from '@scaffbuilder/core';
+import type { ApiModel, TypeRef } from './model.ts';
 
 export type Compatibility = 'ok' | 'conversion' | 'object';
 

@@ -4,7 +4,7 @@ import type { ApiModel, OperationModel } from '@scaffbuilder/core';
 import type { Edge, Node } from '@xyflow/react';
 import { FIXED_NODES, type Mapping, type OperationCanvas, type XY } from '../state/canvases.ts';
 import type { StoredApi } from '../state/specs.ts';
-import { compatibility, type Compatibility } from './compat.ts';
+import { compatibility, type Compatibility } from '@scaffbuilder/core';
 import { contextRows, fieldType, requestRows, responseRows, visibleHandle, type FieldRow, type Side } from './fields.ts';
 import { callStages } from './graph.ts';
 
