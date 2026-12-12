@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # As specs do Open Finance não ficam no repositório (docs/decisions.md, D27):
+      # são baixadas do commit fixado no manifest e guardadas em cache.
+      - name: Cache das specs do Open Finance
+        uses: actions/cache@v6
+        with:
+          path: fixtures/openapi/open-finance-brasil/**/*.yaml
+          key: ofb-specs-${{ hashFiles('fixtures/openapi/open-finance-brasil/manifest.json') }}
+
+      - run: pnpm fixtures
+
+      - run: pnpm typecheck
+
+      - run: pnpm test

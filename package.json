@@ -5,6 +5,7 @@
   "description": "Mapeia APIs OpenAPI 3.0 num canvas e gera código Java/Quarkus a partir do mapeamento.",
   "license": "Apache-2.0",
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
   "engines": {
     "node": ">=24"
   },
