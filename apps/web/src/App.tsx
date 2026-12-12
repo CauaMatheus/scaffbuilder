@@ -4,7 +4,7 @@ import { Header } from './components/Header.tsx';
 import { OperationCanvasView } from './components/OperationCanvasView.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { handleFiles, type FileReport } from './files.ts';
-import { useCanvases } from './state/canvases.ts';
+import { useFlows } from './state/flows.ts';
 import { modelOf, useSpecs } from './state/specs.ts';
 import { useStorageStatus } from './state/storage.ts';
 
@@ -84,7 +84,7 @@ export function App() {
 function CanvasArea() {
   const apis = useSpecs((s) => s.apis);
   const principalId = useSpecs((s) => s.principalId);
-  const selected = useCanvases((s) => s.selectedOperationId);
+  const selected = useFlows((s) => s.selectedOperationId);
   const principal = modelOf(apis.find((a) => a.id === principalId));
   const operation = principal?.operations.find((o) => o.operationId === selected);
 

@@ -1,26 +1,23 @@
-// Linhas de campos mostradas em cada nó do canvas. Cada linha tem um id estável que também é o
-// id da alça (handle) onde as ligações se prendem:
-//
-//   req:path.accountId              parâmetro de path da requisição
-//   req:body.data.amount            campo do corpo da requisição
-//   res:body.data[].accountId       campo de cada item do array `data` da resposta
-//   res:body.tags{}                 valores de um mapa
-//   res:body.schedule<ScheduleDaily>.daily   campo de uma variante de oneOf
-//   res:header.x-v                  header da resposta
-//
-// Seções (Path, Query, Corpo…) também são linhas, sem ligação própria.
+// Linhas de campos mostradas em cada nó do canvas. O endereçamento dos campos (o id de cada
+// linha, que também é o id da alça onde as ligações se prendem) vem do núcleo; aqui ficam só
+// as questões de tela: seções, o que está aberto ou fechado e os rótulos.
 
-import type {
-  ApiModel,
-  ContentModel,
-  NamedType,
-  OperationModel,
-  ParameterLocation,
-  PropertyModel,
-  TypeRef,
+import {
+  childrenOf,
+  contextFields,
+  isAncestorPath,
+  mappableContent,
+  splitFieldId,
+  successResponse,
+  type ApiModel,
+  type ContentModel,
+  type FieldSide,
+  type OperationModel,
+  type ParameterLocation,
+  type TypeRef,
 } from '@scaffbuilder/core';
 
-export type Side = 'req' | 'res' | 'ctx';
+export type Side = FieldSide;
 
 export interface FieldRow {
   id: string;
@@ -46,7 +43,6 @@ const LOCATION_TITLES: Record<ParameterLocation, string> = {
   header: 'Headers',
   cookie: 'Cookies',
 };
-const MAPPABLE_KINDS = new Set(['json', 'jwt']);
 
 export function formatType(type: TypeRef | undefined): string {
   if (!type) return '';
@@ -63,68 +59,6 @@ export function formatType(type: TypeRef | undefined): string {
     case 'any':
       return `any${nullable}`;
   }
-}
-
-function findType(model: ApiModel, name: string): NamedType | undefined {
-  return model.types.find((t) => t.name === name);
-}
-
-interface Child {
-  label: string;
-  path: string;
-  type: TypeRef;
-  required: boolean;
-}
-
-/** Filhos de um campo do tipo `type`, que está no caminho `path`. */
-export function childrenOf(model: ApiModel, type: TypeRef, path: string): Child[] {
-  switch (type.kind) {
-    case 'array':
-      // Os campos do item aparecem direto sob o array: `data` → `data[].accountId`.
-      return type.items.kind === 'array' || type.items.kind === 'primitive' || type.items.kind === 'any'
-        ? []
-        : childrenOf(model, type.items, `${path}[]`);
-    case 'map':
-      return type.values.kind === 'named' ? childrenOf(model, type.values, `${path}{}`) : [];
-    case 'named': {
-      const named = findType(model, type.name);
-      if (!named) return [];
-      if (named.kind === 'object') {
-        const props = [...inheritedProperties(model, named.parents, new Set([named.name])), ...named.properties];
-        const children = props.map((p) => ({ label: p.name, path: `${path}.${p.name}`, type: p.type, required: p.required }));
-        if (named.additionalProperties.kind === 'typed') {
-          children.push({ label: '{chave}', path: `${path}{}`, type: named.additionalProperties.type, required: false });
-        }
-        return children;
-      }
-      if (named.kind === 'union') {
-        const common = named.commonProperties.map((p) => ({
-          label: p.name,
-          path: `${path}.${p.name}`,
-          type: p.type,
-          required: p.required,
-        }));
-        const variants = named.variants.map((variant, i) => {
-          const variantName = variant.kind === 'named' ? variant.name : `variante${i + 1}`;
-          return { label: `‹${variantName}›`, path: `${path}<${variantName}>`, type: variant, required: false };
-        });
-        return [...common, ...variants];
-      }
-      return [];
-    }
-    default:
-      return [];
-  }
-}
-
-function inheritedProperties(model: ApiModel, parents: string[], seen: Set<string>): PropertyModel[] {
-  return parents.flatMap((name): PropertyModel[] => {
-    if (seen.has(name)) return [];
-    seen.add(name);
-    const parent = findType(model, name);
-    if (parent?.kind !== 'object') return [];
-    return [...inheritedProperties(model, parent.parents, seen), ...parent.properties];
-  });
 }
 
 class RowBuilder {
@@ -183,15 +117,15 @@ class RowBuilder {
     if (expanded) for (const child of children) this.field(child.label, child.path, child.type, child.required, depth + 1);
   }
 
-  body(title: string, contents: ContentModel[]): void {
-    const content = contents.find((c) => MAPPABLE_KINDS.has(c.kind));
+  body(title: string, contents: ContentModel[], required: boolean): void {
+    const content = mappableContent(contents);
     if (!content) {
       const formats = contents.map((c) => c.mediaType).join(', ');
       this.section('body', title, `Corpo em ${formats}: formato não suportado na v1.`);
       return;
     }
     if (this.section('body', `${title} · ${content.mediaType}`) && content.type) {
-      this.field('corpo', 'body', content.type, true, 1);
+      this.field('corpo', 'body', content.type, required, 1);
     }
   }
 }
@@ -205,14 +139,9 @@ export function requestRows(model: ApiModel, operation: OperationModel, side: Si
     for (const p of params) builder.field(p.name, `${location}.${p.name}`, p.type, p.required, 1);
   }
   if (operation.requestBody && operation.requestBody.contents.length > 0) {
-    builder.body('Corpo', operation.requestBody.contents);
+    builder.body('Corpo', operation.requestBody.contents, operation.requestBody.required);
   }
   return builder.rows;
-}
-
-/** Resposta de sucesso usada no mapeamento: o primeiro 2xx (D23). */
-export function successResponse(operation: OperationModel) {
-  return operation.responses.find((r) => /^2(\d\d|XX)$/i.test(r.status));
 }
 
 export function responseRows(model: ApiModel, operation: OperationModel, side: Side, toggled: Iterable<string>): FieldRow[] {
@@ -222,7 +151,7 @@ export function responseRows(model: ApiModel, operation: OperationModel, side: S
     builder.section('body', 'Resposta', 'A operação não declara resposta 2xx.');
     return builder.rows;
   }
-  if (response.contents.length > 0) builder.body(`Resposta ${response.status}`, response.contents);
+  if (response.contents.length > 0) builder.body(`Resposta ${response.status}`, response.contents, true);
   else builder.section('body', `Resposta ${response.status}`, 'Sem corpo.');
   if (response.headers.length > 0 && builder.section('header', 'Headers da resposta')) {
     for (const h of response.headers) builder.field(h.name, `header.${h.name}`, h.type, h.required, 1);
@@ -230,35 +159,21 @@ export function responseRows(model: ApiModel, operation: OperationModel, side: S
   return builder.rows;
 }
 
-/** Linhas do nó Contexto (D7): dados da requisição e do token que não vêm de nenhuma API. */
+/** Linhas do nó Contexto (D7). */
 export function contextRows(principal: OperationModel): FieldRow[] {
-  const rows: FieldRow[] = [];
-  const add = (path: string, label: string, type: TypeRef) =>
-    rows.push({
-      id: `ctx:${path}`,
-      side: 'ctx',
-      path,
-      label,
-      typeLabel: formatType(type),
-      type,
-      depth: 1,
-      required: true,
-      kind: 'field',
-      expandable: false,
-      expanded: false,
-    });
-  add('request.uri', 'URI da requisição', { kind: 'primitive', type: 'string', format: 'uri' });
-  add('now', 'data/hora atual', { kind: 'primitive', type: 'string', format: 'date-time' });
-  const parameters = new Set<string>();
-  for (const requirement of principal.security) {
-    for (const scheme of requirement.schemes) {
-      for (const scope of scheme.scopes) if (scope.parameter) parameters.add(scope.parameter);
-    }
-  }
-  for (const parameter of [...parameters].sort()) {
-    add(`token.scope.${parameter}`, `token: ${parameter}`, { kind: 'primitive', type: 'string' });
-  }
-  return rows;
+  return contextFields(principal).map((field) => ({
+    id: `ctx:${field.path}`,
+    side: 'ctx',
+    path: field.path,
+    label: field.label,
+    typeLabel: formatType(field.type),
+    type: field.type,
+    depth: 1,
+    required: field.required,
+    kind: 'field',
+    expandable: false,
+    expanded: false,
+  }));
 }
 
 /**
@@ -269,59 +184,12 @@ export function visibleHandle(rows: FieldRow[], fieldId: string): { id: string; 
   if (rows.some((r) => r.id === fieldId)) return { id: fieldId, exact: true };
   let best: FieldRow | undefined;
   for (const row of rows) {
-    if (row.kind !== 'field' || !isAncestor(row.id, fieldId)) continue;
+    if (row.kind !== 'field' || !isAncestorPath(row.id, fieldId)) continue;
     if (!best || row.id.length > best.id.length) best = row;
   }
   if (best) return { id: best.id, exact: false };
-  const [side, path = ''] = splitId(fieldId);
+  const { side, path } = splitFieldId(fieldId);
   const sectionName = path.split(/[.[{<]/)[0] ?? '';
   const section = rows.find((r) => r.id === `${side}:section:${sectionName}`);
   return section ? { id: section.id, exact: false } : undefined;
-}
-
-function splitId(id: string): [string, string] {
-  const index = id.indexOf(':');
-  return [id.slice(0, index), id.slice(index + 1)];
-}
-
-export function isAncestor(ancestor: string, id: string): boolean {
-  if (!id.startsWith(ancestor) || id.length === ancestor.length) return false;
-  return ['.', '[', '{', '<'].includes(id[ancestor.length]!);
-}
-
-/**
- * Tipo de um campo, mesmo que ele esteja fechado no canvas. `undefined` quando o campo não
- * existe na operação (por exemplo, depois de trocar a spec por outra versão).
- * Para o lado `ctx`, `operation` é a operação da principal.
- */
-export function fieldType(model: ApiModel, operation: OperationModel, fieldId: string): TypeRef | undefined {
-  const [side, path] = splitId(fieldId);
-  if (side === 'ctx') return contextRows(operation).find((r) => r.id === fieldId)?.type;
-
-  const roots: Array<{ path: string; type: TypeRef }> = [];
-  if (side === 'req') {
-    for (const p of operation.parameters) roots.push({ path: `${p.in}.${p.name}`, type: p.type });
-    const content = operation.requestBody?.contents.find((c) => MAPPABLE_KINDS.has(c.kind));
-    if (content?.type) roots.push({ path: 'body', type: content.type });
-  } else if (side === 'res') {
-    const response = successResponse(operation);
-    const content = response?.contents.find((c) => MAPPABLE_KINDS.has(c.kind));
-    if (content?.type) roots.push({ path: 'body', type: content.type });
-    for (const h of response?.headers ?? []) roots.push({ path: `header.${h.name}`, type: h.type });
-  }
-
-  const root = roots.find((r) => r.path === path || isAncestor(r.path, path));
-  if (!root) return undefined;
-  let type = root.type;
-  let current = root.path;
-  for (let depth = 0; current !== path; depth++) {
-    if (depth > MAX_DEPTH) return undefined;
-    const next = childrenOf(model, type, current)
-      .filter((c) => c.path === path || isAncestor(c.path, path))
-      .sort((a, b) => b.path.length - a.path.length)[0];
-    if (!next) return undefined;
-    type = next.type;
-    current = next.path;
-  }
-  return type;
 }

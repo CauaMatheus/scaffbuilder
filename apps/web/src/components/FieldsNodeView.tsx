@@ -1,10 +1,11 @@
+import type { NodeRole } from '@scaffbuilder/core';
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react';
 import { useEffect } from 'react';
 import type { FieldRow } from '../canvas/fields.ts';
-import type { FieldsNode, NodeKind } from '../canvas/flow.ts';
-import { useCanvases } from '../state/canvases.ts';
+import type { FieldsNode } from '../canvas/flow.ts';
+import { useFlows } from '../state/flows.ts';
 
-const HEADER_COLORS: Record<NodeKind, string> = {
+const HEADER_COLORS: Record<NodeRole, string> = {
   input: 'bg-emerald-50 border-emerald-200',
   output: 'bg-sky-50 border-sky-200',
   context: 'bg-slate-100 border-slate-200',
@@ -12,8 +13,8 @@ const HEADER_COLORS: Record<NodeKind, string> = {
 };
 
 export function FieldsNodeView({ id, data, selected }: NodeProps<FieldsNode>) {
-  const toggle = useCanvases((s) => s.toggle);
-  const removeCall = useCanvases((s) => s.removeCall);
+  const toggle = useFlows((s) => s.toggle);
+  const removeCall = useFlows((s) => s.removeCall);
   const updateNodeInternals = useUpdateNodeInternals();
   const rowsKey = data.rows.map((r) => r.id).join('|');
 
@@ -28,7 +29,7 @@ export function FieldsNodeView({ id, data, selected }: NodeProps<FieldsNode>) {
         selected ? 'border-slate-500 ring-1 ring-slate-400' : 'border-slate-300'
       }`}
     >
-      <header className={`flex items-start gap-2 border-b px-3 py-2 ${HEADER_COLORS[data.kind]}`}>
+      <header className={`flex items-start gap-2 border-b px-3 py-2 ${HEADER_COLORS[data.role]}`}>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium text-slate-900" title={data.title}>
             {data.title}
@@ -42,7 +43,7 @@ export function FieldsNodeView({ id, data, selected }: NodeProps<FieldsNode>) {
             {data.badge}
           </span>
         )}
-        {data.kind === 'call' && (
+        {data.role === 'call' && (
           <button
             type="button"
             className="nodrag shrink-0 rounded px-1 text-slate-500 hover:bg-white hover:text-rose-700"
@@ -68,6 +69,7 @@ function Row({ row, data, onToggle }: { row: FieldRow; data: FieldsNode['data'];
   const isSource = data.sourceSides.includes(row.side);
   const isTarget = data.targetSides.includes(row.side);
   const section = row.kind === 'section';
+  const missing = data.missing[row.id];
 
   return (
     <li
@@ -98,6 +100,14 @@ function Row({ row, data, onToggle }: { row: FieldRow; data: FieldsNode['data'];
             {row.label}
             {row.required && <span className="text-rose-600">*</span>}
           </span>
+          {missing && (
+            <span
+              className="shrink-0 rounded bg-amber-100 px-1 text-[10px] text-amber-800"
+              title={missing === 'exact' ? 'Campo obrigatório sem origem' : 'Há campo obrigatório sem origem aqui dentro'}
+            >
+              {missing === 'exact' ? 'sem origem' : 'falta campo'}
+            </span>
+          )}
           <span className="ml-auto truncate pl-2 font-mono text-[10px] text-slate-500" title={row.typeLabel}>
             {row.typeLabel}
           </span>

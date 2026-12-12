@@ -1,6 +1,7 @@
 // Leitura de arquivos soltos na tela ou escolhidos no seletor: specs OpenAPI ou um projeto.
 
-import { hasMappings, loadProject, parseProject, PROJECT_FORMAT } from './state/project.ts';
+import { parseProject, PROJECT_FORMAT } from '@scaffbuilder/core';
+import { hasMappings, loadProject } from './state/project.ts';
 import { useSpecs } from './state/specs.ts';
 
 const SPEC_EXTENSIONS = /\.(ya?ml|json)$/i;

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { handleFiles, type FileReport } from '../files.ts';
-import { clearProject, currentProject, hasMappings, serializeProject } from '../state/project.ts';
+import { serializeProject } from '@scaffbuilder/core';
+import { clearProject, currentProject, hasMappings } from '../state/project.ts';
 import { slugify, useSpecs } from '../state/specs.ts';
 import { modelOf } from '../state/specs.ts';
 

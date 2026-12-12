@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   contextRows,
-  fieldType,
   requestRows,
   responseRows,
   visibleHandle,
@@ -91,22 +90,6 @@ describe('linhas de campos', () => {
     const rows = responseRows(model, op(model, 'getX'), 'res', []);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.note).toMatch(/application\/xml/);
-  });
-});
-
-describe('tipo de um campo', () => {
-  const listPets = op(features, 'listPets');
-
-  it('resolve campos fechados no canvas', () => {
-    expect(fieldType(features, listPets, 'res:body.items[]<Dog>.goodBoy')).toEqual({ kind: 'primitive', type: 'boolean' });
-    expect(fieldType(features, listPets, 'res:body.page.total')).toMatchObject({ type: 'integer', format: 'int64' });
-    expect(fieldType(features, listPets, 'req:query.kind')).toEqual({ kind: 'named', name: 'ListPetsKind' });
-  });
-
-  it('devolve undefined para campos que não existem', () => {
-    expect(fieldType(features, listPets, 'res:body.nada')).toBeUndefined();
-    expect(fieldType(features, listPets, 'res:body.items[]<Bird>.wings')).toBeUndefined();
-    expect(fieldType(features, listPets, 'req:query.kindX')).toBeUndefined();
   });
 });
 

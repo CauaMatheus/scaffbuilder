@@ -1,12 +1,17 @@
-import type { ApiModel, Diagnostic, OperationModel } from '@scaffbuilder/core';
-import { useState, type DragEvent } from 'react';
-import { useCanvases } from '../state/canvases.ts';
-import { changePrincipal, hasMappings, removeApi } from '../state/project.ts';
-import { loadResultOf, type StoredApi } from '../state/specs.ts';
+import { MAPPABLE_MEDIA_KINDS, validateFlow, type ApiModel, type Diagnostic, type OperationModel } from '@scaffbuilder/core';
+import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useFlows } from '../state/flows.ts';
+import {
+  applySpecReplacement,
+  changePrincipal,
+  checkSpecReplacement,
+  describeReplacement,
+  hasMappings,
+  removeApi,
+} from '../state/project.ts';
+import { loadResultOf, modelOf, useSpecs, type StoredApi } from '../state/specs.ts';
 import { MethodBadge } from './MethodBadge.tsx';
 import { OPERATION_DRAG_TYPE } from './OperationCanvasView.tsx';
-
-const MAPPABLE_KINDS = new Set(['json', 'jwt']);
 
 /** A operação tem algum corpo que a v1 não mapeia (D25)? */
 function unsupportedBody(operation: OperationModel): boolean {
@@ -14,7 +19,7 @@ function unsupportedBody(operation: OperationModel): boolean {
     ...(operation.requestBody ? [operation.requestBody.contents] : []),
     ...operation.responses.filter((r) => /^2/.test(r.status)).map((r) => r.contents),
   ];
-  return bodies.some((contents) => contents.length > 0 && !contents.some((c) => MAPPABLE_KINDS.has(c.kind)));
+  return bodies.some((contents) => contents.length > 0 && !contents.some((c) => MAPPABLE_MEDIA_KINDS.has(c.kind)));
 }
 
 function groupByTag(model: ApiModel): Array<[string, OperationModel[]]> {
@@ -30,9 +35,36 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
   const result = loadResultOf(api);
   const model = result.model;
   const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const selectedOperationId = useCanvases((s) => s.selectedOperationId);
-  const canvases = useCanvases((s) => s.canvases);
-  const select = useCanvases((s) => s.select);
+  const selectedOperationId = useFlows((s) => s.selectedOperationId);
+  const flows = useFlows((s) => s.flows);
+  const select = useFlows((s) => s.select);
+  const apis = useSpecs((s) => s.apis);
+  const versionInput = useRef<HTMLInputElement>(null);
+
+  // Situação de cada endpoint da principal: o pior problema encontrado no fluxo dele.
+  const flowStatus = useMemo(() => {
+    const status = new Map<string, 'error' | 'warning'>();
+    if (!principal || !model) return status;
+    const models = new Map(apis.map((a) => [a.id, modelOf(a)]));
+    for (const [key, flow] of Object.entries(flows)) {
+      const diagnostics = validateFlow({ flowKey: key, flow, principal: { apiId: api.id, model }, models });
+      if (diagnostics.some((d) => d.severity === 'error')) status.set(key, 'error');
+      else if (diagnostics.some((d) => d.severity === 'warning')) status.set(key, 'warning');
+    }
+    return status;
+  }, [principal, model, apis, flows, api.id]);
+
+  const replaceVersion = async (input: HTMLInputElement | null) => {
+    const file = input?.files?.[0];
+    if (!input || !file) return;
+    input.value = '';
+    const check = checkSpecReplacement(api.id, file.name, await file.text());
+    if (!check.ok) {
+      window.alert(check.error);
+      return;
+    }
+    if (window.confirm(describeReplacement(check.replacement))) applySpecReplacement(check.replacement);
+  };
 
   const errors = result.diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = result.diagnostics.filter((d) => d.severity === 'warning').length;
@@ -87,6 +119,26 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
             Tornar principal
           </button>
         )}
+        {model && (
+          <>
+            <button
+              type="button"
+              className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-50"
+              title="Trocar esta spec por outra versão, mantendo os mapeamentos"
+              onClick={() => versionInput.current?.click()}
+            >
+              Nova versão
+            </button>
+            <input
+              ref={versionInput}
+              type="file"
+              accept=".yaml,.yml,.json"
+              hidden
+              aria-label={`Escolher nova versão de ${model.info.title}`}
+              onChange={(e) => void replaceVersion(e.currentTarget)}
+            />
+          </>
+        )}
         {result.diagnostics.length > 0 && (
           <button
             type="button"
@@ -115,7 +167,8 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
               <div className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">{tag}</div>
               <ul>
                 {operations.map((operation) => {
-                  const mappings = canvases[operation.operationId]?.mappings.length ?? 0;
+                  const mappings = flows[operation.operationId]?.mappings.length ?? 0;
+                  const status = flowStatus.get(operation.operationId);
                   const selected = principal && selectedOperationId === operation.operationId;
                   const content = (
                     <>
@@ -132,7 +185,15 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
                         </span>
                       )}
                       {principal && mappings > 0 && (
-                        <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-600">{mappings}</span>
+                        <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-600" title={`${mappings} ligação(ões)`}>
+                          {mappings}
+                        </span>
+                      )}
+                      {principal && status && (
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${status === 'error' ? 'bg-rose-500' : 'bg-amber-400'}`}
+                          title={status === 'error' ? 'O fluxo tem erros' : 'O fluxo tem avisos'}
+                        />
                       )}
                     </>
                   );

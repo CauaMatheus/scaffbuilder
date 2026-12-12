@@ -3,23 +3,21 @@
 // O texto de cada spec fica guardado (o browser não guarda o caminho dos arquivos, D34);
 // o modelo é recalculado a partir dele e mantido num cache em memória.
 
-import { loadApi, type ApiModel, type LoadResult } from '@scaffbuilder/core';
+import { loadApi, type ApiModel, type LoadResult, type ProjectApi } from '@scaffbuilder/core';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from './storage.ts';
 
-export interface StoredApi {
-  /** Identificador único da API no projeto; vira prefixo de classes em colisões (D22). */
-  id: string;
-  fileName: string;
-  text: string;
-}
+/** Spec guardada no projeto (D34); o formato é o do núcleo. */
+export type StoredApi = ProjectApi;
 
 interface SpecsState {
   apis: StoredApi[];
   principalId?: string;
   addSpecs(files: Array<{ name: string; text: string }>): StoredApi[];
   removeApi(id: string): void;
+  /** Troca o conteúdo de uma spec por outra versão, mantendo o id (D35). */
+  replaceSpec(id: string, fileName: string, text: string): void;
   setPrincipal(id: string | undefined): void;
   replaceAll(apis: StoredApi[], principalId: string | undefined): void;
 }
@@ -79,6 +77,8 @@ export const useSpecs = create<SpecsState>()(
           apis: state.apis.filter((a) => a.id !== id),
           principalId: state.principalId === id ? undefined : state.principalId,
         })),
+      replaceSpec: (id, fileName, text) =>
+        set((state) => ({ apis: state.apis.map((a) => (a.id === id ? { ...a, fileName, text } : a)) })),
       setPrincipal: (id) => set({ principalId: id }),
       replaceAll: (apis, principalId) => set({ apis, principalId }),
     }),
