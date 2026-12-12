@@ -13,8 +13,16 @@ núcleo. As decisões de design, com o motivo de cada uma, estão em
 
 - `packages/core`: lê uma spec OpenAPI 3.0.x (YAML ou JSON), resolve `$ref` internos e monta o
   modelo neutro usado pelo canvas e pelas Factories, com diagnósticos em português.
+- `apps/web`: a tela. Você arrasta specs (ou usa "Adicionar specs"), escolhe a API principal e
+  abre um endpoint dela. O canvas mostra a entrada e a saída do endpoint e um nó de contexto
+  (URI, data/hora, parâmetros de escopo do token); operações das APIs secundárias são arrastadas
+  da barra lateral, e os campos são ligados uns aos outros. As ligações mostram se os tipos são
+  compatíveis, se precisam de conversão ou se são objetos inteiros, e cada chamada mostra em que
+  etapa roda. O projeto é salvo no navegador e pode ser exportado e aberto como
+  `.scaffbuilder.json`.
 
-O canvas, o mapeamento e a geração de código ainda não existem.
+Ainda não existem: o canvas único (só o canvas por endpoint), o nó "Para cada", condições,
+transformações e a geração de código.
 
 ## Desenvolvimento
 
@@ -25,6 +33,7 @@ pnpm install
 pnpm fixtures   # baixa as specs do Open Finance usadas nos testes
 pnpm test
 pnpm typecheck
+pnpm dev        # abre a tela em http://localhost:5173
 ```
 
 As specs do Open Finance Brasil não ficam no repositório, porque os repositórios de origem não
