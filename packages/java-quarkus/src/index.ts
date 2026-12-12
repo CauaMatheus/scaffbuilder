@@ -1,0 +1,26 @@
+// Alvo Java 25 + Quarkus 3.40 (D2): implementação das Factories do núcleo.
+
+import type { ArtifactGenerator, GenerationPlan, GenerationReport, GeneratorFactory } from '@scaffbuilder/core';
+import { JavaContext } from './context.ts';
+import { ModelGenerator } from './models.ts';
+import { defaultJavaOptions, normalizeJavaOptions, type JavaOptions } from './options.ts';
+import { ProjectGenerator } from './project.ts';
+
+const nothing: ArtifactGenerator<JavaContext> = { generate: () => [] };
+
+export const javaQuarkusFactory: GeneratorFactory<JavaOptions, JavaContext> = {
+  id: 'java-quarkus',
+  label: 'Java 25 + Quarkus 3.40',
+  defaultOptions: (plan: GenerationPlan) => defaultJavaOptions(plan),
+  normalizeOptions: (raw: unknown, plan: GenerationPlan) => normalizeJavaOptions(raw, plan),
+  createContext: (plan: GenerationPlan, options: JavaOptions, report: GenerationReport) => new JavaContext(plan, options, report),
+  createModelGenerator: () => new ModelGenerator(),
+  createClientGenerator: () => nothing,
+  createEndpointGenerator: () => nothing,
+  createServiceGenerator: () => nothing,
+  createMapperGenerator: () => nothing,
+  createProjectGenerator: () => new ProjectGenerator(),
+};
+
+export type { JavaOptions } from './options.ts';
+export { JavaContext } from './context.ts';

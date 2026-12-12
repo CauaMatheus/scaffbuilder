@@ -1,0 +1,14 @@
+{
+  "name": "@scaffbuilder/java-quarkus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Alvo Java 25 + Quarkus 3.40 da geração de código do scaffbuilder: implementa as Factories do núcleo.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@scaffbuilder/core": "workspace:*"
+  }
+}
