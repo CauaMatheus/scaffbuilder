@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Specs do Open Finance Brasil: baixadas por `pnpm fixtures` e conferidas pelo manifest.json.
+# Não vão para o repositório porque os repositórios de origem não declaram licença (docs/decisions.md, D27).
+fixtures/openapi/open-finance-brasil/**/*.yaml

@@ -1,0 +1,22 @@
+{
+  "name": "scaffbuilder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mapeia APIs OpenAPI 3.0 num canvas e gera código Java/Quarkus a partir do mapeamento.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "fixtures": "node scripts/fetch-fixtures.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/core/test --noEmit && tsc -p scripts --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
