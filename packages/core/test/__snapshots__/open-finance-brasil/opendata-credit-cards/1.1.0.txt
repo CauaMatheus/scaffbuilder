@@ -1,0 +1,66 @@
+API OpenData Credit Cards do Open Finance Brasil 1.1.0 (openapi 3.0.0)
+servers: http://api.banco.com.br/open-banking/opendata-creditcards/v1
+tags: Credit Cards
+
+security schemes (2):
+  APIKey1: apiKey in query "API Key"
+  APIKey2: apiKey in query "API Key"
+
+operations (2):
+  GET /personal-credit-cards getPersonalCreditCards [Credit Cards]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] PersonalCreditCardResponse
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /business-credit-cards getBusinessCreditCards [Credit Cards]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] BusinessCreditCardResponse
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+
+types (39):
+  enum ApplicationIntervals string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
+  object ApplicationRate { interval!: ApplicationIntervals, indexer!: Indexer, customers!: Customer }
+  object BusinessCreditCardData { participant: Participant, name!: string, identification!: CreditCardIdentification, rewardsProgram!: CreditCardRewardsProgram, fees!: BusinessCreditCardDataFees, interest!: CreditCardInterest, requiredWarranties!: RequiredWarranty[], termsConditions!: CreditCardTermsConditions }
+  object BusinessCreditCardDataFees { services: CreditCardService[] } <- #/components/schemas/BusinessCreditCardData/properties/fees
+  object BusinessCreditCardResponse { data!: BusinessCreditCardData[], links!: Links, meta!: Meta }
+  object CreditCardIdentification { product!: CreditCardIdentificationProduct, creditCard!: CreditCardIdentificationCreditCard }
+  object CreditCardIdentificationCreditCard { network!: CreditCardIdentificationCreditCardNetwork, networkAdditionalInfo: string } <- #/components/schemas/CreditCardIdentification/properties/creditCard
+  enum CreditCardIdentificationCreditCardNetwork string [VISA, MASTERCARD, AMERICAN_EXPRESS, DINERS_CLUB, HIPERCARD, BANDEIRA_PROPRIA, CHEQUE_ELETRONICO, ELO, OUTRAS] <- #/components/schemas/CreditCardIdentification/properties/creditCard/properties/network
+  object CreditCardIdentificationProduct { type!: CreditCardIdentificationProductType, typeAdditionalInfo: string } <- #/components/schemas/CreditCardIdentification/properties/product
+  enum CreditCardIdentificationProductType string [CLASSIC_NACIONAL, CLASSIC_INTERNACIONAL, GOLD, PLATINUM, INFINITE, ELECTRON, STANDARD_NACIONAL, STANDARD_INTERNACIONAL, ELETRONIC, BLACK, REDESHOP, MAESTRO_MASTERCARD_MAESTRO, GREEN, BLUE, BLUEBOX, PROFISSIONAL_LIBERAL, CHEQUE_ELETRONICO, CORPORATIVO, EMPRESARIAL, COMPRAS, OUTROS] <- #/components/schemas/CreditCardIdentification/properties/product/properties/type
+  object CreditCardInterest { rates!: InterestRate[], instalmentRates!: InterestRate[], otherCredits!: CreditCardInterestRate[] }
+  object CreditCardInterestRate { code!: CreditCardInterestRateCode, codeAdditionalInfo: string }
+  enum CreditCardInterestRateCode string [SAQUE_A_CREDITO, PAGAMENTOS_CONTAS, OUTROS] <- #/components/schemas/CreditCardInterestRate/properties/code
+  object CreditCardRewardsProgram { hasRewardProgram!: boolean, rewardProgramInfo: string }
+  object CreditCardService { name!: CreditCardServiceName, code!: CreditCardServiceCode, chargingTriggerInfo!: string, prices!: Price[], minimum!: MinimumPrice, maximum!: MaximumPrice }
+  enum CreditCardServiceCode string [ANUIDADE_NACIONAL, ANUIDADE_INTERNACIONAL, ANUIDADE_DIFERENCIADA, SAQUE_CARTAO_BRASIL, SAQUE_CARTAO_EXTERIOR, AVALIACAO_EMERGENCIAL_CREDITO, EMISSAO_SEGUNDA_VIA, TARIFA_PAGAMENTO_CONTAS, SMS] <- #/components/schemas/CreditCardService/properties/code
+  enum CreditCardServiceName string [ANUIDADE_CARTAO_BASICO_NACIONAL, ANUIDADE_CARTAO_BASICO_INTERNACIONAL, ANUIDADE_DIFERENCIADA, UTILIZACAO_CANAIS_ATENDIMENTO_RETIRADA_ESPECIE_BRASIL, UTILIZACAO_CANAIS_ATENDIMENTO_RETIRADA_ESPECIE_EXTERIOR, AVALIACAO_EMERGENCIAL_CREDITO, FORNECIMENTO_SEGUNDA_VIA_FUNCAO_CREDITO, PAGAMENTO_CONTAS_UTILIZANDO_FUNCAO_CREDITO, SMS] <- #/components/schemas/CreditCardService/properties/name
+  object CreditCardTermsConditions { minimumFeeRate!: string, additionalInfo: string, elegibilityCriteriaInfo!: string, closingProcessInfo!: string }
+  object Customer { rate!: string }
+  object Indexer { rate: string }
+  object InterestRate { referentialRateIndexer!: ReferentialRateIndexer, rate!: string, applications!: ApplicationRate[], minimumRate!: string, maximumRate!: string }
+  object Links { self: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object MaximumPrice { value!: string, currency!: string }
+  object Meta { totalRecords!: integer, totalPages!: integer }
+  object MinimumPrice { value!: string, currency!: string }
+  object Participant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string }
+  object PersonalCreditCardData { participant: Participant, name!: string, identification!: CreditCardIdentification, rewardsProgram!: CreditCardRewardsProgram, fees!: PersonalCreditCardDataFees, interest!: CreditCardInterest, requiredWarranties!: RequiredWarranty[], termsConditions!: CreditCardTermsConditions }
+  object PersonalCreditCardDataFees { services: CreditCardService[] } <- #/components/schemas/PersonalCreditCardData/properties/fees
+  object PersonalCreditCardResponse { data!: PersonalCreditCardData[], links!: Links, meta!: Meta }
+  object Price { interval!: PriceIntervals, value!: string, currency!: string, customers!: Customer }
+  enum PriceIntervals string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
+  enum ReferentialRateIndexer string [SEM_INDEXADOR_TAXA, PRE_FIXADO, POS_FIXADO_TR_TBF, POS_FIXADO_TJLP, POS_FIXADO_LIBOR, POS_FIXADO_TLP, OUTRAS_TAXAS_POS_FIXADAS, FLUTUANTES_CDI, FLUTUANTES_SELIC, OUTRAS_TAXAS_FLUTUANTES, INDICES_PRECOS_IGPM, INDICES_PRECOS_IPCA, INDICES_PRECOS_IPCC, OUTROS_INDICES_PRECO, CREDITO_RURAL_TCR_PRE, CREDITO_RURAL_TCR_POS, CREDITO_RURAL_TRFC_PRE, CREDITO_RURAL_TRFC_POS, OUTROS_INDEXADORES]
+  enum RequiredWarranty string [CESSAO_DIREITOS_CREDITORIOS, ALIENACAO_FIDUCIARIA, GARANTIA_FIDEJUSSORIA, NAO_EXIGE_GARANTIA]
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: ResponseErrorMetaSingleMeta }
+  object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
+  object ResponseErrorMetaSingleMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseErrorMetaSingle/properties/meta
+
+diagnostics (0):

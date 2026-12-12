@@ -1,0 +1,108 @@
+API Loans - Open Finance Brasil 2.7.0-rc.1 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/loans/v2, https://apih.banco.com.br/open-banking/loans/v2
+tags: Loans
+
+security schemes (2):
+  OpenId: openIdConnect
+  OAuth2Security: oauth2 authorizationCode[loans]
+
+operations (5):
+  GET /contracts loansGetContracts [Loans]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, loans)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] ResponseLoansContractList headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /contracts/{contractId} loansGetContractsContractId [Loans]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, loans)
+    param path contractId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseLoansContract headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /contracts/{contractId}/warranties loansGetContractsContractIdWarranties [Loans]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, loans)
+    param path contractId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query pagination-key: string
+    200 -> application/json[json] ResponseLoansWarranties headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /contracts/{contractId}/scheduled-instalments loansGetContractsContractIdScheduledInstalments [Loans]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, loans)
+    param path contractId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseLoansInstalments headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /contracts/{contractId}/payments loansGetContractsContractIdPayments [Loans]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, loans)
+    param path contractId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseLoansPayments headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+
+types (44):
+  enum EnumContractAmortizationScheduled string [SAC, PRICE, SAM, SEM_SISTEMA_AMORTIZACAO, OUTROS]
+  enum EnumContractCalculation string [21/252, 30/360, 30/365]
+  enum EnumContractFeeCharge string [MINIMO, MAXIMO, FIXO, PERCENTUAL]
+  enum EnumContractFeeChargeType string [UNICA, POR_PARCELA]
+  enum EnumContractFinanceChargeType string [JUROS_REMUNERATORIOS_POR_ATRASO, MULTA_ATRASO_PAGAMENTO, JUROS_MORA_ATRASO, IOF_CONTRATACAO, IOF_POR_ATRASO, SEM_ENCARGO, OUTROS]
+  enum EnumContractInstalmentPeriodicity string [SEM_PERIODICIDADE_REGULAR, SEMANAL, QUINZENAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL, OUTROS]
+  enum EnumContractInterestRateType string [SIMPLES, COMPOSTO]
+  enum EnumContractProductSubTypeCategory string [CREDITO_PESSOAL_CLEAN, CONSIGNADO_SIAPE, OUTRO]
+  enum EnumContractProductSubTypeLoans string [HOME_EQUITY, CHEQUE_ESPECIAL, CONTA_GARANTIDA, CAPITAL_GIRO_TETO_ROTATIVO, CREDITO_PESSOAL_SEM_CONSIGNACAO, CREDITO_PESSOAL_COM_CONSIGNACAO, MICROCREDITO_PRODUTIVO_ORIENTADO, CAPITAL_GIRO_PRAZO_VENCIMENTO_ATE_365_DIAS, CAPITAL_GIRO_PRAZO_VENCIMENTO_SUPERIOR_365_DIAS]
+  enum EnumContractProductTypeLoans string [EMPRESTIMOS]
+  enum EnumContractReferentialRateIndexerSubType string [SEM_SUB_TIPO_INDEXADOR, PRE_FIXADO, TR_TBF, TJLP, LIBOR, TLP, OUTRAS_TAXAS_POS_FIXADAS, CDI, SELIC, OUTRAS_TAXAS_FLUTUANTES, IGPM, IPCA, IPCC, OUTROS_INDICES_PRECO, TCR_PRE, TCR_POS, TRFC_PRE, TRFC_POS, OUTROS_INDEXADORES]
+  enum EnumContractReferentialRateIndexerType string [SEM_TIPO_INDEXADOR, PRE_FIXADO, POS_FIXADO, FLUTUANTES, INDICES_PRECOS, CREDITO_RURAL, OUTROS_INDEXADORES]
+  enum EnumContractTaxPeriodicity string [AM, AA]
+  enum EnumContractTaxType string [NOMINAL, EFETIVA]
+  enum EnumWarrantySubType string [ACOES_DEBENTURES, ACORDOS_COMPENSACAO_LIQUIDACAO_OBRIGACOES, APLICACOES_FINANCEIRAS_RENDA_FIXA, APLICACOES_FINANCEIRAS_RENDA_VARIAVEL, APOLICES_CREDITO_EXPORTACAO, CCR_CONVENIO_CREDITOS_RECIPROCOS, CHEQUES, CIVIL, DIREITOS_SOBRE_ALUGUEIS, DEPOSITOS_A_VISTA_A_PRAZO_POUPANCA_OURO_TITULOS_PUBLICOS_FEDERAIS_ART_36, DEPOSITO_TITULOS_EMITIDOS_ENTIDADES_ART_23, DUPLICATAS, EMD_ENTIDADES_MULTILATERAIS_DESENVOLVIMENTO_ART_37, EQUIPAMENTOS, ESTADUAL_OU_DISTRITAL, FATURA_CARTAO_CREDITO, FEDERAL, FCVS_FUNDO_COMPENSACAO_VARIACOES_SALARIAIS, FGI_FUNDO_GARANTIDOR_INVESTIMENTOS, FGPC_FUNDO_GARANTIA_PROMOCAO_COMPETIT, FGTS_FUNDO_GARANTIA_TEMPO_SERVICO, FUNDO_GARANTIDOR_AVAL, GARANTIA_PRESTADA_FGPC_LEI_9531_ART_37, GARANTIA_PRESTADA_FUNDOS_QUAISQUER_OUTROS_MECANISMOS_COBERTURA_RISCO_CREDITO_ART_37, GARANTIA_PRESTADA_TESOURO_NACIONAL_OU_BACEN_ART_37_BENS_DIREITOS_INTEGRANTES_PATRIMONIO_AFETACAO, IMOVEIS, IMOVEIS_RESIDENCIAIS, MITIGADORAS, MUNICIPAL, NAO_MITIGADORAS, NOTAS_PROMISSORIAS_OUTROS_DIREITOS_CREDITO, OUTRAS, OUTROS, OUTROS_BENS, OUTROS_GRAUS, OUTROS_IMOVEIS, OUTROS_SEGUROS_ASSEMELHADOS, PESSOA_FISICA, PESSOA_FISICA_EXTERIOR, PESSOA_JURIDICA, PESSOA_JURIDICA_EXTERIOR, PRIMEIRO_GRAU_BENS_DIREITOS_INTEGRANTES_PATRIMONIO_AFETACAO, PRIMEIRO_GRAU_IMOVEIS_RESIDENCIAIS, PRIMEIRO_GRAU_OUTROS, PROAGRO, PRODUTOS_AGROPECUARIOS_COM_WARRANT, PRODUTOS_AGROPECUARIOS_SEM_WARRANT, SBCE_SOCIEDADE_BRASILEIRA_CREDITO_EXPORTAÇÃO, SEGURO_RURAL, SEM_SUB_TIPO_GARANTIA, TRIBUTOS_RECEITAS_ORCAMENTARIAS, VEICULOS, VEICULOS_AUTOMOTORES]
+  enum EnumWarrantyType string [CESSAO_DIREITOS_CREDITORIOS, CAUCAO, PENHOR, ALIENACAO_FIDUCIARIA, HIPOTECA, OPERACOES_GARANTIDAS_PELO_GOVERNO, OUTRAS_GARANTIAS_NAO_FIDEJUSSORIAS, SEGUROS_ASSEMELHADOS, GARANTIA_FIDEJUSSORIA, BENS_ARRENDADOS, GARANTIAS_INTERNACIONAIS, OPERACOES_GARANTIDAS_OUTRAS_ENTIDADES, ACORDOS_COMPENSACAO]
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object LinksNonPaginated { self!: string(url) }
+  object LoansBalloonPayment { dueDate!: string(date), amount!: LoansBalloonPaymentAmount }
+  object LoansBalloonPaymentAmount { amount!: string(double), currency!: string }
+  object LoansChargeOverParcel { chargeType!: EnumContractFinanceChargeType, chargeAdditionalInfo: string, chargeAmount!: string(double) }
+  object LoansContract { contractNumber!: string, ipocCode!: string, productName!: string, productType!: EnumContractProductTypeLoans, productSubType!: EnumContractProductSubTypeLoans, contractDate!: string(date), disbursementDates: string(date)[], settlementDate: string(date), contractAmount!: string(double), currency: string, dueDate: string(date), instalmentPeriodicity!: EnumContractInstalmentPeriodicity, instalmentPeriodicityAdditionalInfo: string, firstInstalmentDueDate: string(date), CET!: string(double), hasInsuranceContracted: boolean, amortizationScheduled!: EnumContractAmortizationScheduled, amortizationScheduledAdditionalInfo: string, cnpjConsignor: string, interestRates!: LoansContractInterestRate[], contractedFees!: LoansContractedFee[], contractedFinanceCharges!: LoansFinanceCharge[], nextInstalmentAmount: string(double) }
+  object LoansContractInterestRate { taxType!: EnumContractTaxType, interestRateType!: EnumContractInterestRateType, taxPeriodicity!: EnumContractTaxPeriodicity, calculation!: EnumContractCalculation, referentialRateIndexerType!: EnumContractReferentialRateIndexerType, referentialRateIndexerSubType: EnumContractReferentialRateIndexerSubType, referentialRateIndexerAdditionalInfo: string, preFixedRate: string(double), postFixedRate: string(double), additionalInfo: string }
+  object LoansContractedFee { feeName!: string, feeCode!: string, feeChargeType!: EnumContractFeeChargeType, feeCharge!: EnumContractFeeCharge, feeAmount: string(double), feeRate: string(double) }
+  object LoansFeeOverParcel { feeName!: string, feeCode!: string, feeAmount!: string }
+  object LoansFinanceCharge { chargeType!: EnumContractFinanceChargeType, chargeAdditionalInfo: string, chargeRate: string(double) }
+  object LoansInstalments { typeNumberOfInstalments!: LoansInstalmentsTypeNumberOfInstalments, totalNumberOfInstalments: number, typeContractRemaining!: LoansInstalmentsTypeContractRemaining, contractRemainingNumber: number, paidInstalments!: number, dueInstalments!: number, pastDueInstalments!: number, balloonPayments: LoansBalloonPayment[] }
+  enum LoansInstalmentsTypeContractRemaining string [DIA, SEMANA, MES, ANO, SEM_PRAZO_REMANESCENTE] <- #/components/schemas/LoansInstalments/properties/typeContractRemaining
+  enum LoansInstalmentsTypeNumberOfInstalments string [DIA, SEMANA, MES, ANO, SEM_PRAZO_TOTAL] <- #/components/schemas/LoansInstalments/properties/typeNumberOfInstalments
+  object LoansListContract { contractId!: string, brandName!: string, companyCnpj!: string, productType!: EnumContractProductTypeLoans, productSubType!: EnumContractProductSubTypeLoans, ipocCode!: string }
+  object LoansPayments { paidInstalments: number, contractOutstandingBalance!: string(double), lastUpdatedContractOutstandingBalance: string(date-time), totalRemainingAmount: string(double), releases!: LoansReleases[] }
+  object LoansReleases { paymentId!: string, isOverParcelPayment!: boolean, instalmentId: string, paidDate!: string(date), currency!: string, paidAmount!: string(double), overParcel: LoansReleasesOverParcel }
+  object LoansReleasesOverParcel { fees!: LoansFeeOverParcel[], charges!: LoansChargeOverParcel[] } <- #/components/schemas/LoansReleases/properties/overParcel
+  object LoansWarranties { currency!: string, warrantyType!: EnumWarrantyType, warrantySubType!: EnumWarrantySubType, warrantyAmount!: string(double) }
+  object Meta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) }
+  object MetaError { requestDateTime!: string(date-time) }
+  object MetaNonPaginated { requestDateTime!: string(date-time) }
+  object ResponseErrorWithAbleAdditionalProperties { errors!: ResponseErrorWithAbleAdditionalPropertiesErrorsItem[], meta: MetaError }
+  object ResponseErrorWithAbleAdditionalPropertiesErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorWithAbleAdditionalProperties/properties/errors/items
+  object ResponseLoansContract { data!: LoansContract, links!: LinksNonPaginated, meta!: MetaNonPaginated }
+  object ResponseLoansContractList { data!: LoansListContract[], links!: Links, meta!: Meta }
+  object ResponseLoansInstalments { data!: LoansInstalments, links!: LinksNonPaginated, meta!: MetaNonPaginated }
+  object ResponseLoansPayments { data!: LoansPayments, links!: LinksNonPaginated, meta!: MetaNonPaginated }
+  object ResponseLoansWarranties { data!: LoansWarranties[], links!: Links, meta!: Meta }
+
+diagnostics (1):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

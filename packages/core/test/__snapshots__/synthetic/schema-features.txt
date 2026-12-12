@@ -1,0 +1,38 @@
+Synthetic Schema Features 2.1.0 (openapi 3.0.3)
+
+security schemes (0):
+
+operations (3):
+  GET /pets listPets
+    security (none): (nenhuma)
+    param query kind: ListPetsKind
+    200 -> application/json[json] ListPetsResponse200
+    default -> application/problem+json[json] ProblemBody
+  POST /pets createPet
+    security (none): (nenhuma)
+    body!: application/json[json] Pet; multipart/form-data[multipart] CreatePetRequestMultipart
+    201 -> application/json[json] Pet headers{Location: string}
+  GET /trees/{treeId} getTreesTreeId (gerado)
+    security (none): (nenhuma)
+    param path treeId!: integer(int64)
+    200 -> application/json[json] TreeNode
+
+types (13):
+  object BasePet { id!: string(uuid) (readOnly), kind!: string, name: string|null, birthDate: string(date), updatedAt: string(date-time) }
+  object Cat extends BasePet { livesLeft: integer }
+  object CreatePetRequestMultipart { photo: string(binary), metadata: Pet } <- #/paths/~1pets/post/requestBody/content/multipart~1form-data/schema
+  object Dog extends BasePet { goodBoy!: boolean, size: DogSize }
+  enum DogSize string [small, medium, large] <- #/components/schemas/Dog/allOf/1/properties/size
+  object LevelCode { code: string }
+  enum ListPetsKind string [cat, dog] <- #/paths/~1pets/get/parameters/0/schema
+  object ListPetsResponse200 { items!: Pet[], page: ListPetsResponse200Page, tags: map<string>, extra: map<any> } <- #/paths/~1pets/get/responses/200/content/application~1json; charset=utf-8/schema
+  object ListPetsResponse200Page { number: integer(int32), total: integer(int64) } <- #/paths/~1pets/get/responses/200/content/application~1json; charset=utf-8/schema/properties/page
+  oneOf Pet by kind = Cat | Dog
+  object Price { amount: string, currency: string (fechado) }
+  object ProblemBody { title: string, status: integer } <- #/components/responses/Problem/content/application~1problem+json/schema
+  object TreeNode { value!: string, children: TreeNode[] }
+
+diagnostics (3):
+  info type-name-adjusted #/components/schemas/Level-Code: O schema "Level-Code" vira o tipo "LevelCode".
+  info parameter-header-reserved #/paths/~1pets/get/parameters/1: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.
+  warning operation-id-missing #/paths/~1trees~1{treeId}/get: Operação sem operationId; usando "getTreesTreeId".

@@ -1,0 +1,132 @@
+API Accounts - Open Finance Brasil 2.5.1 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/accounts/v2, https://apih.banco.com.br/open-banking/accounts/v2
+tags: Accounts
+
+security schemes (2):
+  OpenId: openIdConnect
+  OAuth2Security: oauth2 authorizationCode[accounts]
+
+operations (7):
+  GET /accounts accountsGetAccounts [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query accountType: EnumAccountType
+    param query pagination-key: string
+    200 -> application/json[json] ResponseAccountList headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId} accountsGetAccountsAccountId [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    200 -> application/json[json] ResponseAccountIdentification headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId}/balances accountsGetAccountsAccountIdBalances [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    200 -> application/json[json] ResponseAccountBalances headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId}/transactions accountsGetAccountsAccountIdTransactions [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query fromBookingDate: string(date)
+    param query toBookingDate: string(date)
+    param query creditDebitIndicator: EnumCreditDebitIndicator
+    param query pagination-key: string
+    200 -> application/json[json] ResponseAccountTransactions headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId}/transactions-current accountsGetAccountsAccountIdTransactionsCurrent [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query fromBookingDate: string(date)
+    param query toBookingDate: string(date)
+    param query creditDebitIndicator: EnumCreditDebitIndicator
+    param query pagination-key: string
+    200 -> application/json[json] ResponseAccountTransactions headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId}/overdraft-limits accountsGetAccountsAccountIdOverdraftLimits [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    200 -> application/json[json] ResponseAccountOverdraftLimits headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{accountId}/reserved-balances accountsGetAccountsAccountIdReservedBalances [Accounts]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path accountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseReservedBalances headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+
+types (38):
+  object AccountBalancesData { availableAmount!: AccountBalancesDataAvailableAmount, blockedAmount!: AccountBalancesDataBlockedAmount, automaticallyInvestedAmount!: AccountBalancesDataAutomaticallyInvestedAmount, updateDateTime!: string(date-time), hasReservedBalance: boolean }
+  object AccountBalancesDataAutomaticallyInvestedAmount { amount!: string(double), currency!: string }
+  object AccountBalancesDataAvailableAmount { amount!: string(double), currency!: string }
+  object AccountBalancesDataBlockedAmount { amount!: string(double), currency!: string }
+  object AccountData { brandName!: string, companyCnpj!: string, type!: EnumAccountType, compeCode!: string, branchCode: string, number!: string, checkDigit: string, accountId!: string }
+  object AccountIdentificationData { compeCode!: string, branchCode: string, number!: string, checkDigit: string, type!: EnumAccountType, subtype!: EnumAccountSubType, currency!: string }
+  object AccountOverdraftLimitsData { overdraftContractedLimit: AccountOverdraftLimitsDataOverdraftContractedLimit, overdraftUsedLimit: AccountOverdraftLimitsDataOverdraftUsedLimit, unarrangedOverdraftAmount: AccountOverdraftLimitsDataUnarrangedOverdraftAmount }
+  object AccountOverdraftLimitsDataOverdraftContractedLimit { amount!: string(double), currency!: string }
+  object AccountOverdraftLimitsDataOverdraftUsedLimit { amount!: string(double), currency!: string }
+  object AccountOverdraftLimitsDataUnarrangedOverdraftAmount { amount!: string(double), currency!: string }
+  object AccountReservedBalancesDataItem { reservedName: string, reservedIdentification!: string(uuid), availableAmount!: AccountReservedBalancesDataItemAvailableAmountItem[] } <- #/components/schemas/AccountReservedBalancesData/items
+  object AccountReservedBalancesDataItemAvailableAmountItem { amount!: string(double), currency!: string, remuneration: AccountReservedBalancesDataItemAvailableAmountItemRemuneration } <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items
+  object AccountReservedBalancesDataItemAvailableAmountItemRemuneration { preFixedRate: string(double), postFixedIndexerPercentage: string(double), rateType!: AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType, indexer!: AccountReservedBalancesDataItemAvailableAmountItemRemunerationIndexer, calculation!: AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation, ratePeriodicity!: AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity, indexerAdditionalInfo: string } <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items/properties/remuneration
+  enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation string [DIAS_UTEIS, DIAS_CORRIDOS] <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items/properties/remuneration/properties/calculation
+  enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationIndexer string [CDI, DI, TR, IPCA, IGP_M, IGP_DI, INPC, BCP, TLC, SELIC, PRE_FIXADO, OUTROS] <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items/properties/remuneration/properties/indexer
+  enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity string [MENSAL, ANUAL, DIARIO, SEMESTRAL] <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items/properties/remuneration/properties/ratePeriodicity
+  enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType string [LINEAR, EXPONENCIAL] <- #/components/schemas/AccountReservedBalancesData/items/properties/availableAmount/items/properties/remuneration/properties/rateType
+  object AccountTransactionsData { transactionId!: string, completedAuthorisedPaymentType!: EnumCompletedAuthorisedPaymentIndicator, creditDebitType!: EnumCreditDebitIndicator, transactionName!: string, type!: EnumTransactionTypes, typeAdditionalInfo: string, transactionAmount!: AccountTransactionsDataAmount, transactionDateTime!: string, partieCnpjCpf: string, partiePersonType: EnumPartiePersonType, partieCompeCode: string, partieBranchCode: string, partieNumber: string, partieCheckDigit: string, codeISPB: string }
+  object AccountTransactionsDataAmount { amount!: string(double), currency!: string }
+  enum EnumAccountSubType string [INDIVIDUAL, CONJUNTA_SIMPLES, CONJUNTA_SOLIDARIA]
+  enum EnumAccountType string [CONTA_DEPOSITO_A_VISTA, CONTA_POUPANCA, CONTA_PAGAMENTO_PRE_PAGA]
+  enum EnumCompletedAuthorisedPaymentIndicator string [TRANSACAO_EFETIVADA, LANCAMENTO_FUTURO, TRANSACAO_PROCESSANDO]
+  enum EnumCreditDebitIndicator string [CREDITO, DEBITO]
+  enum EnumPartiePersonType string [PESSOA_NATURAL, PESSOA_JURIDICA]
+  enum EnumTransactionTypes string [TED, DOC, PIX, TRANSFERENCIA_MESMA_INSTITUICAO, BOLETO, CONVENIO_ARRECADACAO, PACOTE_TARIFA_SERVICOS, TARIFA_SERVICOS_AVULSOS, FOLHA_PAGAMENTO, DEPOSITO, SAQUE, CARTAO, ENCARGOS_JUROS_CHEQUE_ESPECIAL, RENDIMENTO_APLIC_FINANCEIRA, PORTABILIDADE_SALARIO, APLICACAO_FINANCEIRA, RESGATE_APLIC_FINANCEIRA, OPERACAO_CREDITO, TRANSFERENCIA_SALDO_RESERVADO, OUTROS]
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object LinksAccountId { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object Meta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) }
+  object MetaOnlyRequestDateTime { requestDateTime!: string(date-time) }
+  object ResponseAccountBalances { data!: AccountBalancesData, links!: Links, meta!: Meta }
+  object ResponseAccountIdentification { data!: AccountIdentificationData, links!: LinksAccountId, meta!: Meta }
+  object ResponseAccountList { data!: AccountData[], links!: Links, meta!: Meta }
+  object ResponseAccountOverdraftLimits { data!: AccountOverdraftLimitsData, links!: Links, meta!: Meta }
+  object ResponseAccountTransactions { data!: AccountTransactionsData[], links!: TransactionsLinks, meta!: MetaOnlyRequestDateTime }
+  object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: MetaOnlyRequestDateTime }
+  object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
+  object ResponseReservedBalances { data!: AccountReservedBalancesDataItem[], links!: Links, meta!: Meta }
+  object TransactionsLinks { self!: string(url), first: string(url), prev: string(url), next: string(url) }
+
+diagnostics (1):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

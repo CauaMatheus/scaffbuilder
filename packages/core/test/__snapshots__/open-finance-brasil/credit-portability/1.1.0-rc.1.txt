@@ -1,0 +1,176 @@
+API Credit Portability - Open Finance Brasil 1.1.0-rc.1 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/credit-portability/v1, https://apih.banco.com.br/open-banking/credit-portability/v1
+tags: Account data, Concurrency Management, Credit Portability, Payments
+
+security schemes (3):
+  OpenId: openIdConnect
+  OAuth2ClientCredentials: oauth2 clientCredentials[credit-portability]
+  OAuth2AuthorizationCodeLoans: oauth2 authorizationCode[loans, openId, consent:consentId]
+
+operations (6):
+  POST /portabilities creditPortabilityPostPortabilities [Credit Portability]
+    security (operation): OAuth2AuthorizationCodeLoans(openId, consent:consentId, loans)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] RequestCreditPortability
+    202 -> application/jwt[jwt] POSTResponseCreditPortability headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+  GET /portabilities/{portabilityId} creditPortabilityGetPortabilitiesByPortabilityId [Credit Portability]
+    security (operation): OAuth2ClientCredentials(credit-portability)
+    param path portabilityId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponsePortabilitiesByPortabilityId headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+  PATCH /portabilities/{portabilityId}/cancel creditPortabilityPatchPortabilitiesPortabilityIdCancel [Credit Portability]
+    security (operation): OAuth2ClientCredentials(credit-portability)
+    param path portabilityId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    body!: application/jwt[jwt] RequestCreditPortabilityCancel
+    200 -> application/jwt[jwt] PatchResponseCreditPortabilityCancel headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+  GET /credit-operations/{contractId}/portability-eligibility creditPortabilityGetCreditOperationsContratIdPortabilityEligibility [Concurrency Management]
+    security (operation): OAuth2AuthorizationCodeLoans(openId, consent:consentId, loans)
+    param path contractId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponsePortabilityEligibility headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+  GET /portabilities/{portabilityId}/account-data creditPortabilityGetAccountData [Account data]
+    security (operation): OAuth2ClientCredentials(credit-portability)
+    param path portabilityId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponseAccountData headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+  POST /portabilities/{portabilityId}/payment creditPortabilityPostPortabilitiesPortabilityIdPayment [Payments]
+    security (operation): OAuth2ClientCredentials(credit-portability)
+    param path portabilityId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    body!: application/jwt[jwt] RequestCreditPortabilityPayment
+    202 -> application/jwt[jwt] POSTResponseCreditPortabilityPayment headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    400,401,403,404,405,406,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+    422 -> application/jwt[jwt] ResponseErrorWithAbleAdditionalProperties headers{x-fapi-interaction-id: string(uuid), x-v: string}
+
+types (96):
+  enum EnumReferentialRateIndexerSubType string [SEM_SUB_TIPO_INDEXADOR, PRE_FIXADO, TR_TBF, TJLP, LIBOR, TLP, OUTRAS_TAXAS_POS_FIXADAS, CDI, SELIC, OUTRAS_TAXAS_FLUTUANTES, IGPM, IPCA, IPCC, OUTROS_INDICES_PRECO, TCR_PRE, TCR_POS, TRFC_PRE, TRFC_POS, OUTROS_INDEXADORES]
+  object Links { self!: string(uri) }
+  object LoansContractInterestRate { taxType!: LoansContractInterestRateTaxType, interestRateType!: LoansContractInterestRateInterestRateType, referentialRateIndexerSubType: EnumReferentialRateIndexerSubType, taxPeriodicity!: LoansContractInterestRateTaxPeriodicity, calculation!: LoansContractInterestRateCalculation, referentialRateIndexerType!: LoansContractInterestRateReferentialRateIndexerType, referentialRateIndexerAdditionalInfo: string, preFixedRate!: string(double), postFixedRate!: string(double), additionalInfo: string }
+  enum LoansContractInterestRateCalculation string [21/252, 30/360, 30/365] <- #/components/schemas/LoansContractInterestRate/properties/calculation
+  enum LoansContractInterestRateInterestRateType string [SIMPLES, COMPOSTO] <- #/components/schemas/LoansContractInterestRate/properties/interestRateType
+  enum LoansContractInterestRateReferentialRateIndexerType string [SEM_TIPO_INDEXADOR, PRE_FIXADO, POS_FIXADO, FLUTUANTES, INDICES_PRECOS, CREDITO_RURAL, OUTROS_INDEXADORES] <- #/components/schemas/LoansContractInterestRate/properties/referentialRateIndexerType
+  enum LoansContractInterestRateTaxPeriodicity string [AM, AA] <- #/components/schemas/LoansContractInterestRate/properties/taxPeriodicity
+  enum LoansContractInterestRateTaxType string [NOMINAL, EFETIVA] <- #/components/schemas/LoansContractInterestRate/properties/taxType
+  object Meta { requestDateTime!: string(date-time) }
+  object POSTResponseCreditPortability { data!: POSTResponseCreditPortabilityData, meta: Meta }
+  object POSTResponseCreditPortabilityData { portabilityId!: string, status: POSTResponseCreditPortabilityDataStatus, creationDateTime!: string } <- #/components/schemas/POSTResponseCreditPortability/properties/data
+  enum POSTResponseCreditPortabilityDataStatus string [RECEIVED, PENDING, CANCELLED] <- #/components/schemas/POSTResponseCreditPortability/properties/data/properties/status
+  object POSTResponseCreditPortabilityPayment { data!: POSTResponseCreditPortabilityPaymentData, meta: POSTResponseCreditPortabilityPaymentMeta }
+  object POSTResponseCreditPortabilityPaymentData { portabilityId!: string, paymentDateTime!: string, paymentAmount!: POSTResponseCreditPortabilityPaymentDataPaymentAmount, transactionId!: string } <- #/components/schemas/POSTResponseCreditPortabilityPayment/properties/data
+  object POSTResponseCreditPortabilityPaymentDataPaymentAmount { amount!: string(double), currency!: string } <- #/components/schemas/POSTResponseCreditPortabilityPayment/properties/data/properties/paymentAmount
+  object POSTResponseCreditPortabilityPaymentMeta { requestDateTime: string(date-time) } <- #/components/schemas/POSTResponseCreditPortabilityPayment/properties/meta
+  object PatchResponseCreditPortabilityCancel { data!: PatchResponseCreditPortabilityCancelData, meta: Meta }
+  object PatchResponseCreditPortabilityCancelData { rejectedBy!: PatchResponseCreditPortabilityCancelDataRejectedBy, reason!: PatchResponseCreditPortabilityCancelDataReason } <- #/components/schemas/PatchResponseCreditPortabilityCancel/properties/data
+  object PatchResponseCreditPortabilityCancelDataReason { type!: PatchResponseCreditPortabilityCancelDataReasonType, typeAdditionalInfo: string } <- #/components/schemas/PatchResponseCreditPortabilityCancel/properties/data/properties/reason
+  enum PatchResponseCreditPortabilityCancelDataReasonType string [CANCELADO_PELO_CLIENTE, SALDO_DEVEDOR_ATUALIZADO_SUBSTANCIALMENTE_DIVERGENTE, POLITICA_DE_CREDITO, OUTROS] <- #/components/schemas/PatchResponseCreditPortabilityCancel/properties/data/properties/reason/properties/type
+  enum PatchResponseCreditPortabilityCancelDataRejectedBy string [PROPONENTE, USUARIO] <- #/components/schemas/PatchResponseCreditPortabilityCancel/properties/data/properties/rejectedBy
+  object RequestCreditPortability { data!: RequestCreditPortabilityData }
+  object RequestCreditPortabilityCancel { data!: RequestCreditPortabilityCancelData }
+  object RequestCreditPortabilityCancelData { rejectedBy!: RequestCreditPortabilityCancelDataRejectedBy, reason!: RequestCreditPortabilityCancelDataReason } <- #/components/schemas/RequestCreditPortabilityCancel/properties/data
+  object RequestCreditPortabilityCancelDataReason { type!: RequestCreditPortabilityCancelDataReasonType, typeAdditionalInfo: string } <- #/components/schemas/RequestCreditPortabilityCancel/properties/data/properties/reason
+  enum RequestCreditPortabilityCancelDataReasonType string [CANCELADO_PELO_CLIENTE, SALDO_DEVEDOR_ATUALIZADO_SUBSTANCIALMENTE_DIVERGENTE, POLITICA_DE_CREDITO, OUTROS] <- #/components/schemas/RequestCreditPortabilityCancel/properties/data/properties/reason/properties/type
+  enum RequestCreditPortabilityCancelDataRejectedBy string [PROPONENTE, USUARIO] <- #/components/schemas/RequestCreditPortabilityCancel/properties/data/properties/rejectedBy
+  object RequestCreditPortabilityData { customerContact!: RequestCreditPortabilityDataCustomerContactItem[], institution!: RequestCreditPortabilityDataInstitution, contractIdentification!: RequestCreditPortabilityDataContractIdentification, proposedContract!: RequestCreditPortabilityDataProposedContract, creationDateTime!: string } <- #/components/schemas/RequestCreditPortability/properties/data
+  object RequestCreditPortabilityDataContractIdentification { contractId!: string, contractNumber!: string, ipocCode!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/contractIdentification
+  object RequestCreditPortabilityDataCustomerContactItem { type!: RequestCreditPortabilityDataCustomerContactItemType, value!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/customerContact/items
+  enum RequestCreditPortabilityDataCustomerContactItemType string [TELEFONE, EMAIL] <- #/components/schemas/RequestCreditPortability/properties/data/properties/customerContact/items/properties/type
+  object RequestCreditPortabilityDataInstitution { creditor!: RequestCreditPortabilityDataInstitutionCreditor, proposing!: RequestCreditPortabilityDataInstitutionProposing } <- #/components/schemas/RequestCreditPortability/properties/data/properties/institution
+  object RequestCreditPortabilityDataInstitutionCreditor { companyName!: string, companyCnpj!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/institution/properties/creditor
+  object RequestCreditPortabilityDataInstitutionProposing { companyName!: string, companyCnpj!: string, contact: RequestCreditPortabilityDataInstitutionProposingContactItem[] } <- #/components/schemas/RequestCreditPortability/properties/data/properties/institution/properties/proposing
+  object RequestCreditPortabilityDataInstitutionProposingContactItem { type: RequestCreditPortabilityDataInstitutionProposingContactItemType, value: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/institution/properties/proposing/properties/contact/items
+  enum RequestCreditPortabilityDataInstitutionProposingContactItemType string [EMAIL, TELEFONE] <- #/components/schemas/RequestCreditPortability/properties/data/properties/institution/properties/proposing/properties/contact/items/properties/type
+  object RequestCreditPortabilityDataProposedContract { interestRates!: LoansContractInterestRate[], contractedFees!: RequestCreditPortabilityDataProposedContractContractedFeesItem[], contractedFinanceCharges!: RequestCreditPortabilityDataProposedContractContractedFinanceChargesItem[], digitalSignatureProof!: RequestCreditPortabilityDataProposedContractDigitalSignatureProof, CET!: string, amortizationScheduled!: RequestCreditPortabilityDataProposedContractAmortizationScheduled, amortizationScheduledAdditionalInfo: string, instalmentPeriodicity!: RequestCreditPortabilityDataProposedContractInstalmentPeriodicity, totalNumberOfInstalments!: number, instalmentAmount!: RequestCreditPortabilityDataProposedContractInstalmentAmount, dueDate!: string, contractAmount!: RequestCreditPortabilityDataProposedContractContractAmount } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract
+  enum RequestCreditPortabilityDataProposedContractAmortizationScheduled string [SAC, PRICE, SAM, SEM_SISTEMA_AMORTIZACAO, OUTROS] <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/amortizationScheduled
+  object RequestCreditPortabilityDataProposedContractContractAmount { amount!: string(double), currency!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractAmount
+  object RequestCreditPortabilityDataProposedContractContractedFeesItem { feeName!: string, feeCode!: string, feeChargeType!: RequestCreditPortabilityDataProposedContractContractedFeesItemFeeChargeType, feeCharge!: RequestCreditPortabilityDataProposedContractContractedFeesItemFeeCharge, feeAmount: RequestCreditPortabilityDataProposedContractContractedFeesItemFeeAmount, feeRate: string(double) } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFees/items
+  object RequestCreditPortabilityDataProposedContractContractedFeesItemFeeAmount { amount!: string(double), currency!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeAmount
+  enum RequestCreditPortabilityDataProposedContractContractedFeesItemFeeCharge string [MINIMO, MAXIMO, FIXO, PERCENTUAL] <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeCharge
+  enum RequestCreditPortabilityDataProposedContractContractedFeesItemFeeChargeType string [UNICA, POR_PARCELA] <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeChargeType
+  object RequestCreditPortabilityDataProposedContractContractedFinanceChargesItem { chargeType!: RequestCreditPortabilityDataProposedContractContractedFinanceChargesItemChargeType, chargeAdditionalInfo: string, chargeRate!: string(double) } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFinanceCharges/items
+  enum RequestCreditPortabilityDataProposedContractContractedFinanceChargesItemChargeType string [JUROS_REMUNERATORIOS_POR_ATRASO, MULTA_ATRASO_PAGAMENTO, JUROS_MORA_ATRASO, IOF_CONTRATACAO, IOF_POR_ATRASO, SEM_ENCARGO, OUTROS] <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/contractedFinanceCharges/items/properties/chargeType
+  object RequestCreditPortabilityDataProposedContractDigitalSignatureProof { documentId!: string, signatureDateTime!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/digitalSignatureProof
+  object RequestCreditPortabilityDataProposedContractInstalmentAmount { amount!: string(double), currency!: string } <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/instalmentAmount
+  enum RequestCreditPortabilityDataProposedContractInstalmentPeriodicity string [SEM_PERIODICIDADE_REGULAR, DIARIO, SEMANAL, QUINZENAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL] <- #/components/schemas/RequestCreditPortability/properties/data/properties/proposedContract/properties/instalmentPeriodicity
+  object RequestCreditPortabilityPayment { data!: RequestCreditPortabilityPaymentData }
+  object RequestCreditPortabilityPaymentData { portabilityId!: string, paymentDateTime!: string, paymentAmount!: RequestCreditPortabilityPaymentDataPaymentAmount, transactionId!: string } <- #/components/schemas/RequestCreditPortabilityPayment/properties/data
+  object RequestCreditPortabilityPaymentDataPaymentAmount { amount!: string(double), currency!: string } <- #/components/schemas/RequestCreditPortabilityPayment/properties/data/properties/paymentAmount
+  object ResponseAccountData { data!: ResponseAccountDataData, links!: Links, meta!: Meta }
+  object ResponseAccountDataData { strCode!: ResponseAccountDataDataStrCode } <- #/components/schemas/ResponseAccountData/properties/data
+  object ResponseAccountDataDataStrCode { ispb!: string, name: string, companyCnpj: string, branchCode!: number, hasFinancialAgent!: boolean, accountNumber: number } <- #/components/schemas/ResponseAccountData/properties/data/properties/strCode
+  object ResponseErrorWithAbleAdditionalProperties { errors!: ResponseErrorWithAbleAdditionalPropertiesErrorsItem[], meta: ResponseErrorWithAbleAdditionalPropertiesMeta }
+  object ResponseErrorWithAbleAdditionalPropertiesErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorWithAbleAdditionalProperties/properties/errors/items
+  object ResponseErrorWithAbleAdditionalPropertiesMeta { requestDateTime: string(date-time) } <- #/components/schemas/ResponseErrorWithAbleAdditionalProperties/properties/meta
+  object ResponsePortabilitiesByPortabilityId { data!: ResponsePortabilitiesByPortabilityIdData, links!: Links, meta!: Meta }
+  object ResponsePortabilitiesByPortabilityIdData { portabilityId!: string, customerContact!: ResponsePortabilitiesByPortabilityIdDataCustomerContactItem[], institution!: ResponsePortabilitiesByPortabilityIdDataInstitution, contractIdentification!: ResponsePortabilitiesByPortabilityIdDataContractIdentification, proposedContract!: ResponsePortabilitiesByPortabilityIdDataProposedContract, status!: ResponsePortabilitiesByPortabilityIdDataStatus, statusUpdateDateTime!: string, statusReason: ResponsePortabilitiesByPortabilityIdDataStatusReason, creationDateTime!: string, rejection: ResponsePortabilitiesByPortabilityIdDataRejection, loanSettlementInstruction: ResponsePortabilitiesByPortabilityIdDataLoanSettlementInstruction } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data
+  object ResponsePortabilitiesByPortabilityIdDataContractIdentification { contractId!: string, contractNumber!: string, ipocCode!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/contractIdentification
+  object ResponsePortabilitiesByPortabilityIdDataCustomerContactItem { type!: ResponsePortabilitiesByPortabilityIdDataCustomerContactItemType, value!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/customerContact/items
+  enum ResponsePortabilitiesByPortabilityIdDataCustomerContactItemType string [TELEFONE, EMAIL] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/customerContact/items/properties/type
+  object ResponsePortabilitiesByPortabilityIdDataInstitution { creditor!: ResponsePortabilitiesByPortabilityIdDataInstitutionCreditor, proposing!: ResponsePortabilitiesByPortabilityIdDataInstitutionProposing } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/institution
+  object ResponsePortabilitiesByPortabilityIdDataInstitutionCreditor { companyName!: string, companyCnpj!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/institution/properties/creditor
+  object ResponsePortabilitiesByPortabilityIdDataInstitutionProposing { companyName!: string, companyCnpj!: string, contact: ResponsePortabilitiesByPortabilityIdDataInstitutionProposingContactItem[] } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/institution/properties/proposing
+  object ResponsePortabilitiesByPortabilityIdDataInstitutionProposingContactItem { type: ResponsePortabilitiesByPortabilityIdDataInstitutionProposingContactItemType, value: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/institution/properties/proposing/properties/contact/items
+  enum ResponsePortabilitiesByPortabilityIdDataInstitutionProposingContactItemType string [EMAIL, TELEFONE] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/institution/properties/proposing/properties/contact/items/properties/type
+  object ResponsePortabilitiesByPortabilityIdDataLoanSettlementInstruction { settlementDateTime!: string, settlementAmount!: ResponsePortabilitiesByPortabilityIdDataLoanSettlementInstructionSettlementAmount, transactionId!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/loanSettlementInstruction
+  object ResponsePortabilitiesByPortabilityIdDataLoanSettlementInstructionSettlementAmount { amount!: string(double), currency!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/loanSettlementInstruction/properties/settlementAmount
+  object ResponsePortabilitiesByPortabilityIdDataProposedContract { CET!: string, amortizationScheduled!: ResponsePortabilitiesByPortabilityIdDataProposedContractAmortizationScheduled, amortizationScheduledAdditionalInfo: string, interestRates!: LoansContractInterestRate[], contractedFees!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItem[], contractedFinanceCharges!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFinanceChargesItem[], digitalSignatureProof!: ResponsePortabilitiesByPortabilityIdDataProposedContractDigitalSignatureProof, totalNumberOfInstalments!: number, instalmentPeriodicity!: ResponsePortabilitiesByPortabilityIdDataProposedContractInstalmentPeriodicity, instalmentAmount: ResponsePortabilitiesByPortabilityIdDataProposedContractInstalmentAmount, dueDate!: string, contractAmount!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractAmount } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract
+  enum ResponsePortabilitiesByPortabilityIdDataProposedContractAmortizationScheduled string [SAC, PRICE, SAM, SEM_SISTEMA_AMORTIZACAO, OUTROS] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/amortizationScheduled
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractContractAmount { amount!: string(double), currency!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractAmount
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItem { feeName!: string, feeCode!: string, feeChargeType!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeChargeType, feeCharge!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeCharge, feeAmount: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeAmount, feeRate: string(double) } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFees/items
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeAmount { amount!: string(double), currency!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeAmount
+  enum ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeCharge string [MINIMO, MAXIMO, FIXO, PERCENTUAL] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeCharge
+  enum ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFeesItemFeeChargeType string [UNICA, POR_PARCELA] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFees/items/properties/feeChargeType
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFinanceChargesItem { chargeType!: ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFinanceChargesItemChargeType, chargeAdditionalInfo: string, chargeRate: string(double) } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFinanceCharges/items
+  enum ResponsePortabilitiesByPortabilityIdDataProposedContractContractedFinanceChargesItemChargeType string [JUROS_REMUNERATORIOS_POR_ATRASO, MULTA_ATRASO_PAGAMENTO, JUROS_MORA_ATRASO, IOF_CONTRATACAO, IOF_POR_ATRASO, SEM_ENCARGO, OUTROS] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/contractedFinanceCharges/items/properties/chargeType
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractDigitalSignatureProof { documentId!: string, signatureDateTime!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/digitalSignatureProof
+  object ResponsePortabilitiesByPortabilityIdDataProposedContractInstalmentAmount { amount!: string(double), currency!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/instalmentAmount
+  enum ResponsePortabilitiesByPortabilityIdDataProposedContractInstalmentPeriodicity string [SEM_PERIODICIDADE_REGULAR, DIARIO, SEMANAL, QUINZENAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/proposedContract/properties/instalmentPeriodicity
+  object ResponsePortabilitiesByPortabilityIdDataRejection { rejectedBy!: ResponsePortabilitiesByPortabilityIdDataRejectionRejectedBy, reason!: ResponsePortabilitiesByPortabilityIdDataRejectionReason } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/rejection
+  object ResponsePortabilitiesByPortabilityIdDataRejectionReason { type!: ResponsePortabilitiesByPortabilityIdDataRejectionReasonType, typeAdditionalInfo: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/rejection/properties/reason
+  enum ResponsePortabilitiesByPortabilityIdDataRejectionReasonType string [CANCELADO_PELO_CLIENTE, SALDO_DEVEDOR_ATUALIZADO_SUBSTANCIALMENTE_DIVERGENTE, POLITICA_DE_CREDITO, RETENCAO_DO_CLIENTE, CONTRATO_JA_LIQUIDADO, DIVERGENCIA_DE_PAGAMENTO_EFETUADO, DECURSO_DO_PRAZO_PARA_PAGAMENTO, PORTABILIDADE_CANCELADA_POR_FALTA_DE_LIQUIDACAO, PORTABILIDADE_EM_ANDAMENTO, CLIENTE_COM_ACAO_JUDICIAL, MODALIDADE_DA_OPERACAO_INCOMPATIVEL, OUTROS] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/rejection/properties/reason/properties/type
+  enum ResponsePortabilitiesByPortabilityIdDataRejectionRejectedBy string [PROPONENTE, USUARIO, CREDORA] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/rejection/properties/rejectedBy
+  enum ResponsePortabilitiesByPortabilityIdDataStatus string [RECEIVED, PENDING, ACCEPTED_SETTLEMENT_IN_PROGRESS, ACCEPTED_SETTLEMENT_COMPLETED, PORTABILITY_COMPLETED, REJECTED, CANCELLED, PAYMENT_ISSUE] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/status
+  object ResponsePortabilitiesByPortabilityIdDataStatusReason { reasonType: ResponsePortabilitiesByPortabilityIdDataStatusReasonReasonType, reasonTypeAdditionalInfo: string, digitalSignatureProof: ResponsePortabilitiesByPortabilityIdDataStatusReasonDigitalSignatureProof } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/statusReason
+  object ResponsePortabilitiesByPortabilityIdDataStatusReasonDigitalSignatureProof { documentId!: string, signatureDateTime!: string } <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/statusReason/properties/digitalSignatureProof
+  enum ResponsePortabilitiesByPortabilityIdDataStatusReasonReasonType string [CANCELADO_PELO_CLIENTE, SALDO_DEVEDOR_ATUALIZADO_SUBSTANCIALMENTE_DIVERGENTE, POLITICA_DE_CREDITO, RETENCAO_DO_CLIENTE, CONTRATO_JA_LIQUIDADO, DIVERGENCIA_DE_PAGAMENTO_EFETUADO, DECURSO_DO_PRAZO_PARA_PAGAMENTO, PORTABILIDADE_CANCELADA_POR_FALTA_DE_LIQUIDACAO, PORTABILIDADE_EM_ANDAMENTO, CLIENTE_COM_ACAO_JUDICIAL, MODALIDADE_DA_OPERACAO_INCOMPATIVEL, OUTROS] <- #/components/schemas/ResponsePortabilitiesByPortabilityId/properties/data/properties/statusReason/properties/reasonType
+  object ResponsePortabilityEligibility { data!: ResponsePortabilityEligibilityData, links: Links, meta: Meta }
+  object ResponsePortabilityEligibilityData { contractId!: string, portability!: ResponsePortabilityEligibilityDataPortability } <- #/components/schemas/ResponsePortabilityEligibility/properties/data
+  object ResponsePortabilityEligibilityDataPortability { isEligible!: boolean, ineligible: ResponsePortabilityEligibilityDataPortabilityIneligible, status: ResponsePortabilityEligibilityDataPortabilityStatus, statusUpdateDateTime: string, channel: ResponsePortabilityEligibilityDataPortabilityChannel, companyName: string, companyCnpj: string } <- #/components/schemas/ResponsePortabilityEligibility/properties/data/properties/portability
+  enum ResponsePortabilityEligibilityDataPortabilityChannel string [OFB, REGISTRADORA] <- #/components/schemas/ResponsePortabilityEligibility/properties/data/properties/portability/properties/channel
+  object ResponsePortabilityEligibilityDataPortabilityIneligible { reasonType!: ResponsePortabilityEligibilityDataPortabilityIneligibleReasonType, reasonTypeAdditionalInfo: string } <- #/components/schemas/ResponsePortabilityEligibility/properties/data/properties/portability/properties/ineligible
+  enum ResponsePortabilityEligibilityDataPortabilityIneligibleReasonType string [CONTRATO_LIQUIDADO, CLIENTE_COM_ACAO_JUDICIAL, MODALIDADE_OPERACAO_INCOMPATIVEL, OUTROS] <- #/components/schemas/ResponsePortabilityEligibility/properties/data/properties/portability/properties/ineligible/properties/reasonType
+  enum ResponsePortabilityEligibilityDataPortabilityStatus string [DISPONIVEL, EM_ANDAMENTO] <- #/components/schemas/ResponsePortabilityEligibility/properties/data/properties/portability/properties/status
+
+diagnostics (3):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.
+  warning scope-case-mismatch #/paths/~1portabilities/post/security/0: O escopo "openId" difere de "openid" só em maiúsculas e minúsculas.
+  warning scope-case-mismatch #/paths/~1credit-operations~1{contractId}~1portability-eligibility/get/security/0: O escopo "openId" difere de "openid" só em maiúsculas e minúsculas.

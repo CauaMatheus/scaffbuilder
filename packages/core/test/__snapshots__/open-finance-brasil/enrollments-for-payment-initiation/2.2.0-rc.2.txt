@@ -1,0 +1,234 @@
+API Enrollments for Payment Initiation - Open Finance Brasil 2.2.0-rc.2 (openapi 3.0.0)
+servers: https://mtls-api.banco.com.br/open-banking/enrollments/v2, https://mtls-api.hml.banco.com.br/open-banking/enrollments/v2
+tags: Vínculo de dispositivo, Consentimento, Pix Automático
+
+security schemes (3):
+  OpenId: openIdConnect
+  OAuth2ClientCredentials: oauth2 clientCredentials[payments]
+  OAuth2AuthorizationCode: oauth2 authorizationCode[payments, recurring-payments, openid, enrollment:enrollmentId, nrp-consents]
+
+operations (9):
+  POST /enrollments postEnrollments [Vínculo de dispositivo]
+    security (operation): OAuth2ClientCredentials(payments)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreateEnrollment
+    201 -> application/jwt[jwt] ResponseCreateEnrollment headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreateEnrollment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /enrollments/{enrollmentId} getEnrollment [Vínculo de dispositivo]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponseEnrollment headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  PATCH /enrollments/{enrollmentId} deleteEnrollment [Vínculo de dispositivo]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] DeleteEnrollmentRequest
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCancelEnrollment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /enrollments/{enrollmentId}/fido-registration-options enrollmentCreateFidoRegistrationOptions [Vínculo de dispositivo]
+    security (operation): OAuth2AuthorizationCode(openid, enrollment:enrollmentId, payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] EnrollmentFidoOptionsInput
+    201 -> application/jwt[jwt] EnrollmentFidoRegistrationOptions headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorFidoRegistrationOptions headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /enrollments/{enrollmentId}/fido-registration enrollmentRegisterFidoCredential [Vínculo de dispositivo]
+    security (operation): OAuth2AuthorizationCode(openid, enrollment:enrollmentId, payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] EnrollmentFidoRegistration
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorFidoRegistration headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /enrollments/{enrollmentId}/fido-sign-options enrollmentCreateFidoSigningOptions [Vínculo de dispositivo]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] EnrollmentCreateFidoSigningOptionsRequest
+    201 -> application/jwt[jwt] EnrollmentFidoSignOptions headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorFidoSignOptions headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /enrollments/{enrollmentId}/risk-signals riskSignals [Vínculo de dispositivo]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path enrollmentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] RiskSignals
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorRiskSignals headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /consents/{consentId}/authorise authorizeConsent [Consentimento]
+    security (operation): OAuth2AuthorizationCode(openid, enrollment:enrollmentId, payments, nrp-consents)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    param header x-bcb-nfc: boolean
+    body!: application/jwt[jwt] ConsentAuthorization
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseConsentsAuthorization headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /recurring-consents/{recurringConsentId}/authorise authorizeRecurringConsent [Pix Automático]
+    security (operation): OAuth2AuthorizationCode(openid, enrollment:enrollmentId, recurring-payments, nrp-consents)
+    param path recurringConsentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] ConsentAuthorization
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseRecurringConsentsAuthorization headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+
+types (97):
+  object BusinessEntity { document!: BusinessEntityDocument }
+  object BusinessEntityDocument { identification!: string, rel!: string } <- #/components/schemas/BusinessEntity/properties/document
+  object ConsentAuthorization { data!: ConsentAuthorizationData }
+  object ConsentAuthorizationData { enrollmentId!: string, riskSignals!: ConsentAuthorizationDataRiskSignals, fidoAssertion!: ConsentAuthorizationDataFidoAssertion } <- #/components/schemas/ConsentAuthorization/properties/data
+  object ConsentAuthorizationDataFidoAssertion { id!: string, rawId!: string, type!: string, response!: ConsentAuthorizationDataFidoAssertionResponse, clientExtensionResults: map<any> } <- #/components/schemas/ConsentAuthorization/properties/data/properties/fidoAssertion
+  object ConsentAuthorizationDataFidoAssertionResponse { clientDataJSON!: string(bytes), authenticatorData!: string(bytes), signature!: string(bytes), userHandle!: string(bytes) } <- #/components/schemas/ConsentAuthorization/properties/data/properties/fidoAssertion/properties/response
+  object ConsentAuthorizationDataRiskSignals { deviceId!: string, isRootedDevice: boolean, screenBrightness: number(double), elapsedTimeSinceBoot: integer(int64), osVersion!: string, userTimeZoneOffset!: string, language!: string, screenDimensions!: ConsentAuthorizationDataRiskSignalsScreenDimensions, accountTenure!: string(date), geolocation: ConsentAuthorizationDataRiskSignalsGeolocation, isCallInProgress: boolean, isDevModeEnabled: boolean, isMockGPS: boolean, isEmulated: boolean, isMonkeyRunner: boolean, isCharging: boolean, antennaInformation: string, isUsbConnected: boolean, integrity: ConsentAuthorizationDataRiskSignalsIntegrity } <- #/components/schemas/ConsentAuthorization/properties/data/properties/riskSignals
+  object ConsentAuthorizationDataRiskSignalsGeolocation { latitude: number, longitude: number, type: ConsentAuthorizationDataRiskSignalsGeolocationType } <- #/components/schemas/ConsentAuthorization/properties/data/properties/riskSignals/properties/geolocation
+  enum ConsentAuthorizationDataRiskSignalsGeolocationType string [COARSE, FINE, INFERRED] <- #/components/schemas/ConsentAuthorization/properties/data/properties/riskSignals/properties/geolocation/properties/type
+  object ConsentAuthorizationDataRiskSignalsIntegrity { appRecognitionVerdict: string, deviceRecognitionVerdict: string } <- #/components/schemas/ConsentAuthorization/properties/data/properties/riskSignals/properties/integrity
+  object ConsentAuthorizationDataRiskSignalsScreenDimensions { height!: integer, width!: integer } <- #/components/schemas/ConsentAuthorization/properties/data/properties/riskSignals/properties/screenDimensions
+  object CreateEnrollment { data!: CreateEnrollmentData }
+  object CreateEnrollmentData { loggedUser!: LoggedUser, permissions!: EnumEnrollmentPermission[], businessEntity: BusinessEntity, debtorAccount: DebtorAccount, journey: EnrollmentJourney, enrollmentName: string } <- #/components/schemas/CreateEnrollment/properties/data
+  object DebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountPaymentsType }
+  object DeleteEnrollmentRequest { data!: DeleteEnrollmentRequestData } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema
+  object DeleteEnrollmentRequestData { cancellation!: DeleteEnrollmentRequestDataCancellation } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data
+  object DeleteEnrollmentRequestDataCancellation { cancelledBy: DeleteEnrollmentRequestDataCancellationCancelledBy, reason!: DeleteEnrollmentRequestDataCancellationReason, additionalInformation: string } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation
+  object DeleteEnrollmentRequestDataCancellationCancelledBy { document!: DeleteEnrollmentRequestDataCancellationCancelledByDocument } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation/properties/cancelledBy
+  object DeleteEnrollmentRequestDataCancellationCancelledByDocument { identification!: string, rel!: string } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation/properties/cancelledBy/properties/document
+  oneOf DeleteEnrollmentRequestDataCancellationReason = DeleteEnrollmentRequestDataCancellationReasonVariant1 | DeleteEnrollmentRequestDataCancellationReasonVariant2 <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation/properties/reason
+  object DeleteEnrollmentRequestDataCancellationReasonVariant1 { rejectionReason!: EnrollmentRejectionReason } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation/properties/reason/oneOf/0
+  object DeleteEnrollmentRequestDataCancellationReasonVariant2 { revocationReason!: EnrollmentRevocationReason } <- #/paths/~1enrollments~1{enrollmentId}/patch/requestBody/content/application~1jwt/schema/properties/data/properties/cancellation/properties/reason/oneOf/1
+  object EnrollmentCreateFidoSigningOptionsRequest { data!: EnrollmentCreateFidoSigningOptionsRequestData } <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema
+  oneOf EnrollmentCreateFidoSigningOptionsRequestData = EnrollmentCreateFidoSigningOptionsRequestDataVariant1 | EnrollmentCreateFidoSigningOptionsRequestDataVariant2 <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema/properties/data
+  object EnrollmentCreateFidoSigningOptionsRequestDataVariant1 { rp!: string, platform!: EnrollmentCreateFidoSigningOptionsRequestDataVariant1Platform, consentId!: string } <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema/properties/data/oneOf/0
+  enum EnrollmentCreateFidoSigningOptionsRequestDataVariant1Platform string [ANDROID, BROWSER, CROSS_PLATFORM, IOS] <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema/properties/data/oneOf/0/properties/platform
+  object EnrollmentCreateFidoSigningOptionsRequestDataVariant2 { rp!: string, platform!: EnrollmentCreateFidoSigningOptionsRequestDataVariant2Platform, recurringConsentId!: string } <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema/properties/data/oneOf/1
+  enum EnrollmentCreateFidoSigningOptionsRequestDataVariant2Platform string [ANDROID, BROWSER, CROSS_PLATFORM, IOS] <- #/paths/~1enrollments~1{enrollmentId}~1fido-sign-options/post/requestBody/content/application~1jwt/schema/properties/data/oneOf/1/properties/platform
+  object EnrollmentFidoOptionsInput { data!: EnrollmentFidoOptionsInputData }
+  object EnrollmentFidoOptionsInputData { rp!: string, platform!: EnrollmentFidoOptionsInputDataPlatform } <- #/components/schemas/EnrollmentFidoOptionsInput/properties/data
+  enum EnrollmentFidoOptionsInputDataPlatform string [ANDROID, BROWSER, CROSS_PLATFORM, IOS] <- #/components/schemas/EnrollmentFidoOptionsInput/properties/data/properties/platform
+  object EnrollmentFidoRegistration { data!: EnrollmentFidoRegistrationData }
+  object EnrollmentFidoRegistrationData { id!: string, rawId!: string, response!: EnrollmentFidoRegistrationDataResponse, authenticatorAttachment: string, type: string, clientExtensionResults: map<any> } <- #/components/schemas/EnrollmentFidoRegistration/properties/data
+  object EnrollmentFidoRegistrationDataResponse { clientDataJSON!: string(bytes), attestationObject!: string(bytes) } <- #/components/schemas/EnrollmentFidoRegistration/properties/data/properties/response
+  object EnrollmentFidoRegistrationOptions { data!: EnrollmentFidoRegistrationOptionsData, meta!: Meta }
+  object EnrollmentFidoRegistrationOptionsData { enrollmentId!: string, rp!: FidoRelyingParty, user!: FidoUser, challenge!: string(byte), pubKeyCredParams!: FidoPublicKeyCredentialCreationOptions[], timeout: integer, excludeCredentials: FidoPublicKeyCredentialDescriptor[], authenticatorSelection: FidoAuthenticatorSelectionCriteria, attestation: string, attestationFormats: string[], extensions: map<any> } <- #/components/schemas/EnrollmentFidoRegistrationOptions/properties/data
+  object EnrollmentFidoSignOptions { data!: EnrollmentFidoSignOptionsData, meta!: Meta }
+  object EnrollmentFidoSignOptionsData { challenge!: string(byte), timeout: integer(int32), rpId: string, allowCredentials: FidoPublicKeyCredentialDescriptor[], userVerification: string, extensions: map<any> } <- #/components/schemas/EnrollmentFidoSignOptions/properties/data
+  object EnrollmentJourney { isLinked!: boolean, linkId!: string }
+  enum EnrollmentRejectionReason string [REJEITADO_TITULARIDADE_DIVERGENTE, REJEITADO_TEMPO_EXPIRADO_RISK_SIGNALS, REJEITADO_TEMPO_EXPIRADO_ACCOUNT_HOLDER_VALIDATION, REJEITADO_TEMPO_EXPIRADO_ENROLLMENT, REJEITADO_MAXIMO_CHALLENGES_ATINGIDO, REJEITADO_MANUALMENTE, REJEITADO_DISPOSITIVO_INCOMPATIVEL, REJEITADO_FALHA_INFRAESTRUTURA, REJEITADO_FALHA_HYBRID_FLOW, REJEITADO_FALHA_FIDO, REJEITADO_SEGURANCA_INTERNA, REJEITADO_OUTRO]
+  enum EnrollmentRevocationReason string [REVOGADO_MANUALMENTE, REVOGADO_VALIDADE_EXPIRADA, REVOGADO_FALHA_INFRAESTRUTURA, REVOGADO_SEGURANCA_INTERNA, REVOGADO_OUTRO]
+  enum EnumAccountPaymentsType string [CACC, SVGS, TRAN]
+  enum EnumEnrollmentCancelledFrom string [INICIADORA, DETENTORA]
+  enum EnumEnrollmentPermission string [PAYMENTS_INITIATE, RECURRING_PAYMENTS_INITIATE]
+  enum EnumEnrollmentStatus string [AWAITING_RISK_SIGNALS, AWAITING_ACCOUNT_HOLDER_VALIDATION, AWAITING_ENROLLMENT, AUTHORISED, REVOKED, REJECTED]
+  object FidoAuthenticatorSelectionCriteria { authenticatorAttachment: string, userVerification: string, requireResidentKey: boolean, residentKey: string }
+  object FidoPublicKeyCredentialCreationOptions { alg!: integer, type!: string }
+  object FidoPublicKeyCredentialDescriptor { id!: string, type!: string }
+  object FidoRelyingParty { id!: string, name!: string }
+  object FidoUser { id!: string, name!: string, displayName!: string }
+  object LinkSingle { self!: string(url) }
+  object LoggedUser { document!: LoggedUserDocument }
+  object LoggedUserDocument { identification!: string, rel!: string } <- #/components/schemas/LoggedUser/properties/document
+  object Meta { requestDateTime!: string(date-time) }
+  object ResponseCreateEnrollment { data!: ResponseCreateEnrollmentData, links!: LinkSingle, meta!: Meta }
+  object ResponseCreateEnrollmentData { enrollmentId!: string, creationDateTime!: string(date-time), status!: EnumEnrollmentStatus, statusUpdateDateTime!: string(date-time), permissions!: EnumEnrollmentPermission[], expirationDateTime: string(date-time), loggedUser!: LoggedUser, businessEntity: BusinessEntity, debtorAccount: DebtorAccount, journey: EnrollmentJourney, enrollmentName: string } <- #/components/schemas/ResponseCreateEnrollment/properties/data
+  object ResponseEnrollment { data!: ResponseEnrollmentData, links!: LinkSingle, meta!: Meta }
+  object ResponseEnrollmentData { enrollmentId!: string, creationDateTime!: string(date-time), status!: EnumEnrollmentStatus, statusUpdateDateTime!: string(date-time), permissions!: EnumEnrollmentPermission[], expirationDateTime: string(date-time), loggedUser!: LoggedUser, businessEntity: BusinessEntity, debtorAccount: DebtorAccount, journey: EnrollmentJourney, cancellation: ResponseEnrollmentDataCancellation, transactionLimit: string, dailyLimit: string, enrollmentName: string } <- #/components/schemas/ResponseEnrollment/properties/data
+  object ResponseEnrollmentDataCancellation { cancelledBy: ResponseEnrollmentDataCancellationCancelledBy, reason!: ResponseEnrollmentDataCancellationReason, additionalInformation: string, cancelledFrom!: EnumEnrollmentCancelledFrom, rejectedAt: string(date-time) } <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation
+  object ResponseEnrollmentDataCancellationCancelledBy { document!: ResponseEnrollmentDataCancellationCancelledByDocument } <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation/properties/cancelledBy
+  object ResponseEnrollmentDataCancellationCancelledByDocument { identification!: string, rel!: string } <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation/properties/cancelledBy/properties/document
+  oneOf ResponseEnrollmentDataCancellationReason = ResponseEnrollmentDataCancellationReasonVariant1 | ResponseEnrollmentDataCancellationReasonVariant2 <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation/properties/reason
+  object ResponseEnrollmentDataCancellationReasonVariant1 { rejectionReason!: EnrollmentRejectionReason } <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation/properties/reason/oneOf/0
+  object ResponseEnrollmentDataCancellationReasonVariant2 { revocationReason!: EnrollmentRevocationReason } <- #/components/schemas/ResponseEnrollment/properties/data/properties/cancellation/properties/reason/oneOf/1
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object RiskSignals { data!: RiskSignalsData }
+  object RiskSignalsData { deviceId!: string, isRootedDevice: boolean, screenBrightness: number(double), elapsedTimeSinceBoot: integer(int64), osVersion!: string, userTimeZoneOffset!: string, language!: string, screenDimensions!: RiskSignalsDataScreenDimensions, accountTenure!: string(date), geolocation: RiskSignalsDataGeolocation, isCallInProgress: boolean, isDevModeEnabled: boolean, isMockGPS: boolean, isEmulated: boolean, isMonkeyRunner: boolean, isCharging: boolean, antennaInformation: string, isUsbConnected: boolean, integrity: RiskSignalsDataIntegrity } <- #/components/schemas/RiskSignals/properties/data
+  object RiskSignalsDataGeolocation { latitude: number, longitude: number, type: RiskSignalsDataGeolocationType } <- #/components/schemas/RiskSignals/properties/data/properties/geolocation
+  enum RiskSignalsDataGeolocationType string [COARSE, FINE, INFERRED] <- #/components/schemas/RiskSignals/properties/data/properties/geolocation/properties/type
+  object RiskSignalsDataIntegrity { appRecognitionVerdict: string, deviceRecognitionVerdict: string } <- #/components/schemas/RiskSignals/properties/data/properties/integrity
+  object RiskSignalsDataScreenDimensions { height!: integer, width!: integer } <- #/components/schemas/RiskSignals/properties/data/properties/screenDimensions
+  object T422ResponseConsentsAuthorization { errors!: T422ResponseConsentsAuthorizationErrorsItem[], meta!: Meta }
+  object T422ResponseConsentsAuthorizationErrorsItem { code!: T422ResponseConsentsAuthorizationErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseConsentsAuthorization/properties/errors/items
+  enum T422ResponseConsentsAuthorizationErrorsItemCode string [STATUS_VINCULO_INVALIDO, STATUS_CONSENTIMENTO_INVALIDO, RISCO, FALTAM_SINAIS_OBRIGATORIOS_DA_PLATAFORMA, CONTA_DEBITO_DIVERGENTE_CONSENTIMENTO_VINCULO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA, ORIGEM_FIDO_INVALIDA] <- #/components/schemas/422ResponseConsentsAuthorization/properties/errors/items/properties/code
+  object T422ResponseErrorCancelEnrollment { errors!: T422ResponseErrorCancelEnrollmentErrorsItem[], meta!: Meta }
+  object T422ResponseErrorCancelEnrollmentErrorsItem { code!: T422ResponseErrorCancelEnrollmentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCancelEnrollment/properties/errors/items
+  enum T422ResponseErrorCancelEnrollmentErrorsItemCode string [STATUS_INVALIDO, MOTIVO_REJEICAO, REJEITADO_OUTRO_SEM_DETALHES, MOTIVO_REVOGACAO, REVOGADO_OUTRO_SEM_DETALHES, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA] <- #/components/schemas/422ResponseErrorCancelEnrollment/properties/errors/items/properties/code
+  object T422ResponseErrorCreateEnrollment { errors!: T422ResponseErrorCreateEnrollmentErrorsItem[], meta!: Meta }
+  object T422ResponseErrorCreateEnrollmentErrorsItem { code!: T422ResponseErrorCreateEnrollmentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateEnrollment/properties/errors/items
+  enum T422ResponseErrorCreateEnrollmentErrorsItemCode string [PERMISSOES_INVALIDAS, CONTA_INVALIDA, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA] <- #/components/schemas/422ResponseErrorCreateEnrollment/properties/errors/items/properties/code
+  object T422ResponseErrorFidoRegistration { errors!: T422ResponseErrorFidoRegistrationErrorsItem[], meta!: Meta }
+  object T422ResponseErrorFidoRegistrationErrorsItem { code!: T422ResponseErrorFidoRegistrationErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorFidoRegistration/properties/errors/items
+  enum T422ResponseErrorFidoRegistrationErrorsItemCode string [STATUS_VINCULO_INVALIDO, ORIGEM_FIDO_INVALIDA, RP_ID_HASH_INVALIDO, CHALLENGE_INVALIDO, PUBLIC_KEY_INVALIDA, EXTENSION_INVALIDA, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA] <- #/components/schemas/422ResponseErrorFidoRegistration/properties/errors/items/properties/code
+  object T422ResponseErrorFidoRegistrationOptions { errors!: T422ResponseErrorFidoRegistrationOptionsErrorsItem[], meta!: Meta }
+  object T422ResponseErrorFidoRegistrationOptionsErrorsItem { code!: T422ResponseErrorFidoRegistrationOptionsErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorFidoRegistrationOptions/properties/errors/items
+  enum T422ResponseErrorFidoRegistrationOptionsErrorsItemCode string [RP_INVALIDA, STATUS_VINCULO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA, MAXIMO_CHALLENGES_ATINGIDO] <- #/components/schemas/422ResponseErrorFidoRegistrationOptions/properties/errors/items/properties/code
+  object T422ResponseErrorFidoSignOptions { errors!: T422ResponseErrorFidoSignOptionsErrorsItem[], meta!: Meta }
+  object T422ResponseErrorFidoSignOptionsErrorsItem { code!: T422ResponseErrorFidoSignOptionsErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorFidoSignOptions/properties/errors/items
+  enum T422ResponseErrorFidoSignOptionsErrorsItemCode string [RP_INVALIDA, STATUS_VINCULO_INVALIDO, STATUS_CONSENTIMENTO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA, PERMISSAO_INVALIDA_VINCULO_CONSENTIMENTO] <- #/components/schemas/422ResponseErrorFidoSignOptions/properties/errors/items/properties/code
+  object T422ResponseErrorRiskSignals { errors!: T422ResponseErrorRiskSignalsErrorsItem[], meta!: Meta }
+  object T422ResponseErrorRiskSignalsErrorsItem { code!: T422ResponseErrorRiskSignalsErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorRiskSignals/properties/errors/items
+  enum T422ResponseErrorRiskSignalsErrorsItemCode string [STATUS_VINCULO_INVALIDO, FALTAM_SINAIS_OBRIGATORIOS_DA_PLATAFORMA, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA] <- #/components/schemas/422ResponseErrorRiskSignals/properties/errors/items/properties/code
+  object T422ResponseRecurringConsentsAuthorization { errors!: T422ResponseRecurringConsentsAuthorizationErrorsItem[], meta!: Meta }
+  object T422ResponseRecurringConsentsAuthorizationErrorsItem { code!: T422ResponseRecurringConsentsAuthorizationErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseRecurringConsentsAuthorization/properties/errors/items
+  enum T422ResponseRecurringConsentsAuthorizationErrorsItemCode string [STATUS_VINCULO_INVALIDO, STATUS_CONSENTIMENTO_INVALIDO, RISCO, FALTAM_SINAIS_OBRIGATORIOS_DA_PLATAFORMA, CONTA_DEBITO_DIVERGENTE_CONSENTIMENTO_VINCULO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA] <- #/components/schemas/422ResponseRecurringConsentsAuthorization/properties/errors/items/properties/code
+
+diagnostics (9):
+  info type-name-adjusted #/components/schemas/422ResponseConsentsAuthorization: O schema "422ResponseConsentsAuthorization" vira o tipo "T422ResponseConsentsAuthorization".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCancelEnrollment: O schema "422ResponseErrorCancelEnrollment" vira o tipo "T422ResponseErrorCancelEnrollment".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreateEnrollment: O schema "422ResponseErrorCreateEnrollment" vira o tipo "T422ResponseErrorCreateEnrollment".
+  info type-name-adjusted #/components/schemas/422ResponseErrorFidoRegistration: O schema "422ResponseErrorFidoRegistration" vira o tipo "T422ResponseErrorFidoRegistration".
+  info type-name-adjusted #/components/schemas/422ResponseErrorFidoRegistrationOptions: O schema "422ResponseErrorFidoRegistrationOptions" vira o tipo "T422ResponseErrorFidoRegistrationOptions".
+  info type-name-adjusted #/components/schemas/422ResponseErrorFidoSignOptions: O schema "422ResponseErrorFidoSignOptions" vira o tipo "T422ResponseErrorFidoSignOptions".
+  info type-name-adjusted #/components/schemas/422ResponseErrorRiskSignals: O schema "422ResponseErrorRiskSignals" vira o tipo "T422ResponseErrorRiskSignals".
+  info type-name-adjusted #/components/schemas/422ResponseRecurringConsentsAuthorization: O schema "422ResponseRecurringConsentsAuthorization" vira o tipo "T422ResponseRecurringConsentsAuthorization".
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

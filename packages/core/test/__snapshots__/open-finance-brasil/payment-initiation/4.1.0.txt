@@ -1,0 +1,189 @@
+API Payment Initiation - Open Finance Brasil 4.1.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/payments/v4, https://apih.banco.com.br/open-banking/payments/v4
+tags: Pagamentos
+
+security schemes (3):
+  OAuth2ClientCredentials: oauth2 clientCredentials[payments]
+  OAuth2AuthorizationCode: oauth2 authorizationCode[payments, openid, consent:consentId]
+  NonRedirectAuthorizationCode: oauth2 authorizationCode[payments, openid, enrollment:enrollmentId, nrp-consents]
+
+operations (7):
+  POST /consents paymentsPostConsents [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreatePaymentConsent
+    201 -> application/jwt[jwt] ResponseCreatePaymentConsent headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreateConsent headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /consents/{consentId} paymentsGetConsentsConsentId [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponsePaymentConsent headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /consents/{consentId}/pix/payments paymentsGetConsentsConsentIdPayments [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param query startDate: string(date)
+    param query endDate: string(date)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponsePaymentsGetConsentsConsentIdPayments headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /pix/payments paymentsPostPixPayments [Pagamentos]
+    security (operation): OAuth2AuthorizationCode(openid, consent:consentId, payments) OR NonRedirectAuthorizationCode(openid, enrollment:enrollmentId, payments, nrp-consents)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreatePixPayment
+    201 -> application/jwt[jwt] ResponseCreatePixPayment headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,415,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreatePixPayments headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /pix/payments/{paymentId} paymentsGetPixPaymentsPaymentId [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path paymentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/jwt[jwt] ResponsePixPayment headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  PATCH /pix/payments/{paymentId} paymentsPatchPixPaymentsPaymentId [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param path paymentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] PatchPixPayment
+    200 -> application/jwt[jwt] ResponsePatchPixPayment headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreatePixPayment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  PATCH /pix/payments/consents/{consentId} paymentsPatchPixPaymentsConsentId [Pagamentos]
+    security (operation): OAuth2ClientCredentials(payments)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path consentId!: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] PatchPixPayment
+    200 -> application/jwt[jwt] ResponsePatchPixConsent headers{x-fapi-interaction-id: string(uuid)}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreatePixPayment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+
+types (89):
+  object BusinessEntity { document!: BusinessEntityDocument }
+  object BusinessEntityDocument { identification!: string, rel!: string } <- #/components/schemas/BusinessEntity/properties/document
+  object ConsentRejectionReason { code!: EnumConsentRejectionReasonType, detail!: string }
+  object ConsentsDebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountPaymentsType }
+  object CreatePaymentConsent { data!: CreatePaymentConsentData }
+  object CreatePaymentConsentData { loggedUser!: LoggedUser, businessEntity: BusinessEntity, creditor!: Identification, payment!: CreatePaymentConsentDataPayment, debtorAccount: DebtorAccount } <- #/components/schemas/CreatePaymentConsent/properties/data
+  object CreatePaymentConsentDataPayment { type!: EnumPaymentType, schedule: Schedule, date: string(date), currency!: string, amount!: string, ibgeTownCode: string, details!: Details } <- #/components/schemas/CreatePaymentConsent/properties/data/properties/payment
+  object CreatePixPayment { data!: CreatePixPaymentDataItem[] }
+  object CreatePixPaymentDataItem { endToEndId!: string, localInstrument!: EnumLocalInstrument, payment!: PaymentPix, creditorAccount!: CreditorAccount, remittanceInformation: string, qrCode: string, proxy: string, cnpjInitiator!: string, transactionIdentification: string, ibgeTownCode: string, authorisationFlow: CreatePixPaymentDataItemAuthorisationFlow, consentId: string } <- #/components/schemas/CreatePixPayment/properties/data/items
+  enum CreatePixPaymentDataItemAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/CreatePixPayment/properties/data/items/properties/authorisationFlow
+  object CreditorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountPaymentsType }
+  object DebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountPaymentsType }
+  object Details { localInstrument!: EnumLocalInstrument, qrCode: string, proxy: string, creditorAccount!: CreditorAccount }
+  enum EnumAccountPaymentsType string [CACC, SVGS, TRAN]
+  enum EnumAuthorisationStatusType string [AWAITING_AUTHORISATION, AUTHORISED, REJECTED, CONSUMED, PARTIALLY_ACCEPTED]
+  enum EnumConsentRejectionReasonType string [AUTENTICACAO_DIVERGENTE, VALOR_INVALIDO, NAO_INFORMADO, FALHA_INFRAESTRUTURA, TEMPO_EXPIRADO_AUTORIZACAO, TEMPO_EXPIRADO_CONSUMO, REJEITADO_USUARIO, CONTAS_ORIGEM_DESTINO_IGUAIS, CONTA_NAO_PERMITE_PAGAMENTO, SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, QRCODE_INVALIDO]
+  enum EnumErrorsCreatePayment string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, COBRANCA_INVALIDA, CONSENTIMENTO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, DETALHE_PAGAMENTO_INVALIDO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, ERRO_IDEMPOTENCIA, CONSENTIMENTO_PENDENTE_AUTORIZACAO]
+  enum EnumErrorsCreatePixPayment string [PAGAMENTO_NAO_PERMITE_CANCELAMENTO]
+  enum EnumLocalInstrument string [MANU, DICT, QRDN, QRES, INIC]
+  enum EnumPaymentCancellationFromType string [INICIADORA, DETENTORA]
+  enum EnumPaymentCancellationReasonType string [CANCELADO_PENDENCIA, CANCELADO_AGENDAMENTO, CANCELADO_MULTIPLAS_ALCADAS]
+  enum EnumPaymentCancellationStatusType string [CANC]
+  enum EnumPaymentPersonType string [PESSOA_NATURAL, PESSOA_JURIDICA]
+  enum EnumPaymentStatusType string [RCVD, CANC, ACCP, ACPD, RJCT, ACSC, PDNG, SCHD]
+  enum EnumPaymentType string [PIX]
+  enum EnumRejectionReasonType string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, COBRANCA_INVALIDA, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, DETALHE_PAGAMENTO_INVALIDO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, FALHA_INFRAESTRUTURA, FALHA_INFRAESTRUTURA_SPI, FALHA_INFRAESTRUTURA_DICT, FALHA_INFRAESTRUTURA_ICP, FALHA_INFRAESTRUTURA_PSP_RECEBEDOR, FALHA_INFRAESTRUTURA_DETENTORA, CHAVE_PIX_DIVERGENTE_AGENDAMENTO_LIQUIDACAO, CONTAS_ORIGEM_DESTINO_IGUAIS]
+  enum EnumRejectionReasonTypeGetPix string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, COBRANCA_INVALIDA, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, DETALHE_PAGAMENTO_INVALIDO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, FALHA_INFRAESTRUTURA, FALHA_INFRAESTRUTURA_SPI, FALHA_INFRAESTRUTURA_DICT, FALHA_INFRAESTRUTURA_ICP, FALHA_INFRAESTRUTURA_PSP_RECEBEDOR, FALHA_INFRAESTRUTURA_DETENTORA, CONTAS_ORIGEM_DESTINO_IGUAIS, FALHA_AGENDAMENTO_PAGAMENTOS, CHAVE_PIX_DIVERGENTE_AGENDAMENTO_LIQUIDACAO]
+  object Identification { personType!: EnumPaymentPersonType, cpfCnpj!: string, name!: string }
+  object LinkSingle { self!: string(uri) }
+  object LinkSinglePost { self!: string(uri) }
+  object LoggedUser { document!: LoggedUserDocument }
+  object LoggedUserDocument { identification!: string, rel!: string } <- #/components/schemas/LoggedUser/properties/document
+  object Meta { requestDateTime!: string(date-time) }
+  object PatchPixPayment { data!: PatchPixPaymentData }
+  object PatchPixPaymentCancellation { reason!: EnumPaymentCancellationReasonType, cancelledFrom!: EnumPaymentCancellationFromType, cancelledAt!: string(date-time), cancelledBy!: PatchPixPaymentCancellationCancelledBy }
+  object PatchPixPaymentCancellationCancelledBy { document!: PatchPixPaymentCancellationCancelledByDocument } <- #/components/schemas/PatchPixPaymentCancellation/properties/cancelledBy
+  object PatchPixPaymentCancellationCancelledByDocument { identification!: string, rel!: string } <- #/components/schemas/PatchPixPaymentCancellation/properties/cancelledBy/properties/document
+  object PatchPixPaymentData { status!: EnumPaymentCancellationStatusType, cancellation!: PatchPixPaymentDataCancellation }
+  object PatchPixPaymentDataCancellation { cancelledBy!: PatchPixPaymentDataCancellationCancelledBy } <- #/components/schemas/PatchPixPaymentData/properties/cancellation
+  object PatchPixPaymentDataCancellationCancelledBy { document!: PatchPixPaymentDataCancellationCancelledByDocument } <- #/components/schemas/PatchPixPaymentData/properties/cancellation/properties/cancelledBy
+  object PatchPixPaymentDataCancellationCancelledByDocument { identification!: string, rel!: string } <- #/components/schemas/PatchPixPaymentData/properties/cancellation/properties/cancelledBy/properties/document
+  object PaymentConsent { type!: EnumPaymentType, schedule: Schedule, date: string(date), currency!: string, amount!: string, ibgeTownCode: string, details!: Details }
+  object PaymentPix { amount!: string, currency!: string }
+  object PixPaymentCancellation { reason!: EnumPaymentCancellationReasonType, cancelledFrom!: EnumPaymentCancellationFromType, cancelledAt!: string(date-time), cancelledBy!: PixPaymentCancellationCancelledBy }
+  object PixPaymentCancellationCancelledBy { document!: PixPaymentCancellationCancelledByDocument } <- #/components/schemas/PixPaymentCancellation/properties/cancelledBy
+  object PixPaymentCancellationCancelledByDocument { identification!: string, rel!: string } <- #/components/schemas/PixPaymentCancellation/properties/cancelledBy/properties/document
+  object RejectionReason { code!: EnumRejectionReasonType, detail!: string }
+  object RejectionReasonGetPix { code!: EnumRejectionReasonTypeGetPix, detail!: string }
+  object ResponseCreatePaymentConsent { data!: ResponseCreatePaymentConsentData, links!: LinkSingle, meta!: Meta }
+  object ResponseCreatePaymentConsentData { consentId!: string, creationDateTime!: string(date-time), expirationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumAuthorisationStatusType, loggedUser!: LoggedUser, businessEntity: BusinessEntity, creditor!: Identification, payment!: ResponseCreatePaymentConsentDataPayment, debtorAccount: ConsentsDebtorAccount } <- #/components/schemas/ResponseCreatePaymentConsent/properties/data
+  object ResponseCreatePaymentConsentDataPayment { type!: EnumPaymentType, schedule: Schedule, date: string(date), currency!: string, amount!: string, ibgeTownCode: string, details!: Details } <- #/components/schemas/ResponseCreatePaymentConsent/properties/data/properties/payment
+  object ResponseCreatePixPayment { data!: ResponseCreatePixPaymentDataItem[], links!: LinkSinglePost, meta!: Meta }
+  object ResponseCreatePixPaymentDataItem { paymentId!: string, endToEndId!: string, consentId: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), proxy: string, ibgeTownCode: string, status!: EnumPaymentStatusType, rejectionReason: RejectionReason, localInstrument!: EnumLocalInstrument, cnpjInitiator!: string, payment!: ResponseCreatePixPaymentDataItemPayment, transactionIdentification: string, remittanceInformation: string, creditorAccount!: CreditorAccount, debtorAccount!: DebtorAccount, authorisationFlow: ResponseCreatePixPaymentDataItemAuthorisationFlow } <- #/components/schemas/ResponseCreatePixPayment/properties/data/items
+  enum ResponseCreatePixPaymentDataItemAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponseCreatePixPayment/properties/data/items/properties/authorisationFlow
+  object ResponseCreatePixPaymentDataItemPayment { amount!: string, currency!: string } <- #/components/schemas/ResponseCreatePixPayment/properties/data/items/properties/payment
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object ResponsePatchPixConsent { data!: ResponsePatchPixConsentDataItem[], links!: LinkSingle, meta!: Meta }
+  object ResponsePatchPixConsentDataItem { paymentId!: string, statusUpdateDateTime!: string(date-time) } <- #/components/schemas/ResponsePatchPixConsent/properties/data/items
+  object ResponsePatchPixPayment { data!: ResponsePatchPixPaymentData, links!: LinkSingle, meta!: Meta }
+  object ResponsePatchPixPaymentData { paymentId!: string, endToEndId!: string, consentId!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), proxy: string, ibgeTownCode: string, status!: EnumPaymentStatusType, rejectionReason: RejectionReason, localInstrument!: EnumLocalInstrument, cnpjInitiator!: string, payment!: PaymentPix, transactionIdentification: string, remittanceInformation: string, creditorAccount!: CreditorAccount, cancellation!: PatchPixPaymentCancellation, debtorAccount!: DebtorAccount, authorisationFlow: ResponsePatchPixPaymentDataAuthorisationFlow }
+  enum ResponsePatchPixPaymentDataAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponsePatchPixPaymentData/properties/authorisationFlow
+  object ResponsePaymentConsent { data!: ResponsePaymentConsentData, links!: LinkSingle, meta!: Meta }
+  object ResponsePaymentConsentData { consentId!: string, creationDateTime!: string(date-time), expirationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumAuthorisationStatusType, loggedUser!: LoggedUser, businessEntity: BusinessEntity, creditor!: Identification, payment!: PaymentConsent, debtorAccount: ConsentsDebtorAccount, rejectionReason: ConsentRejectionReason } <- #/components/schemas/ResponsePaymentConsent/properties/data
+  object ResponsePaymentsGetConsentsConsentIdPayments { data!: ResponsePaymentsGetConsentsConsentIdPaymentsDataItem[], links!: LinkSingle, meta!: Meta }
+  object ResponsePaymentsGetConsentsConsentIdPaymentsDataItem { paymentId!: string, endToEndId!: string, statusUpdateDateTime!: string(date-time), status!: EnumPaymentStatusType } <- #/components/schemas/ResponsePaymentsGetConsentsConsentIdPayments/properties/data/items
+  object ResponsePixPayment { data!: ResponsePixPaymentData, links!: LinkSingle, meta!: Meta }
+  object ResponsePixPaymentData { paymentId!: string, endToEndId!: string, consentId!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), proxy: string, ibgeTownCode: string, status!: EnumPaymentStatusType, rejectionReason: RejectionReasonGetPix, localInstrument!: EnumLocalInstrument, cnpjInitiator!: string, payment!: PaymentPix, transactionIdentification: string, remittanceInformation: string, creditorAccount!: CreditorAccount, cancellation: PixPaymentCancellation, debtorAccount!: DebtorAccount, authorisationFlow: ResponsePixPaymentDataAuthorisationFlow }
+  enum ResponsePixPaymentDataAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponsePixPaymentData/properties/authorisationFlow
+  oneOf Schedule = ScheduleSingle | ScheduleDaily | ScheduleWeekly | ScheduleMonthly | ScheduleCustom
+  object ScheduleCustom { custom!: ScheduleCustomCustom }
+  object ScheduleCustomCustom { dates!: string(date)[], additionalInformation!: string } <- #/components/schemas/ScheduleCustom/properties/custom
+  object ScheduleDaily { daily!: ScheduleDailyDaily }
+  object ScheduleDailyDaily { startDate!: string(date), quantity!: integer(int32) } <- #/components/schemas/ScheduleDaily/properties/daily
+  object ScheduleMonthly { monthly!: ScheduleMonthlyMonthly }
+  object ScheduleMonthlyMonthly { dayOfMonth!: integer, startDate!: string(date), quantity!: integer(int32) } <- #/components/schemas/ScheduleMonthly/properties/monthly
+  object ScheduleSingle { single!: ScheduleSingleSingle }
+  object ScheduleSingleSingle { date!: string(date) } <- #/components/schemas/ScheduleSingle/properties/single
+  object ScheduleWeekly { weekly!: ScheduleWeeklyWeekly }
+  object ScheduleWeeklyWeekly { dayOfWeek!: ScheduleWeeklyWeeklyDayOfWeek, startDate!: string(date), quantity!: integer(int32) } <- #/components/schemas/ScheduleWeekly/properties/weekly
+  enum ScheduleWeeklyWeeklyDayOfWeek string [SEGUNDA_FEIRA, TERCA_FEIRA, QUARTA_FEIRA, QUINTA_FEIRA, SEXTA_FEIRA, SABADO, DOMINGO] <- #/components/schemas/ScheduleWeekly/properties/weekly/properties/dayOfWeek
+  object T422ResponseErrorCreateConsent { errors!: T422ResponseErrorCreateConsentErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreateConsentErrorsItem { code!: T422ResponseErrorCreateConsentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items
+  enum T422ResponseErrorCreateConsentErrorsItemCode string [FORMA_PAGAMENTO_INVALIDA, DATA_PAGAMENTO_INVALIDA, DETALHE_PAGAMENTO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA, NAO_INFORMADO] <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items/properties/code
+  object T422ResponseErrorCreatePixPayment { errors!: T422ResponseErrorCreatePixPaymentErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreatePixPaymentErrorsItem { code!: EnumErrorsCreatePixPayment, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreatePixPayment/properties/errors/items
+  object T422ResponseErrorCreatePixPayments { errors!: T422ResponseErrorCreatePixPaymentsErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreatePixPaymentsErrorsItem { code!: EnumErrorsCreatePayment, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreatePixPayments/properties/errors/items
+
+diagnostics (4):
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreateConsent: O schema "422ResponseErrorCreateConsent" vira o tipo "T422ResponseErrorCreateConsent".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreatePixPayment: O schema "422ResponseErrorCreatePixPayment" vira o tipo "T422ResponseErrorCreatePixPayment".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreatePixPayments: O schema "422ResponseErrorCreatePixPayments" vira o tipo "T422ResponseErrorCreatePixPayments".
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

@@ -1,0 +1,116 @@
+API OpenData Channels do Open Finance Brasil 2.0.2 (openapi 3.0.0)
+servers: http://api.banco.com.br/open-banking/channels/v2
+tags: Channels
+
+security schemes (0):
+
+operations (5):
+  GET /banking-agents getBankingAgents [Channels]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseBankingAgentsList
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /branches getBranches [Channels]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseBranchesList
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /electronic-channels getElectronicChannels [Channels]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseElectronicChannelsList
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /phone-channels getPhoneChannels [Channels]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponsePhoneChannelsList
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /shared-automated-teller-machines getSharedAutomatedTellerMachines [Channels]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseSharedAutomatedTellerMachinesList
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+
+types (70):
+  object BankingAgent { identification!: BankingAgentIdentification, locations!: BankingAgentLocation[], services!: BankingAgentService[], contractors: BankingAgentsContractor[] }
+  object BankingAgentAvailability { standards: BankingAgentAvailabilityStandardsItem[], exception: string, isPublicAccessAllowed: boolean }
+  object BankingAgentAvailabilityStandardsItem { weekday!: BankingAgentAvailabilityStandardsItemWeekday, openingTime: string, closingTime: string } <- #/components/schemas/BankingAgentAvailability/properties/standards/items
+  enum BankingAgentAvailabilityStandardsItemWeekday string [DOMINGO, SEGUNDA_FEIRA, TERCA_FEIRA, QUARTA_FEIRA, QUINTA_FEIRA, SEXTA_FEIRA, SABADO] <- #/components/schemas/BankingAgentAvailability/properties/standards/items/properties/weekday
+  object BankingAgentIdentification { corporationName!: string, groupName: string, isUnderestablishment!: boolean, cnpjNumber!: string }
+  object BankingAgentLocation { postalAddress!: BankingAgentPostalAddress, availability: BankingAgentAvailability, phones: Phone[] }
+  object BankingAgentPostalAddress { address!: string, additionalInfo: string, districtName!: string, townName!: string, ibgeCode: string, countrySubDivision!: BankingAgentPostalAddressCountrySubDivision, postCode!: string, country: string, countryCode: string, geographicCoordinates: GeographicCoordinates }
+  enum BankingAgentPostalAddressCountrySubDivision string [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO] <- #/components/schemas/BankingAgentPostalAddress/properties/countrySubDivision
+  object BankingAgentService { name!: BankingAgentServiceName, code!: BankingAgentServiceCode, additionalInfo: string }
+  enum BankingAgentServiceCode string [RECEBE_ENCAMINHA_PROPOSTAS_ABERTURA_CONTAS, REALIZA_RECEBIMENTOS_PAGAMENTOS_TRANSFERENCIAS_ELETRONICAS, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA_EXECUCAO_CONTRATOS_CONVENIO, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO, RECEBE_ENCAMINHA_PROPOSTAS_CREDITO_ARRENDAMENTO_MERCANTIL, RECEBE_PAGAMENTOS_RELACIONADOS_LETRAS_CAMBIO_ACEITE_INSTITUICAO, RECEBE_ENCAMINHA_PROPOSTAS_FORNECIMENTO_CARTAO_CREDITO, REALIZA_OPERACOES_CAMBIO, OUTROS] <- #/components/schemas/BankingAgentService/properties/code
+  enum BankingAgentServiceName string [RECEPCAO_ENCAMINHAMENTO_PROPOSTAS_ABERTURA_CONTAS_DEPOSITOS_VISTA_PRAZO_POUPANCA_MANTIDOS_INSTITUICAO_CONTRATANTE, REALIZACAO_RECEBIMENTOS_PAGAMENTOS_TRANSFERENCIAS_ELETRONICAS_VISANDO_MOVIMENTACAO_CONTAS_DEPOSITOS_TITULARIDADE_CLIENTES_MANTIDAS_INSTITUICAO_CONTRATANTE, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA_OUTRAS_ATIVIDADES_DECORRENTES_EXECUCAO_CONTRATOS_CONVENIOS_PRESTACAO_SERVICOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO_CURSADAS_INTERMEDIO_INSTITUICAO_CONTRATANTE_SOLICITACAO_CLIENTES_USUARIOS, RECEPCAO_ENCAMINHAMENTO_PROPOSTAS_OPERACAO_CREDITO_ARRENDAMENTO_MERCANTIL_CONCESSAO_INSTITUICAO_CONTRATANTE, RECEBIMENTOS_PAGAMENTOS_RELACIONADOS_LETRAS_CAMBIO_ACEITE_INSTITUICAO_CONTRATANTE, RECEPCAO_ENCAMINHAMENTO_PROPOSTAS_FORNECIMENTO_CARTAO_CREDITO_RESPONSABILIDADE_INSTITUICAO_CONTRATANTE, REALIZACAO_OPERACOES_CAMBIO_RESPONSABILIDADE_INSTITUICAO_CONTRATANTE, OUTROS] <- #/components/schemas/BankingAgentService/properties/name
+  object BankingAgentsContractor { name!: string, cnpjNumber!: string }
+  object BankingAgentsData { participant: BankingAgentsParticipant, bankingAgents: BankingAgent[] }
+  object BankingAgentsParticipant { brand!: string, name!: string, cnpjNumber!: string }
+  object BranchAvailability { standards!: BranchAvailabilityStandardsItem[], exception: string, isPublicAccessAllowed: boolean }
+  object BranchAvailabilityStandardsItem { weekday!: BranchAvailabilityStandardsItemWeekday, openingTime!: string, closingTime!: string } <- #/components/schemas/BranchAvailability/properties/standards/items
+  enum BranchAvailabilityStandardsItemWeekday string [DOMINGO, SEGUNDA_FEIRA, TERCA_FEIRA, QUARTA_FEIRA, QUINTA_FEIRA, SEXTA_FEIRA, SABADO] <- #/components/schemas/BranchAvailability/properties/standards/items/properties/weekday
+  object BranchIdentification { type!: BranchIdentificationType, code!: string, checkDigit!: string, name!: string, relatedBranch: string, openingDate: string }
+  enum BranchIdentificationType string [AGENCIA, POSTO_ATENDIMENTO, POSTO_ATENDIMENTO_ELETRONICO, UNIDADE_ADMINISTRATIVA_DESMEMBRADA] <- #/components/schemas/BranchIdentification/properties/type
+  object BranchPhone { type: BranchPhoneType, countryCallingCode: string, areaCode: string, number: string }
+  enum BranchPhoneType string [FIXO, MOVEL] <- #/components/schemas/BranchPhone/properties/type
+  object BranchPostalAddress { address!: string, additionalInfo: string, districtName!: string, townName!: string, ibgeCode: string, countrySubDivision!: BranchPostalAddressCountrySubDivision, postCode!: string, country: string, countryCode: string, geographicCoordinates: GeographicCoordinates }
+  enum BranchPostalAddressCountrySubDivision string [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO] <- #/components/schemas/BranchPostalAddress/properties/countrySubDivision
+  object BranchService { name!: BranchServiceName, code!: BranchServiceCode, additionalInfo: string }
+  enum BranchServiceCode string [ABRE_CONTA_DEPOSITO_OU_PRE_PAGA, SAQUE_MOEDA_ESPECIE, RECEBE_PAGA_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_MOVIMENTA_CONTAS_DEPOSITOS_OU_PAGTO_TITULARES_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_PAGTOS, APLICA_RESGATA_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGTO, DEPOSITO_MOEDA_ESPECIE_CHEQUE, OPERA_CREDITO_OUTROS_SERVICOS_ACOMPANHA_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERA_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/BranchService/properties/code
+  enum BranchServiceName string [ABERTURA_CONTAS_DEPOSITOS_OU_PAGAMENTO_PRE_PAGA, SAQUE_MOEDA_EM_ESPECIE, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_VISANDO_MOVIMENTACAO_CONTAS_DEPOSITOS_OU_PAGAMENTO_TITULARIDADE_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_CONTAS_PAGAMENTOS, APLICACOES_RESGATES_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO_SOLICITACAO_CLIENTES_USUARIOS, DEPOSITOS_MOEDA_ESPECIE_CHEQUE, OPERACOES_CREDITO_BEM_COMO_OUTROS_SERVICOS_PRESTADOS_ACOMPANHAMENTO_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERACOES_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_BEM_COMO_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/BranchService/properties/name
+  object BranchesData { participant: BranchesParticipant, identification!: BranchIdentification, postalAddress!: BranchPostalAddress, availability!: BranchAvailability, phones: BranchPhone[], services!: BranchService[] }
+  object BranchesParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string }
+  object ElectronicChannelIdentification { type!: ElectronicChannelIdentificationType, additionalInfo: string, urls!: string[] }
+  enum ElectronicChannelIdentificationType string [INTERNET_BANKING, MOBILE_BANKING, SAC, OUVIDORIA, CHAT, OUTROS] <- #/components/schemas/ElectronicChannelIdentification/properties/type
+  object ElectronicChannelService { name!: ElectronicChannelServiceName, code!: ElectronicChannelServiceCode, additionalInfo: string }
+  enum ElectronicChannelServiceCode string [ABRE_CONTA_DEPOSITO_OU_PRE_PAGA, SAQUE_MOEDA_ESPECIE, RECEBE_PAGA_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_MOVIMENTA_CONTAS_DEPOSITOS_OU_PAGTO_TITULARES_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_PAGTOS, APLICA_RESGATA_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGTO, DEPOSITO_MOEDA_ESPECIE_CHEQUE, OPERA_CREDITO_OUTROS_SERVICOS_ACOMPANHA_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERA_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/ElectronicChannelService/properties/code
+  enum ElectronicChannelServiceName string [ABERTURA_CONTAS_DEPOSITOS_OU_PAGAMENTO_PRE_PAGA, SAQUE_MOEDA_EM_ESPECIE, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_VISANDO_MOVIMENTACAO_CONTAS_DEPOSITOS_OU_PAGAMENTO_TITULARIDADE_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_CONTAS_PAGAMENTOS, APLICACOES_RESGATES_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO_SOLICITACAO_CLIENTES_USUARIOS, DEPOSITOS_MOEDA_ESPECIE_CHEQUE, OPERACOES_CREDITO_BEM_COMO_OUTROS_SERVICOS_PRESTADOS_ACOMPANHAMENTO_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERACOES_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_BEM_COMO_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/ElectronicChannelService/properties/name
+  object ElectronicChannelsData { participant: ElectronicChannelsParticipant, identification!: ElectronicChannelIdentification, services!: ElectronicChannelService[] }
+  object ElectronicChannelsParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string }
+  object GeographicCoordinates { latitude: string, longitude: string }
+  object Links { self: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object Meta { totalRecords!: integer, totalPages!: integer }
+  object Phone { type: PhoneType, countryCallingCode: string, areaCode: string, number: string }
+  object PhoneChannelIdentification { type!: PhoneChannelIdentificationType, additionalInfo: string, phones: PhoneChannelPhone[] }
+  enum PhoneChannelIdentificationType string [CENTRAL_TELEFONICA, SAC, OUVIDORIA, OUTROS] <- #/components/schemas/PhoneChannelIdentification/properties/type
+  object PhoneChannelPhone { countryCallingCode: string, areaCode: string, number!: string, additionalInfo: string }
+  object PhoneChannelService { name!: PhoneChannelServiceName, code!: PhoneChannelServiceCode, additionalInfo: string }
+  enum PhoneChannelServiceCode string [ABRE_CONTA_DEPOSITO_OU_PRE_PAGA, SAQUE_MOEDA_ESPECIE, RECEBE_PAGA_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_MOVIMENTA_CONTAS_DEPOSITOS_OU_PAGTO_TITULARES_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_PAGTOS, APLICA_RESGATA_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGTO, DEPOSITO_MOEDA_ESPECIE_CHEQUE, OPERA_CREDITO_OUTROS_SERVICOS_ACOMPANHA_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERA_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/PhoneChannelService/properties/code
+  enum PhoneChannelServiceName string [ABERTURA_CONTAS_DEPOSITOS_OU_PAGAMENTO_PRE_PAGA, SAQUE_MOEDA_EM_ESPECIE, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_VISANDO_MOVIMENTACAO_CONTAS_DEPOSITOS_OU_PAGAMENTO_TITULARIDADE_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_CONTAS_PAGAMENTOS, APLICACOES_RESGATES_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO_SOLICITACAO_CLIENTES_USUARIOS, DEPOSITOS_MOEDA_ESPECIE_CHEQUE, OPERACOES_CREDITO_BEM_COMO_OUTROS_SERVICOS_PRESTADOS_ACOMPANHAMENTO_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERACOES_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_BEM_COMO_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/PhoneChannelService/properties/name
+  object PhoneChannelsData { participant: PhoneChannelsParticipant, identification!: PhoneChannelIdentification, services!: PhoneChannelService[] }
+  object PhoneChannelsParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string }
+  enum PhoneType string [FIXO, MOVEL] <- #/components/schemas/Phone/properties/type
+  object ResponseBankingAgentsList { data!: BankingAgentsData[], links!: Links, meta!: Meta }
+  object ResponseBranchesList { data!: BranchesData[], links!: Links, meta!: Meta }
+  object ResponseElectronicChannelsList { data!: ElectronicChannelsData[], links!: Links, meta!: Meta }
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: ResponseErrorMetaSingleMeta }
+  object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
+  object ResponseErrorMetaSingleMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseErrorMetaSingle/properties/meta
+  object ResponsePhoneChannelsList { data!: PhoneChannelsData[], links!: Links, meta!: Meta }
+  object ResponseSharedAutomatedTellerMachinesList { data!: SharedAutomatedTellerMachinesData[], links!: Links, meta!: Meta }
+  object SharedAutomatedTellerMachinesAvailability { standards: SharedAutomatedTellerMachinesAvailabilityStandardsItem[], exception: string, isPublicAccessAllowed: boolean }
+  object SharedAutomatedTellerMachinesAvailabilityStandardsItem { weekday: SharedAutomatedTellerMachinesAvailabilityStandardsItemWeekday, openingTime: string, closingTime: string } <- #/components/schemas/SharedAutomatedTellerMachinesAvailability/properties/standards/items
+  enum SharedAutomatedTellerMachinesAvailabilityStandardsItemWeekday string [DOMINGO, SEGUNDA_FEIRA, TERCA_FEIRA, QUARTA_FEIRA, QUINTA_FEIRA, SEXTA_FEIRA, SABADO] <- #/components/schemas/SharedAutomatedTellerMachinesAvailability/properties/standards/items/properties/weekday
+  object SharedAutomatedTellerMachinesData { participant: SharedAutomatedTellerMachinesParticipant, identification: SharedAutomatedTellerMachinesIdentification, postalAddress: SharedAutomatedTellerMachinesPostalAddress, availability: SharedAutomatedTellerMachinesAvailability, services: SharedAutomatedTellerMachinesServices[] }
+  object SharedAutomatedTellerMachinesIdentification { ownerName: string }
+  object SharedAutomatedTellerMachinesParticipant { brand: string, name: string, cnpjNumber: string, urlComplementaryList: string }
+  object SharedAutomatedTellerMachinesPostalAddress { address: string, additionalInfo: string, districtName: string, townName: string, ibgeCode: string, countrySubDivision: SharedAutomatedTellerMachinesPostalAddressCountrySubDivision, postCode: string, country: string, countryCode: string, geographicCoordinates: GeographicCoordinates }
+  enum SharedAutomatedTellerMachinesPostalAddressCountrySubDivision string [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO] <- #/components/schemas/SharedAutomatedTellerMachinesPostalAddress/properties/countrySubDivision
+  object SharedAutomatedTellerMachinesServices { name: SharedAutomatedTellerMachinesServicesName, code: SharedAutomatedTellerMachinesServicesCode, additionalInfo: string }
+  enum SharedAutomatedTellerMachinesServicesCode string [ABRE_CONTA_DEPOSITO_OU_PRE_PAGA, SAQUE_MOEDA_ESPECIE, RECEBE_PAGA_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_MOVIMENTA_CONTAS_DEPOSITOS_OU_PAGA_TITULARES_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS, PAGAMENTOS, APLICA_RESGATA_INVESTIMENTOS, EXECUTA_ATIVA_PASSIVA_ORDENS_PAGAMENTO, DEPOSITA_MOEDA_ESPECIE_CHEQUE, OPERA_CREDITO_OUTROS_SERVICOS_ACOMPANHA_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERA_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDE_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDE_CHEQUE_CHEQUE_VIAGEM_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDE_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/SharedAutomatedTellerMachinesServices/properties/code
+  enum SharedAutomatedTellerMachinesServicesName string [ABERTURA_CONTAS_DEPOSITOS_OU_PAGAMENTO_PRE_PAGA, SAQUE_MOEDA_EM_ESPECIE, RECEBIMENTOS_PAGAMENTOS_QUALQUER_NATUREZA, TRANSFERENCIAS_ELETRONICAS_VISANDO_MOVIMENTACAO, CONTAS_DEPOSITOS_OU_PAGAMENTO_TITULARIDADE_CLIENTES, CONSULTA_SALDOS_EXTRATOS_CONTAS_DEPOSITOS_E_CONTAS, PAGAMENTOS, APLICACOES_RESGATES_INVESTIMENTOS, EXECUCAO_ATIVA_PASSIVA_ORDENS_PAGAMENTO_SOLICITACAO, CLIENTES_USUARIOS, DEPOSITOS_MOEDA_ESPECIE_CHEQUE, OPERACOES_CREDITO_BEM_COMO_OUTROS_SERVICOS_PRESTADOS_ACOMPANHAMENTO_OPERACAO, CARTAO_CREDITO, SEGUROS, OPERACOES_ARRENDAMENTO_MERCANTIL, ABERTURA_CONTA_PAGAMENTO_POS_PAGA, COMPRA_VENDA_MOEDA_ESTRANGEIRA_ESPECIE, COMPRA_VENDA_CHEQUE_CHEQUE_VIAGEM_BEM_COMO_CARGA_MOEDA_ESTRANGEIRA_CARTAO_PRE_PAGO, COMPRA_VENDA_OURO, OUTROS_PRODUTOS_SERVICOS, CANCELAMENTO, INFORMACOES, RECLAMACOES] <- #/components/schemas/SharedAutomatedTellerMachinesServices/properties/name
+
+diagnostics (0):

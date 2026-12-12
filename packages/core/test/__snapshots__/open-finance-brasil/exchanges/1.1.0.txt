@@ -1,0 +1,72 @@
+API Exchanges - Open Finance Brasil 1.1.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/exchanges/v1, https://apih.banco.com.br/open-banking/exchanges/v1
+tags: Product List, Operation Details, Events
+
+security schemes (1):
+  OAuth2AuthorizationCode: oauth2 authorizationCode[exchanges]
+
+operations (3):
+  GET /operations exchangesGetOperations [Product List]
+    security (operation): OAuth2AuthorizationCode(openid, consent:{consentId}, exchanges)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] OKResponseProductList headers{x-v!: string, x-fapi-interaction-id!: string(uuid)}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /operations/{operationId} exchangesGetOperationsOperationId [Operation Details]
+    security (operation): OAuth2AuthorizationCode(openid, consent:{consentId}, exchanges)
+    param path operationId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] OKResponseOperationDetails headers{x-v!: string, x-fapi-interaction-id!: string(uuid)}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+  GET /operations/{operationId}/events exchangesGetOperationsOperationIdEvents [Events]
+    security (operation): OAuth2AuthorizationCode(openid, consent:{consentId}, exchanges)
+    param path operationId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] OKResponseEvents headers{x-v!: string, x-fapi-interaction-id!: string(uuid)}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorWithAbleAdditionalProperties
+
+types (27):
+  enum EnumExchangesDeliveryForeignCurrency string [CONTA_DEPOSITO_MOEDA_ESTRANGEIRA_PAIS, CONTA_DEPOSITO_OU_PAGAMENTO_EXPORTADOR_INSTITUICAO_EXTERIOR, ESPECIE_CHEQUES_VIAGEM, CARTAO_PREPAGO, TELETRANSMISSAO, SEM_MOVIMENTACAO_VALORES, DEMAIS, CARTA_CREDITO_A_VISTA, CARTA_CREDITO_A_PRAZO, CONTA_DEPOSITO, CHEQUE, TITULOS_VALORES, SIMBOLICA, CONTA_DEPOSITO_EXPORTADOR_MANTIDA_NO_EXTERIOR, CONVENIO_PAGAMENTOS_E_CREDITOS_RECIPROCOS, OUTRO_NAO_MAPEADO_OFB]
+  enum EnumExchangesEventType string [1, 2, 3, 4, 5, 6, 9]
+  enum EnumExchangesOperationType string [COMPRA, VENDA]
+  object Events { eventSequenceNumber!: string, eventType!: EnumExchangesEventType, eventDate!: string(date-time), dueDate: string(date), localCurrencyOperationTax: EventsLocalCurrencyOperationTax, localCurrencyOperationValue: EventsLocalCurrencyOperationValue, foreignOperationValue: EventsForeignOperationValue, operationOutstandingBalance: EventsOperationOutstandingBalance, vetAmount: EventsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency: EnumExchangesDeliveryForeignCurrency, operationCategoryCode: string, foreignPartie: EventsForeignPartie (fechado) }
+  object EventsForeignOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/foreignOperationValue
+  object EventsForeignPartie { relationshipCode!: string, foreignPartieName!: string, foreignPartieCountryCode!: string } <- #/components/schemas/Events/properties/foreignPartie
+  object EventsLocalCurrencyOperationTax { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/localCurrencyOperationTax
+  object EventsLocalCurrencyOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/localCurrencyOperationValue
+  object EventsOperationOutstandingBalance { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/operationOutstandingBalance
+  object EventsVetAmount { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/vetAmount
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
+  object LinksOperationId { self!: string(url) (fechado) }
+  object MetaWithAbleAdditionalProperties { requestDateTime!: string(date-time) }
+  object OKResponseEvents { data!: Events[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OKResponseOperationDetails { data!: OperationDetails, links!: LinksOperationId, meta!: OpenDataMetaOperationId }
+  object OKResponseProductList { data!: ProductList[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) (fechado) }
+  object OpenDataMetaOperationId { requestDateTime!: string(date-time) (fechado) }
+  object OperationDetails { authorizedInstitutionCnpjNumber!: string, authorizedInstitutionName!: string, intermediaryInstitutionCnpjNumber: string, intermediaryInstitutionName: string, operationNumber: string, operationType!: EnumExchangesOperationType, operationDate!: string(date-time), dueDate!: string(date), localCurrencyOperationTax!: OperationDetailsLocalCurrencyOperationTax, localCurrencyOperationValue!: OperationDetailsLocalCurrencyOperationValue, foreignOperationValue!: OperationDetailsForeignOperationValue, operationOutstandingBalance: OperationDetailsOperationOutstandingBalance, vetAmount: OperationDetailsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency!: EnumExchangesDeliveryForeignCurrency, operationCategoryCode!: string (fechado) }
+  object OperationDetailsForeignOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/foreignOperationValue
+  object OperationDetailsLocalCurrencyOperationTax { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/localCurrencyOperationTax
+  object OperationDetailsLocalCurrencyOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/localCurrencyOperationValue
+  object OperationDetailsOperationOutstandingBalance { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/operationOutstandingBalance
+  object OperationDetailsVetAmount { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/vetAmount
+  object ProductList { brandName!: string, companyCnpj!: string, operationId!: string (fechado) }
+  object ResponseErrorWithAbleAdditionalProperties { errors!: ResponseErrorWithAbleAdditionalPropertiesErrorsItem[], meta: MetaWithAbleAdditionalProperties }
+  object ResponseErrorWithAbleAdditionalPropertiesErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorWithAbleAdditionalProperties/properties/errors/items
+
+diagnostics (1):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

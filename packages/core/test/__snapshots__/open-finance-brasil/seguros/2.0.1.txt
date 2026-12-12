@@ -1,0 +1,73 @@
+API Seguros - Open Finance Brasil 2.0.1 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/opendata-insurance/v2, https://apih.banco.com.br/open-banking/opendata-insurance/v2
+tags: Seguros
+
+security schemes (0):
+
+operations (1):
+  GET /personals getPersonalInsurance [Seguros]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] OKResponsePersonalInsuranceList
+    400,404,405,429,500 -> application/json[json] ResponseError
+    529 -> application/json[json] SiteIsOverloadedBody
+
+types (55):
+  object AgeAdjustment { criterias: AgeAdjustmentCriteriasItem[], frequency!: integer (fechado) }
+  enum AgeAdjustmentCriteriasItem string [APOS_PERIODO_ANOS, CADA_PERIODO_ANOS, MUDANCA_FAIXA_ETARIA] <- #/components/schemas/AgeAdjustment/properties/criterias/items
+  object BenefitRecalculation { criterias!: BenefitRecalculationCriteriasItem[], updateIndexes: EnumInsurancePersonalBenefitRecalculationUpdateIndex[] (fechado) }
+  enum BenefitRecalculationCriteriasItem string [INDICE, VINCULADO_SALDO_DEVEDOR, VARIAVEL_ACORDO_CRITERIO_ESPECIFICO, NA] <- #/components/schemas/BenefitRecalculation/properties/criterias/items
+  enum EnumContractTypePersonal string [COLETIVO, INDIVIDUAL]
+  enum EnumExcludedRisks string [ATO_RECONHECIMENTO_PERIGOSO, ATO_ILICITO_DOLOSO_PRATICADO_SEGURADO, OPERACOES_GUERRA, FURACOES_CICLONES_TERREMOTOS, MATERIAL_NUCLEAR, DOENCAS_LESOES_PREEXISTENTES, EPIDEMIAS_PANDEMIAS, SUICIDIO, ATO_ILICITO_DOLOSO_PRATICADO_CONTROLADOR, OUTROS]
+  enum EnumGracePeriodUnit string [DIAS, MESES]
+  enum EnumInsurancePersonalBenefitRecalculationUpdateIndex string [IPCA, IGP_M, INPC]
+  enum EnumInsurancePersonalCoverageTypePersonal string [ADIANTAMENTO_DOENCA_ESTAGIO_TERMINAL, AUXILIO_CESTA_BASICA, AUXILIO_FINANCEIRO_IMEDIATO, CANCELAMENTO_VIAGEM, CIRURGIA, COBERTURA_HERNIA, COBERTURA_LER_DORT, CUIDADOS_PROLONGADOS_ACIDENTE, DESEMPREGO_PERDA_RENDA, DESPESAS_EXTRA_INVALIDEZ_PERMANENTE_TOTAL_PARCIAL_ACIDENTE_DEI, DESPESAS_EXTRA_MORTE_DEM, DESPESAS_MEDICAS_HOSPITALARES_ODONTOLOGICAS, DESPESAS_MEDICAS_HOSPITALARES_ODONTOLOGICAS_BRASIL, DESPESAS_MEDICAS_HOSPITALARES_ODONTOLOGICAS_EXTERIOR, DIARIA_INCAPACIDADE_TOTAL_TEMPORARIA, DIARIA_INTERNACAO_HOSPITALAR, INTERNACAO_HOSPITALAR, DIARIAS_INCAPACIDADE_PECUNIARIA_DIP, DOENCA_CONGENITA_FILHOS_DCF, FRATURA_OSSEA, DOENCAS_TROPICAIS, INCAPACIDADE_TOTAL_OU_TEMPORARIA, INVALIDEZ_PERMANENTE_TOTAL_PARCIAL, INVALIDEZ_TOTAL_ACIDENTE, INVALIDEZ_PARCIAL_ACIDENTE, INVALIDEZ_FUNCIONAL_PERMANENTE_DOENCA, INVALIDEZ_LABORATIVA_DOENCA, MORTE, MORTE_ACIDENTAL, MORTE_CONJUGE, MORTE_FILHOS, MORTE_ADIATAMENTO_DOENCA_ESTAGIO_TERMINAL, PAGAMENTO_ANTECIPADO_ESPECIAL_DOENCA_PROFISSIONAL_PAED, PERDA_AUTONOMIA_PESSOAL, PERDA_INVOLUNTARIA_EMPREGO, QUEIMADURA_GRAVE, REGRESSO_ANTECIPADO_SANITARIO, RENDA_INCAPACIDADE_TEMPORARIA, RESCISAO_CONTRATUAL_CASO_MORTE_RCM, RESCISAO_TRABALHISTA, SERVICO_AUXILIO_FUNERAL, SOBREVIVENCIA, TRANSPLANTE_ORGAOS, TRASLADO, TRANSLADO_CORPO, VERBA_RESCISORIA, DOENCA_GRAVE, TRANSLADO_MEDICO, OUTROS]
+  enum EnumPersonalIndemnityPaymentFrequencyType string [INDENIZACAO_UNICA, DIARIA_OU_PARCELA]
+  enum EnumPersonalInsuranceIndemnityPaymentIncome string [CERTA, TEMPORARIA, TEMPORARIA_REVERSIVEL, TEMPORARIO_MINIMO_GARANTIDO, TEMPORARIA_REVERSIVEL_MINIMO_GARANTIDO, VITALICIA, VITALICIA_REVERSIVEL, VITALICIA_MINIMO_GARANTIDO, VITALICIA_REVERSIVEL_MINIMO_GARANTIDO]
+  enum EnumPersonalInsuranceIndemnityPaymentMethod string [UNICO, SOB_FORMA_RENDA]
+  enum EnumPersonalInsuranceOtherGuaranteedValues string [SALDAMENTO, BENEFICIO_PROLONGADO]
+  enum EnumPersonalInsurancePremiumPaymentFrequency string [DIARIA, MENSAL, UNICA, ANUAL, TRIMESTRAL, SEMESTRAL, FRACIONADO, OUTRA]
+  enum EnumPersonalUpdateIndex string [IPC-FGV, IGP-DI-FGV, IPCA-IBGE, IGPM-FGV, INPC-IBGE, TR, OUTROS]
+  enum EnumPremiumPaymentMethodTypePersonal string [CARTAO_CREDITO, CARTAO_DEBITO, DEBITO_CONTA_CORRENTE, DEBITO_CONTA_POUPANCA, BOLETO_BANCARIO, PIX, CONSIGNACAO_FOLHA_PAGAMENTO, PONTOS_PROGRAMA_BENEFICIO, REGRA_PARCEIRO, TED_DOC, OUTROS]
+  enum EnumProductModality string [FUNERAL, PRESTAMISTA, VIAGEM, EDUCACIONAL, DOTAL, ACIDENTES_PESSOAIS, VIDA, PERDA_CERTIFICADO_HABILITACAO_VOO, DOENCAS_GRAVES_DOENCA_TERMINAL, DESEMPREGO_PERDA_RENDA, EVENTOS_ALEATORIOS, PECULIO, PENSAO_PRAZO_CERTO, PENSAO_MENORES_21, PENSAO_MENORES_24, PENSAO_CONJUGE_VITALICIA, PENSAO_CONJUGE_TEMPORARIA]
+  enum InsurancePensionEnumFinancialRegime string [REPARTICAO_SIMPLES, REPARTICAO_CAPITAIS, CAPITALIZACAO]
+  object InsurancePensionEnumPmbacRemuneration { interestRate: string, updateIndexes: EnumPersonalUpdateIndex[] (fechado) }
+  object InsurancePensionMaxValue { amount: string, currency: string (fechado) }
+  object InsurancePensionMinValue { amount: string, currency: string (fechado) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
+  object Meta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) (fechado) }
+  object OKResponsePersonalInsuranceList { data!: PersonalInsuranceData[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
+  object Participant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (fechado) }
+  object PersonalCoverageItem { type: EnumInsurancePersonalCoverageTypePersonal, typeAdditionalInfos: string[], attributes: PersonalCoverageItemAttributes (fechado) }
+  object PersonalCoverageItemAttributes { indemnityPaymentMethods: PersonalCoverageItemAttributesIndemnityPaymentMethodsItem[], indemnityPaymentFrequencies: EnumPersonalIndemnityPaymentFrequencyType[], minValue!: InsurancePensionMinValue, maxValue!: InsurancePensionMaxValue, indemnifiablePeriods!: PersonalCoverageItemAttributesIndemnifiablePeriodsItem[], maximumQtyIndemnifiableInstallments!: integer, gracePeriod!: PersonalInsuranceGracePeriod, differentiatedGracePeriod: string, deductibleDays!: integer, differentiatedDeductibleDays: integer, deductible!: PersonalCoverageItemAttributesDeductible, differentiatedDeductible: PersonalCoverageItemAttributesDifferentiatedDeductible, excludedRisks: EnumExcludedRisks[], excludedRisksURL: string, allowApartPurchase: boolean (fechado) }
+  object PersonalCoverageItemAttributesDeductible { amount: string, currency: string (fechado) } <- #/components/schemas/PersonalCoverageItemAttributes/properties/deductible
+  object PersonalCoverageItemAttributesDifferentiatedDeductible { amount: string, currency: string (fechado) } <- #/components/schemas/PersonalCoverageItemAttributes/properties/differentiatedDeductible
+  enum PersonalCoverageItemAttributesIndemnifiablePeriodsItem string [QUANTIDADE_DETERMINADA_DE_PARCELAS, ATE_FIM_CICLO_DETERMINADO] <- #/components/schemas/PersonalCoverageItemAttributes/properties/indemnifiablePeriods/items
+  enum PersonalCoverageItemAttributesIndemnityPaymentMethodsItem string [PAGAMENTO_CAPITAL_SEGURADO_VALOR_MONETARIO, REEMBOLSO_DESPESAS, PRESTACAO_SERVICOS] <- #/components/schemas/PersonalCoverageItemAttributes/properties/indemnityPaymentMethods/items
+  object PersonalInsuranceData { participant!: Participant, society!: PersonalInsuranceSociety (fechado) }
+  object PersonalInsuranceGracePeriod { amount: integer(int64), unit: EnumGracePeriodUnit, details: string (fechado) }
+  object PersonalInsuranceMinimumRequirement { contractType: EnumContractTypePersonal, contractingMinRequirement!: string (fechado) }
+  object PersonalInsurancePortabilityGraceTime { amount: integer(int64), unit: PersonalInsurancePortabilityGraceTimeUnit (fechado) }
+  enum PersonalInsurancePortabilityGraceTimeUnit string [DIAS, MESES] <- #/components/schemas/PersonalInsurancePortabilityGraceTime/properties/unit
+  object PersonalInsurancePremiumPayment { paymentMethods: EnumPremiumPaymentMethodTypePersonal[], paymentMethodAdittionalInfo: string, frequencies: EnumPersonalInsurancePremiumPaymentFrequency[], contributionTax: string (fechado) }
+  object PersonalInsuranceReclaim { table: PersonalInsuranceReclaimTableItem[], gracePeriod!: PersonalInsuranceReclaimGracePeriod, details: string, differenciatedPercentage: string (fechado) }
+  object PersonalInsuranceReclaimGracePeriod { amount: integer(int64), unit: PersonalInsuranceReclaimGracePeriodUnit } <- #/components/schemas/PersonalInsuranceReclaim/properties/gracePeriod
+  enum PersonalInsuranceReclaimGracePeriodUnit string [DIAS, MESES] <- #/components/schemas/PersonalInsuranceReclaim/properties/gracePeriod/properties/unit
+  object PersonalInsuranceReclaimTableItem { initialMonthRange!: integer, finalMonthRange!: integer, percentage!: string (fechado) }
+  object PersonalInsuranceSociety { name!: string, cnpjNumber!: string, brand!: string, products!: Product[] (fechado) }
+  object Product { name!: string, code!: string, category: ProductCategory, modality: EnumProductModality, coverages!: PersonalCoverageItem[], assistanceTypes: ProductAssistanceTypesItem[], assistanceTypesAdditionalInfos: string[], additionalServices: ProductAdditionalServicesItem[], termsAndConditions!: TermsAndConditionsItem[], globalCapital: boolean, terms: ProductTermsItem[], pmbacRemuneration: InsurancePensionEnumPmbacRemuneration, benefitRecalculation: BenefitRecalculation, ageAdjustment: AgeAdjustment, financialRegimes: InsurancePensionEnumFinancialRegime[], reclaim: PersonalInsuranceReclaim, otherGuaranteedValues: EnumPersonalInsuranceOtherGuaranteedValues[], allowPortability: boolean, portabilityGraceTime: PersonalInsurancePortabilityGraceTime, indemnityPaymentMethods: EnumPersonalInsuranceIndemnityPaymentMethod[], indemnityPaymentIncomes: EnumPersonalInsuranceIndemnityPaymentIncome[], premiumPayment: PersonalInsurancePremiumPayment, minimumRequirement: PersonalInsuranceMinimumRequirement, targetAudience: ProductTargetAudience }
+  enum ProductAdditionalServicesItem string [SORTEIO, SERVICOS_ASSISTENCIAS_COMPLEMENTARES_PAGO, SERVICOS_ASSISTENCIA_COMPLEMENTARES_GRATUITO, OUTROS] <- #/components/schemas/Product/properties/additionalServices/items
+  enum ProductAssistanceTypesItem string [ACOMPANHANTE_CASO_HOSPITALIZACAO_PROLONGADA, ARQUITETO_VIRTUAL, ASSESSORIA_FINANCEIRA, AUTOMOVEL, AUXILIO_NATALIDADE, AVALIACAO_CLINICA_PREVENTIVA, BOLSA_PROTEGIDA, CESTA_BASICA, CHECKUP_ODONTOLOGICO, CLUBE_VANTAGENS_BENEFICIOS, CONVALESCENCIA, DECESSO, DESCONTO_FARMACIAS_MEDICAMENTOS, DESPESAS_FARMACEUTICAS_VIAGEM, DIGITAL, EDUCACIONAL, EMPRESARIAL, ENCANADOR, ENTRETENIMENTO, EQUIPAMENTOS_MEDICOS, FIANCAS_DESPESAS_LEGAIS, FISIOTERAPIA, FUNERAL, HELP_LINE, HOSPEDAGEM_ACOMPANHANTE, INTERRUPCAO_VIAGEM, INVENTARIO, MAIS_VIDA, MAMAE_BEBE, MEDICA_ACIDENTE_DOENCA, MOTOCICLETA, MULHER, NUTRICIONISTA, ODONTOLOGICA, ORIENTACAO_FITNESS, ORIENTACAO_JURIDICA, ORIENTACAO_NUTRICIONAL, PERSONAL_FITNESS, ORIENTACAO_PSICOSSOCIAL_FAMILIAR, PERDA_ROUBO_CARTAO, PET, PRORROGACAO_ESTADIA, PROTECAO_DADOS, RECOLOCACAO_PROFISSIONAL, REDE_DESCONTO_NUTRICIONAL, RESIDENCIAL, RETORNO_MENORES_SEGURADO, SAQUE_COACAO, SAUDE_BEM_ESTAR, SEGUNDA_OPINIAO_MEDICA, SENIOR, SUSTENTAVEL_DESCARTE_ECOLOGICO, TELEMEDICINA, VIAGEM, VITIMA, OUTROS] <- #/components/schemas/Product/properties/assistanceTypes/items
+  enum ProductCategory string [TRADICIONAL, MICROSSEGURO] <- #/components/schemas/Product/properties/category
+  enum ProductTargetAudience string [PESSOA_NATURAL, PESSOA_JURIDICA, PESSOA_NATURAL_JURIDICA] <- #/components/schemas/Product/properties/targetAudience
+  enum ProductTermsItem string [VITALICIA, TEMPORARIA_PRAZO_FIXO, TEMPORARIA_INTERMITENTE] <- #/components/schemas/Product/properties/terms/items
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: Meta (fechado) }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/schemas/ResponseError/properties/errors/items
+  object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
+  object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
+  object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta
+  object TermsAndConditionsItem { susepProcessNumber!: string, detail!: string (fechado) }
+
+diagnostics (0):

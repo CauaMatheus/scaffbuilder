@@ -1,0 +1,123 @@
+API Consents - Open Finance Brasil 3.4.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/consents/v3, https://apih.banco.com.br/open-banking/consents/v3
+tags: Consents
+
+security schemes (2):
+  OAuth2Security: oauth2 clientCredentials[consents]
+  OAuth2AuthorizationCode: oauth2 authorizationCode[openid, consent:consentId]
+
+operations (5):
+  POST /consents consentsPostConsents [Consents]
+    security (operation): OAuth2Security(consents)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    body!: application/json[json] CreateConsent
+    201 -> application/json[json] ResponseConsent headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,415,429,500,504,default -> application/json[json] ResponseError
+    422 -> application/json[json] ResponseErrorUnprocessableEntity
+    529 -> application/json[json] SiteIsOverloadedBody
+  GET /consents/{consentId} consentsGetConsentsConsentId [Consents]
+    security (operation): OAuth2Security(consents)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseConsentRead headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] SiteIsOverloadedBody
+  DELETE /consents/{consentId} consentsDeleteConsentsConsentId [Consents]
+    security (operation): OAuth2Security(consents)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,429,500,504,default -> application/json[json] ResponseError
+    422 -> application/json[json] ResponseErrorUnprocessableEntityDelete
+    529 -> application/json[json] SiteIsOverloadedBody
+  GET /consents/{consentId}/extensions consentsGetConsentsConsentIdExtensions [Consents]
+    security (operation): OAuth2Security(consents)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseConsentReadExtensions headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] SiteIsOverloadedBody
+  POST /consents/{consentId}/extends consentsPostConsentsConsentIdExtends [Consents]
+    security (operation): OAuth2AuthorizationCode(openid, consent:consentId)
+    param path consentId!: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address!: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent!: string
+    body!: application/json[json] CreateConsentExtensions
+    201 -> application/json[json] ResponseConsentExtensions headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,415,429,500,504,default -> application/json[json] ResponseError
+    422 -> application/json[json] T422ResponseErrorCreateConsent
+    529 -> application/json[json] SiteIsOverloadedBody
+
+types (51):
+  object BusinessEntity { document!: BusinessEntityDocument }
+  object BusinessEntityDocument { identification!: string, rel!: string }
+  object BusinessEntityDocumentExtensions { identification!: string, rel!: string }
+  object BusinessEntityExtensions { document!: BusinessEntityDocumentExtensions }
+  object CreateConsent { data!: CreateConsentData }
+  object CreateConsentData { loggedUser!: LoggedUser, businessEntity: BusinessEntity, permissions!: CreateConsentDataPermissionsItem[], expirationDateTime: string(date-time), isLinked: boolean } <- #/components/schemas/CreateConsent/properties/data
+  enum CreateConsentDataPermissionsItem string [ACCOUNTS_READ, ACCOUNTS_BALANCES_READ, ACCOUNTS_TRANSACTIONS_READ, ACCOUNTS_OVERDRAFT_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_TRANSACTIONS_READ, CREDIT_CARDS_ACCOUNTS_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_TRANSACTIONS_READ, CUSTOMERS_PERSONAL_IDENTIFICATIONS_READ, CUSTOMERS_PERSONAL_ADITTIONALINFO_READ, CUSTOMERS_BUSINESS_IDENTIFICATIONS_READ, CUSTOMERS_BUSINESS_ADITTIONALINFO_READ, FINANCINGS_READ, FINANCINGS_SCHEDULED_INSTALMENTS_READ, FINANCINGS_PAYMENTS_READ, FINANCINGS_WARRANTIES_READ, INVOICE_FINANCINGS_READ, INVOICE_FINANCINGS_SCHEDULED_INSTALMENTS_READ, INVOICE_FINANCINGS_PAYMENTS_READ, INVOICE_FINANCINGS_WARRANTIES_READ, LOANS_READ, LOANS_SCHEDULED_INSTALMENTS_READ, LOANS_PAYMENTS_READ, LOANS_WARRANTIES_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_SCHEDULED_INSTALMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_PAYMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_WARRANTIES_READ, RESOURCES_READ, BANK_FIXED_INCOMES_READ, CREDIT_FIXED_INCOMES_READ, FUNDS_READ, VARIABLE_INCOMES_READ, TREASURE_TITLES_READ, EXCHANGES_READ] <- #/components/schemas/CreateConsent/properties/data/properties/permissions/items
+  object CreateConsentExtensions { data!: CreateConsentExtensionsData }
+  object CreateConsentExtensionsData { expirationDateTime: string(date-time), loggedUser!: LoggedUserExtensions, businessEntity: BusinessEntityExtensions } <- #/components/schemas/CreateConsentExtensions/properties/data
+  enum EnumRejectedBy string [USER, ASPSP, TPP]
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object LinksConsents { self!: string(url) }
+  object LoggedUser { name: string, document!: LoggedUserDocument }
+  object LoggedUserDocument { identification!: string, rel!: string }
+  object LoggedUserDocumentExtensions { identification!: string, rel!: string }
+  object LoggedUserExtensions { document!: LoggedUserDocumentExtensions }
+  object Meta { requestDateTime!: string(date-time) }
+  object MetaError { requestDateTime!: string(date-time) }
+  object MetaExtensions { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) }
+  object ResponseConsent { data!: ResponseConsentData, links: LinksConsents, meta: Meta }
+  object ResponseConsentData { consentId!: string, creationDateTime!: string(date-time), status!: ResponseConsentDataStatus, statusUpdateDateTime!: string(date-time), permissions!: ResponseConsentDataPermissionsItem[], expirationDateTime: string(date-time) } <- #/components/schemas/ResponseConsent/properties/data
+  enum ResponseConsentDataPermissionsItem string [ACCOUNTS_READ, ACCOUNTS_BALANCES_READ, ACCOUNTS_TRANSACTIONS_READ, ACCOUNTS_OVERDRAFT_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_TRANSACTIONS_READ, CREDIT_CARDS_ACCOUNTS_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_TRANSACTIONS_READ, CUSTOMERS_PERSONAL_IDENTIFICATIONS_READ, CUSTOMERS_PERSONAL_ADITTIONALINFO_READ, CUSTOMERS_BUSINESS_IDENTIFICATIONS_READ, CUSTOMERS_BUSINESS_ADITTIONALINFO_READ, FINANCINGS_READ, FINANCINGS_SCHEDULED_INSTALMENTS_READ, FINANCINGS_PAYMENTS_READ, FINANCINGS_WARRANTIES_READ, INVOICE_FINANCINGS_READ, INVOICE_FINANCINGS_SCHEDULED_INSTALMENTS_READ, INVOICE_FINANCINGS_PAYMENTS_READ, INVOICE_FINANCINGS_WARRANTIES_READ, LOANS_READ, LOANS_SCHEDULED_INSTALMENTS_READ, LOANS_PAYMENTS_READ, LOANS_WARRANTIES_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_SCHEDULED_INSTALMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_PAYMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_WARRANTIES_READ, RESOURCES_READ, BANK_FIXED_INCOMES_READ, CREDIT_FIXED_INCOMES_READ, FUNDS_READ, VARIABLE_INCOMES_READ, TREASURE_TITLES_READ, EXCHANGES_READ] <- #/components/schemas/ResponseConsent/properties/data/properties/permissions/items
+  enum ResponseConsentDataStatus string [AUTHORISED, AWAITING_AUTHORISATION, REJECTED] <- #/components/schemas/ResponseConsent/properties/data/properties/status
+  object ResponseConsentExtensions { data!: ResponseConsentExtensionsData, links: LinksConsents, meta: Meta }
+  object ResponseConsentExtensionsData { consentId!: string, creationDateTime!: string(date-time), status!: ResponseConsentExtensionsDataStatus, statusUpdateDateTime!: string(date-time), permissions!: ResponseConsentExtensionsDataPermissionsItem[], expirationDateTime: string(date-time) } <- #/components/schemas/ResponseConsentExtensions/properties/data
+  enum ResponseConsentExtensionsDataPermissionsItem string [ACCOUNTS_READ, ACCOUNTS_BALANCES_READ, ACCOUNTS_TRANSACTIONS_READ, ACCOUNTS_OVERDRAFT_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_TRANSACTIONS_READ, CREDIT_CARDS_ACCOUNTS_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_TRANSACTIONS_READ, CUSTOMERS_PERSONAL_IDENTIFICATIONS_READ, CUSTOMERS_PERSONAL_ADITTIONALINFO_READ, CUSTOMERS_BUSINESS_IDENTIFICATIONS_READ, CUSTOMERS_BUSINESS_ADITTIONALINFO_READ, FINANCINGS_READ, FINANCINGS_SCHEDULED_INSTALMENTS_READ, FINANCINGS_PAYMENTS_READ, FINANCINGS_WARRANTIES_READ, INVOICE_FINANCINGS_READ, INVOICE_FINANCINGS_SCHEDULED_INSTALMENTS_READ, INVOICE_FINANCINGS_PAYMENTS_READ, INVOICE_FINANCINGS_WARRANTIES_READ, LOANS_READ, LOANS_SCHEDULED_INSTALMENTS_READ, LOANS_PAYMENTS_READ, LOANS_WARRANTIES_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_SCHEDULED_INSTALMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_PAYMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_WARRANTIES_READ, RESOURCES_READ, BANK_FIXED_INCOMES_READ, CREDIT_FIXED_INCOMES_READ, FUNDS_READ, VARIABLE_INCOMES_READ, TREASURE_TITLES_READ] <- #/components/schemas/ResponseConsentExtensions/properties/data/properties/permissions/items
+  enum ResponseConsentExtensionsDataStatus string [AUTHORISED, AWAITING_AUTHORISATION, REJECTED] <- #/components/schemas/ResponseConsentExtensions/properties/data/properties/status
+  object ResponseConsentRead { data!: ResponseConsentReadData, links: LinksConsents, meta: Meta }
+  object ResponseConsentReadData { consentId!: string, creationDateTime!: string(date-time), status!: ResponseConsentReadDataStatus, statusUpdateDateTime!: string(date-time), permissions!: ResponseConsentReadDataPermissionsItem[], expirationDateTime: string(date-time), rejection: ResponseConsentReadDataRejection, journey: ResponseConsentReadDataJourney } <- #/components/schemas/ResponseConsentRead/properties/data
+  object ResponseConsentReadDataJourney { isLinked: boolean, linkId: string } <- #/components/schemas/ResponseConsentRead/properties/data/properties/journey
+  enum ResponseConsentReadDataPermissionsItem string [ACCOUNTS_READ, ACCOUNTS_BALANCES_READ, ACCOUNTS_TRANSACTIONS_READ, ACCOUNTS_OVERDRAFT_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_READ, CREDIT_CARDS_ACCOUNTS_BILLS_TRANSACTIONS_READ, CREDIT_CARDS_ACCOUNTS_LIMITS_READ, CREDIT_CARDS_ACCOUNTS_TRANSACTIONS_READ, CUSTOMERS_PERSONAL_IDENTIFICATIONS_READ, CUSTOMERS_PERSONAL_ADITTIONALINFO_READ, CUSTOMERS_BUSINESS_IDENTIFICATIONS_READ, CUSTOMERS_BUSINESS_ADITTIONALINFO_READ, FINANCINGS_READ, FINANCINGS_SCHEDULED_INSTALMENTS_READ, FINANCINGS_PAYMENTS_READ, FINANCINGS_WARRANTIES_READ, INVOICE_FINANCINGS_READ, INVOICE_FINANCINGS_SCHEDULED_INSTALMENTS_READ, INVOICE_FINANCINGS_PAYMENTS_READ, INVOICE_FINANCINGS_WARRANTIES_READ, LOANS_READ, LOANS_SCHEDULED_INSTALMENTS_READ, LOANS_PAYMENTS_READ, LOANS_WARRANTIES_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_SCHEDULED_INSTALMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_PAYMENTS_READ, UNARRANGED_ACCOUNTS_OVERDRAFT_WARRANTIES_READ, RESOURCES_READ, BANK_FIXED_INCOMES_READ, CREDIT_FIXED_INCOMES_READ, FUNDS_READ, VARIABLE_INCOMES_READ, TREASURE_TITLES_READ, EXCHANGES_READ] <- #/components/schemas/ResponseConsentRead/properties/data/properties/permissions/items
+  object ResponseConsentReadDataRejection { rejectedBy!: EnumRejectedBy, reason!: ResponseConsentReadDataRejectionReason } <- #/components/schemas/ResponseConsentRead/properties/data/properties/rejection
+  object ResponseConsentReadDataRejectionReason { code!: ResponseConsentReadDataRejectionReasonCode, additionalInformation: string } <- #/components/schemas/ResponseConsentRead/properties/data/properties/rejection/properties/reason
+  enum ResponseConsentReadDataRejectionReasonCode string [CONSENT_EXPIRED, CUSTOMER_MANUALLY_REJECTED, CUSTOMER_MANUALLY_REVOKED, CONSENT_MAX_DATE_REACHED, CONSENT_TECHNICAL_ISSUE, INTERNAL_SECURITY_REASON, CONSENT_MISSING_INFORMATION] <- #/components/schemas/ResponseConsentRead/properties/data/properties/rejection/properties/reason/properties/code
+  enum ResponseConsentReadDataStatus string [AUTHORISED, AWAITING_AUTHORISATION, REJECTED] <- #/components/schemas/ResponseConsentRead/properties/data/properties/status
+  object ResponseConsentReadExtensions { data!: ResponseConsentReadExtensionsDataItem[], links: Links, meta: MetaExtensions }
+  object ResponseConsentReadExtensionsDataItem { expirationDateTime: string(date-time), loggedUser!: LoggedUserExtensions, requestDateTime!: string(date-time), previousExpirationDateTime: string(date-time), xFapiCustomerIpAddress: string, xCustomerUserAgent: string } <- #/components/schemas/ResponseConsentReadExtensions/properties/data/items
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: MetaError }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorUnprocessableEntity { errors!: ResponseErrorUnprocessableEntityErrorsItem[], meta: MetaError }
+  object ResponseErrorUnprocessableEntityDelete { errors!: ResponseErrorUnprocessableEntityDeleteErrorsItem[], meta: MetaError }
+  object ResponseErrorUnprocessableEntityDeleteErrorsItem { code!: ResponseErrorUnprocessableEntityDeleteErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/ResponseErrorUnprocessableEntityDelete/properties/errors/items
+  enum ResponseErrorUnprocessableEntityDeleteErrorsItemCode string [CONSENTIMENTO_EM_STATUS_REJEITADO] <- #/components/schemas/ResponseErrorUnprocessableEntityDelete/properties/errors/items/properties/code
+  object ResponseErrorUnprocessableEntityErrorsItem { code!: ResponseErrorUnprocessableEntityErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/ResponseErrorUnprocessableEntity/properties/errors/items
+  enum ResponseErrorUnprocessableEntityErrorsItemCode string [SEM_PERMISSOES_FUNCIONAIS_RESTANTES, INFORMACOES_PJ_NAO_INFORMADAS, PERMISSOES_PJ_INCORRETAS, PERMISSAO_PF_PJ_EM_CONJUNTO, COMBINACAO_PERMISSOES_INCORRETA, DATA_EXPIRACAO_INVALIDA, ERRO_NAO_MAPEADO] <- #/components/schemas/ResponseErrorUnprocessableEntity/properties/errors/items/properties/code
+  object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
+  object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
+  object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta
+  object T422ResponseErrorCreateConsent { errors!: T422ResponseErrorCreateConsentErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreateConsentErrorsItem { code!: T422ResponseErrorCreateConsentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items
+  enum T422ResponseErrorCreateConsentErrorsItemCode string [DEPENDE_MULTIPLA_ALCADA, ESTADO_CONSENTIMENTO_INVALIDO, DATA_EXPIRACAO_INVALIDA, ERRO_NAO_MAPEADO] <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items/properties/code
+
+diagnostics (3):
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreateConsent: O schema "422ResponseErrorCreateConsent" vira o tipo "T422ResponseErrorCreateConsent".
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.
+  info parameter-header-reserved #/components/parameters/AuthorizationExtensions: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

@@ -1,0 +1,131 @@
+API Customers - Open Finance Brasil 2.3.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/customers/v2, https://apih.banco.com.br/open-banking/customers/v2
+tags: Customers
+
+security schemes (2):
+  OpenId: openIdConnect
+  OAuth2Security: oauth2 authorizationCode[customers]
+
+operations (6):
+  GET /personal/identifications customersGetPersonalIdentifications [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] ResponsePersonalCustomersIdentification headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseError
+  GET /personal/qualifications customersGetPersonalQualifications [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponsePersonalCustomersQualification headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,423,429,500,504,529,default -> application/json[json] ResponseError
+  GET /personal/financial-relations customersGetPersonalFinancialRelations [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponsePersonalCustomersFinancialRelation headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,423,429,500,504,529,default -> application/json[json] ResponseError
+  GET /business/identifications customersGetBusinessIdentifications [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] ResponseBusinessCustomersIdentification headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseError
+  GET /business/qualifications customersGetBusinessQualifications [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseBusinessCustomersQualification headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,423,429,500,504,529,default -> application/json[json] ResponseError
+  GET /business/financial-relations customersGetBusinessFinancialRelations [Customers]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, customers)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    200 -> application/json[json] ResponseBusinessCustomersFinancialRelation headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,423,429,500,504,529,default -> application/json[json] ResponseError
+
+types (63):
+  object BusinessAccount { compeCode!: string, branchCode: string, number!: string, checkDigit!: string, type!: EnumAccountTypeCustomers }
+  object BusinessContacts { postalAddresses!: BusinessPostalAddress[], phones!: CustomerPhone[], emails!: CustomerEmail[] }
+  object BusinessFinancialRelationData { updateDateTime!: string(date-time), startDate!: string(date-time), productsServicesType!: EnumProductServiceType[], procurators!: BusinessProcurator[], accounts!: BusinessAccount[] }
+  object BusinessIdentificationData { updateDateTime!: string(date-time), businessId!: string, brandName!: string, companyName!: string, tradeName: string, incorporationDate!: string(date-time), cnpjNumber!: string, companiesCnpj!: string[], otherDocuments: BusinessOtherDocument[], parties!: PartiesParticipation[], contacts!: BusinessContacts }
+  object BusinessInformedPatrimony { amount!: InformedPatrimonyAmount, date!: string(date) }
+  object BusinessOtherDocument { type!: string, number!: string, country!: string, expirationDate: string(date) }
+  object BusinessPostalAddress { isMain!: boolean, address: string, additionalInfo: string, districtName: string, townName!: string, ibgeTownCode: string, countrySubDivision: EnumCountrySubDivision, postCode: string, country!: string, countryCode!: string, geographicCoordinates: GeographicCoordinates }
+  object BusinessProcurator { type!: BusinessProcuratorType, cnpjCpfNumber!: string, civilName!: string, socialName: string }
+  enum BusinessProcuratorType string [REPRESENTANTE_LEGAL, PROCURADOR] <- #/components/schemas/BusinessProcurator/properties/type
+  object BusinessQualificationData { updateDateTime!: string(date-time), economicActivities: EconomicActivity[], informedRevenue: InformedRevenue, informedPatrimony: BusinessInformedPatrimony }
+  object CustomerEmail { isMain!: boolean, email!: string(email) }
+  object CustomerPhone { isMain!: boolean, type!: EnumCustomerPhoneType, additionalInfo: string, countryCallingCode: string, areaCode!: string, number!: string, phoneExtension: string }
+  object EconomicActivity { code!: string, isMain!: boolean }
+  enum EnumAccountTypeCustomers string [CONTA_DEPOSITO_A_VISTA, CONTA_POUPANCA, CONTA_PAGAMENTO_PRE_PAGA]
+  enum EnumCountrySubDivision string [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO]
+  enum EnumCustomerPhoneType string [FIXO, MOVEL, OUTRO]
+  enum EnumFiliationType string [MAE, PAI]
+  enum EnumInformedIncomeFrequency string [DIARIA, SEMANAL, QUINZENAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL, OUTROS]
+  enum EnumInformedRevenueFrequency string [DIARIA, SEMANAL, QUINZENAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL, OUTROS]
+  enum EnumMaritalStatusCode string [SOLTEIRO, CASADO, VIUVO, SEPARADO_JUDICIALMENTE, DIVORCIADO, UNIAO_ESTAVEL, OUTRO]
+  enum EnumOccupationMainCodeType string [RECEITA_FEDERAL, CBO, OUTRO]
+  enum EnumPartiesParticipationDocumentType string [CPF, PASSAPORTE, OUTRO_DOCUMENTO_VIAGEM, CNPJ]
+  enum EnumPersonalOtherDocumentType string [CNH, RG, NIF, RNE, OUTROS]
+  enum EnumProcuratorsTypePersonal string [REPRESENTANTE_LEGAL, PROCURADOR]
+  enum EnumProductServiceType string [CONTA_DEPOSITO_A_VISTA, CONTA_POUPANCA, CONTA_PAGAMENTO_PRE_PAGA, CARTAO_CREDITO, OPERACAO_CREDITO, SEGURO, PREVIDENCIA, INVESTIMENTO, OPERACOES_CAMBIO, CONTA_SALARIO, CREDENCIAMENTO, OUTROS]
+  enum EnumSex string [FEMININO, MASCULINO, OUTRO]
+  object GeographicCoordinates { latitude!: string, longitude!: string }
+  object InformedIncome { frequency!: EnumInformedIncomeFrequency, amount!: InformedIncomeAmount, date!: string(date) }
+  object InformedIncomeAmount { amount!: string, currency!: string }
+  object InformedPatrimonyAmount { amount!: string, currency!: string }
+  object InformedRevenue { frequency: EnumInformedRevenueFrequency, frequencyAdditionalInfo: string, amount!: InformedRevenueAmount, year: number }
+  object InformedRevenueAmount { amount!: string, currency!: string }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object Meta { requestDateTime!: string(date-time) }
+  object Nationality { otherNationalitiesInfo!: string, documents!: NationalityOtherDocument[] }
+  object NationalityOtherDocument { type!: string, number!: string, expirationDate: string(date), issueDate: string(date), country: string, additionalInfo: string }
+  object PartiesParticipation { personType!: PartiesParticipationPersonType, type!: PartiesParticipationType, civilName: string, socialName: string, companyName: string, tradeName: string, startDate: string(date-time), shareholding: string(double), documentType!: EnumPartiesParticipationDocumentType, documentNumber!: string, documentAdditionalInfo: string, documentCountry: string, documentExpirationDate: string(date), documentIssueDate: string(date) }
+  enum PartiesParticipationPersonType string [PESSOA_NATURAL, PESSOA_JURIDICA] <- #/components/schemas/PartiesParticipation/properties/personType
+  enum PartiesParticipationType string [SOCIO, ADMINISTRADOR] <- #/components/schemas/PartiesParticipation/properties/type
+  object PaychecksBankLink { employerName!: string, employerCnpjCpf!: string, paycheckBankCnpj!: string, paycheckBankIspb!: string, accountOpeningDate!: string(date) }
+  object PersonalAccount { compeCode!: string, branchCode: string, number!: string, checkDigit!: string, type!: EnumAccountTypeCustomers, subtype!: PersonalAccountSubtype }
+  enum PersonalAccountSubtype string [INDIVIDUAL, CONJUNTA_SIMPLES, CONJUNTA_SOLIDARIA] <- #/components/schemas/PersonalAccount/properties/subtype
+  object PersonalContacts { postalAddresses!: PersonalPostalAddress[], phones!: CustomerPhone[], emails!: CustomerEmail[] }
+  object PersonalDocument { cpfNumber: string, passport: PersonalPassport }
+  object PersonalFinancialRelationData { updateDateTime!: string(date-time), startDate!: string(date-time), productsServicesType!: EnumProductServiceType[], productsServicesTypeAdditionalInfo: string, procurators!: PersonalProcurator[], accounts!: PersonalAccount[], portabilitiesReceived: PortabilitiesReceived[], paychecksBankLink: PaychecksBankLink[] }
+  object PersonalIdentificationData { updateDateTime!: string(date-time), personalId!: string, brandName!: string, civilName!: string, socialName: string, birthDate!: string(date), maritalStatusCode: EnumMaritalStatusCode, maritalStatusAdditionalInfo: string, sex: EnumSex, companiesCnpj!: string[], documents!: PersonalDocument, otherDocuments: PersonalOtherDocument[], hasBrazilianNationality!: boolean, nationality: Nationality[], filiation: PersonalIdentificationDataFiliationItem[], contacts!: PersonalContacts }
+  object PersonalIdentificationDataFiliationItem { type!: EnumFiliationType, civilName!: string, socialName: string } <- #/components/schemas/PersonalIdentificationData/properties/filiation/items
+  object PersonalInformedPatrimony { amount!: InformedPatrimonyAmount, year!: number }
+  object PersonalOtherDocument { type!: EnumPersonalOtherDocumentType, typeAdditionalInfo: string, number!: string, checkDigit: string, additionalInfo: string, expirationDate: string(date) }
+  object PersonalPassport { number!: string, country!: string, expirationDate: string(date), issueDate: string(date) }
+  object PersonalPostalAddress { isMain!: boolean, address!: string, additionalInfo: string, districtName: string, townName!: string, ibgeTownCode: string, countrySubDivision: EnumCountrySubDivision, postCode!: string, country!: string, countryCode: string, geographicCoordinates: GeographicCoordinates }
+  object PersonalProcurator { type!: EnumProcuratorsTypePersonal, cpfNumber!: string, civilName!: string, socialName: string }
+  object PersonalQualificationData { updateDateTime!: string(date-time), companyCnpj!: string, occupationCode: EnumOccupationMainCodeType, occupationDescription: string, informedIncome: InformedIncome, informedPatrimony: PersonalInformedPatrimony, employers: PersonalQualificationDataEmployersItem[] }
+  object PersonalQualificationDataEmployersItem { cnpjCpf: string, name: string } <- #/components/schemas/PersonalQualificationData/properties/employers/items
+  object PortabilitiesReceived { employerName!: string, employerCnpjCpf!: string, paycheckBankDetainerCnpj!: string, paycheckBankDetainerIspb!: string, portabilityApprovalDate!: string(date) }
+  object ResponseBusinessCustomersFinancialRelation { data!: BusinessFinancialRelationData, links!: Links, meta!: Meta }
+  object ResponseBusinessCustomersIdentification { data!: BusinessIdentificationData[], links!: Links, meta!: Meta }
+  object ResponseBusinessCustomersQualification { data!: BusinessQualificationData, links!: Links, meta!: Meta }
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: Meta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponsePersonalCustomersFinancialRelation { data!: PersonalFinancialRelationData, links!: Links, meta!: Meta }
+  object ResponsePersonalCustomersIdentification { data!: PersonalIdentificationData[], links!: Links, meta!: Meta }
+  object ResponsePersonalCustomersQualification { data!: PersonalQualificationData, links!: Links, meta!: Meta }
+
+diagnostics (1):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

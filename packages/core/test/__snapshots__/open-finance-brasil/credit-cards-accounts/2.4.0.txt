@@ -1,0 +1,150 @@
+API Credit-cards-accounts - Open Finance Brasil 2.4.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/credit-cards-accounts/v2, https://apih.banco.com.br/open-banking/credit-cards-accounts/v2
+tags: Credit Card
+
+security schemes (2):
+  OpenId: openIdConnect
+  OAuth2Security: oauth2 authorizationCode[credit-cards-accounts]
+
+operations (7):
+  GET /accounts creditCardsGetAccounts [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    200 -> application/json[json] ResponseCreditCardAccountsList headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId} creditCardsGetAccountsCreditCardAccountId [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    200 -> application/json[json] ResponseCreditCardAccountsIdentification headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId}/bills creditCardsGetAccountsCreditCardAccountIdBills [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    param query fromDueDate: string(date)
+    param query toDueDate: string(date)
+    200 -> application/json[json] ResponseCreditCardAccountsBills headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId}/bills/{billId}/transactions creditCardsGetAccountsCreditCardAccountIdBillsBillIdTransactions [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    param path billId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    param query fromTransactionDate: string(date)
+    param query toTransactionDate: string(date)
+    param query transactionType: EnumCreditCardTransactionType
+    param query payeeMCC: number(int32)
+    200 -> application/json[json] OKResponseCreditCardAccountsBillsTransactionsBody headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId}/limits creditCardsGetAccountsCreditCardAccountIdLimits [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    200 -> application/json[json] ResponseCreditCardAccountsLimits headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId}/transactions creditCardsGetAccountsCreditCardAccountIdTransactions [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    param query fromTransactionDate: string(date)
+    param query toTransactionDate: string(date)
+    param query transactionType: EnumCreditCardTransactionType
+    param query payeeMCC: number(int32)
+    200 -> application/json[json] ResponseCreditCardAccountsTransactions headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+  GET /accounts/{creditCardAccountId}/transactions-current creditCardsGetAccountsCreditCardAccountIdTransactionsCurrent [Credit Card]
+    security (operation): OpenId(openid) + OAuth2Security(consent:{consentId}, credit-cards-accounts)
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-customer-user-agent: string
+    param path creditCardAccountId!: string
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    param query pagination-key: string
+    param query fromTransactionDate: string(date)
+    param query toTransactionDate: string(date)
+    param query transactionType: EnumCreditCardTransactionType
+    param query payeeMCC: number(int32)
+    200 -> application/json[json] ResponseCreditCardAccountsTransactions headers{x-fapi-interaction-id!: string(uuid), x-v!: string}
+    400,401,403,404,405,406,422,423,429,500,504,529,default -> application/json[json] ResponseErrorMetaSingle
+
+types (44):
+  object CreditCardAccountsBillMinimumAmount { amount!: string(double), currency!: string }
+  object CreditCardAccountsBillsData { billId!: string, dueDate!: string(date), billClosingDate!: string(date), billTotalAmount!: CreditCardsBillTotalAmount, billMinimumAmount!: CreditCardAccountsBillMinimumAmount, isInstalment!: boolean, financeCharges: CreditCardAccountsBillsFinanceCharge[], payments!: CreditCardAccountsBillsPayment[] }
+  object CreditCardAccountsBillsFinanceCharge { type!: EnumCreditCardAccountsFinanceChargeType, additionalInfo: string, amount!: string(double), currency!: string }
+  object CreditCardAccountsBillsPayment { valueType!: EnumCreditCardAccountsBillingValueType, paymentDate!: string(date), paymentMode!: EnumCreditCardAccountsPaymentMode, amount!: string(double), currency!: string }
+  object CreditCardAccountsBillsTransactions { transactionId!: string, identificationNumber!: string, transactionName!: string, billId: string, creditDebitType!: EnumCreditDebitIndicator, transactionType!: EnumCreditCardTransactionType, transactionalAdditionalInfo: string, paymentType: EnumCreditCardAccountsPaymentType, feeType: EnumCreditCardAccountFee, feeTypeAdditionalInfo: string, otherCreditsType: EnumCreditCardAccountsOtherCreditType, otherCreditsAdditionalInfo: string, chargeIdentificator: number(integer), chargeNumber: number(integer), brazilianAmount!: CreditCardAccountsTransactionBrazilianAmountBills, amount!: CreditCardAccountsTransactionAmountBills, transactionDateTime!: string(date-time), billPostDate!: string(date), payeeMCC: number(integer) }
+  object CreditCardAccountsData { creditCardAccountId!: string, brandName!: string, companyCnpj!: string, name!: string, productType!: EnumCreditCardAccountsProductType, productAdditionalInfo: string, creditCardNetwork!: EnumCreditCardAccountNetwork, networkAdditionalInfo: string }
+  object CreditCardAccountsLimitsData { creditLineLimitType!: EnumCreditCardAccountsLineLimitType, consolidationType!: EnumCreditCardAccountsConsolidationType, identificationNumber!: string, lineName: CreditCardAccountsLimitsDataLineName, lineNameAdditionalInfo: string, isLimitFlexible!: boolean, limitAmount: CreditCardsLimitAmount, usedAmount!: CreditCardsUsedAmount, availableAmount: CreditCardsAvailableAmount, customizedLimitAmount: CreditCardAccountsLimitsDataCustomizedLimitAmount }
+  object CreditCardAccountsLimitsDataCustomizedLimitAmount { amount!: string(double), currency!: string } <- #/components/schemas/CreditCardAccountsLimitsData/properties/customizedLimitAmount
+  enum CreditCardAccountsLimitsDataLineName string [CREDITO_A_VISTA, CREDITO_PARCELADO, SAQUE_CREDITO_BRASIL, SAQUE_CREDITO_EXTERIOR, EMPRESTIMO_CARTAO_CONSIGNADO, OUTROS] <- #/components/schemas/CreditCardAccountsLimitsData/properties/lineName
+  object CreditCardAccountsTransaction { transactionId!: string, identificationNumber!: string, transactionName!: string, billId: string, creditDebitType!: EnumCreditDebitIndicator, transactionType!: EnumCreditCardTransactionType, transactionalAdditionalInfo: string, paymentType: EnumCreditCardAccountsPaymentType, feeType: EnumCreditCardAccountFee, feeTypeAdditionalInfo: string, otherCreditsType: EnumCreditCardAccountsOtherCreditType, otherCreditsAdditionalInfo: string, chargeIdentificator: number(integer), chargeNumber: number(integer), brazilianAmount!: CreditCardAccountsTransactionBrazilianAmount, amount!: CreditCardAccountsTransactionAmount, transactionDateTime!: string(date-time), billPostDate!: string(date), billForecastDate!: string, payeeMCC: number(integer) }
+  object CreditCardAccountsTransactionAmount { amount!: string(double), currency!: string }
+  object CreditCardAccountsTransactionAmountBills { amount!: string(double), currency!: string }
+  object CreditCardAccountsTransactionBrazilianAmount { amount!: string(double), currency!: string }
+  object CreditCardAccountsTransactionBrazilianAmountBills { amount!: string(double), currency!: string }
+  object CreditCardsAccountPaymentMethod { identificationNumber!: string, isMultipleCreditCard!: boolean }
+  object CreditCardsAccountsIdentificationData { name!: string, productType!: EnumCreditCardAccountsProductType, productAdditionalInfo: string, creditCardNetwork!: EnumCreditCardAccountNetwork, networkAdditionalInfo: string, paymentMethod!: CreditCardsAccountPaymentMethod[] }
+  object CreditCardsAvailableAmount { amount: string(double), currency: string }
+  object CreditCardsBillTotalAmount { amount!: string(double), currency!: string }
+  object CreditCardsLimitAmount { amount!: string(double), currency!: string, limitAmountReason: string }
+  object CreditCardsUsedAmount { amount!: string(double), currency!: string }
+  enum EnumCreditCardAccountFee string [ANUIDADE, SAQUE_CARTAO_BRASIL, SAQUE_CARTAO_EXTERIOR, AVALIACAO_EMERGENCIAL_CREDITO, EMISSAO_SEGUNDA_VIA, TARIFA_PAGAMENTO_CONTAS, SMS, OUTRA]
+  enum EnumCreditCardAccountNetwork string [VISA, MASTERCARD, AMERICAN_EXPRESS, DINERS_CLUB, HIPERCARD, BANDEIRA_PROPRIA, CHEQUE_ELETRONICO, ELO, OUTRAS]
+  enum EnumCreditCardAccountsBillingValueType string [VALOR_PAGAMENTO_FATURA_PARCELADO, VALOR_PAGAMENTO_FATURA_REALIZADO, OUTRO_VALOR_PAGO_FATURA]
+  enum EnumCreditCardAccountsConsolidationType string [CONSOLIDADO, INDIVIDUAL]
+  enum EnumCreditCardAccountsFinanceChargeType string [JUROS_REMUNERATORIOS_ATRASO_PAGAMENTO_FATURA, MULTA_ATRASO_PAGAMENTO_FATURA, JUROS_MORA_ATRASO_PAGAMENTO_FATURA, IOF, OUTROS]
+  enum EnumCreditCardAccountsLineLimitType string [LIMITE_CREDITO_TOTAL, LIMITE_CREDITO_MODALIDADE_OPERACAO]
+  enum EnumCreditCardAccountsOtherCreditType string [CREDITO_ROTATIVO, PARCELAMENTO_FATURA, EMPRESTIMO, OUTROS]
+  enum EnumCreditCardAccountsPaymentMode string [DEBITO_CONTA_CORRENTE, BOLETO_BANCARIO, AVERBACAO_FOLHA, PIX]
+  enum EnumCreditCardAccountsPaymentType string [A_VISTA, A_PRAZO]
+  enum EnumCreditCardAccountsProductType string [CLASSIC_NACIONAL, CLASSIC_INTERNACIONAL, GOLD, PLATINUM, INFINITE, ELECTRON, STANDARD_NACIONAL, STANDARD_INTERNACIONAL, ELETRONIC, BLACK, REDESHOP, MAESTRO_MASTERCARD_MAESTRO, GREEN, BLUE, BLUEBOX, PROFISSIONAL_LIBERAL, CHEQUE_ELETRONICO, CORPORATIVO, EMPRESARIAL, COMPRAS, BASICO_NACIONAL, BASICO_INTERNACIONAL, NANQUIM, GRAFITE, MAIS, OUTROS]
+  enum EnumCreditCardTransactionType string [PAGAMENTO, PAGAMENTO_FATURA, TARIFA, OPERACOES_CREDITO_CONTRATADAS_CARTAO, ESTORNO, CASHBACK, OUTROS]
+  enum EnumCreditDebitIndicator string [CREDITO, DEBITO]
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object Meta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) }
+  object MetaOnlyRequestDateTime { requestDateTime!: string(date-time) }
+  object OKResponseCreditCardAccountsBillsTransactionsBody { data!: CreditCardAccountsBillsTransactions[], links!: Links, meta!: Meta } <- #/components/responses/OKResponseCreditCardAccountsBillsTransactions/content/application~1json/schema
+  object ResponseCreditCardAccountsBills { data!: CreditCardAccountsBillsData[], links!: Links, meta!: Meta }
+  object ResponseCreditCardAccountsIdentification { data!: CreditCardsAccountsIdentificationData, links!: Links, meta!: Meta }
+  object ResponseCreditCardAccountsLimits { data!: CreditCardAccountsLimitsData[], links!: Links, meta!: Meta }
+  object ResponseCreditCardAccountsList { data!: CreditCardAccountsData[], links!: Links, meta!: Meta }
+  object ResponseCreditCardAccountsTransactions { data!: CreditCardAccountsTransaction[], links!: TransactionsLinks, meta!: MetaOnlyRequestDateTime }
+  object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: MetaOnlyRequestDateTime }
+  object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
+  object TransactionsLinks { self!: string(url), first: string(url), prev: string(url), next: string(url) }
+
+diagnostics (1):
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

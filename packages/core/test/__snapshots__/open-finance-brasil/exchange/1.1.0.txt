@@ -1,0 +1,46 @@
+API Exchange - Open Finance Brasil 1.1.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/opendata-exchange/v1, https://apih.banco.com.br/open-banking/opendata-exchange/v1
+tags: Exchange Online Rate, Exchange VET Value
+
+security schemes (0):
+
+operations (2):
+  GET /online-rates exchangeGetOnlineRate [Exchange Online Rate]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] OKResponseExchangeOnlineRate
+    400,404,405,429,500 -> application/json[json] OpenDataResponseError
+    529 -> application/json[json] SiteIsOverloadedBody
+  GET /vet-values exchangeGetVetValue [Exchange VET Value]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] OKResponseExchangeVetValue
+    400,404,405,429,500 -> application/json[json] OpenDataResponseError
+    529 -> application/json[json] SiteIsOverloadedBody
+
+types (21):
+  enum EnumDistinctTargetAudienceExchange string [PESSOA_NATURAL, PESSOA_JURIDICA, PESSOA_NATURAL_JURIDICA]
+  enum EnumExchangeDeliveryForeignCurrency string [ESPECIE, CARTAO_PRE_PAGO, TELETRANSMISSAO_SWIFT]
+  enum EnumExchangeRangeTransactionCategory string [0,01_200, 200,01_500, 500,01_1.000, 1.000,01_3.000, 3.000,01_10.000, 10.000,01_30.000, 30.000,01_100.000]
+  enum EnumExchangeTransactionCategory string [COMERCIO_EXTERIOR, TRANSPORTE, SEGUROS, VIAGENS_INTERNACIONAIS, TRANSFERENCIAS_UNILATERAIS, SERVICOS_DIVERSOS, RENDAS_CAPITAIS, CAPITAIS_BRASILEIROS, CAPITAIS_ESTRANGEIROS, PRESTACAO_SERVICO_PAGAMENTO_OU_TRANSFERENCIA_INTERNACIONAL_EFX]
+  enum EnumExchangeTransactionType string [COMPRA, VENDA]
+  enum EnumInterval string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
+  object ExchangeFrequencyDistributionPrice { interval!: EnumInterval, value!: string, operationRate!: string (fechado) }
+  object ExchangeNoIdentificationFrequencyDistribution { prices!: ExchangeFrequencyDistributionPrice[], minimum!: string, maximum!: string (fechado) }
+  object ExchangeOnlineRate { participant!: Participant, foreignCurrency!: string, deliveryForeignCurrency!: EnumExchangeDeliveryForeignCurrency, transactionType!: EnumExchangeTransactionType, transactionCategory!: EnumExchangeTransactionCategory, targetAudience!: EnumDistinctTargetAudienceExchange, value!: string, valueUpdateDateTime!: string(date-time), disclaimer!: string (fechado) }
+  object ExchangeVetValue { participant!: Participant, transactionType!: EnumExchangeTransactionType, foreignCurrency!: string, deliveryForeignCurrency!: EnumExchangeDeliveryForeignCurrency, rangeTransactionCategory!: EnumExchangeRangeTransactionCategory, targetAudience!: EnumDistinctTargetAudienceExchange, vetAmount!: ExchangeNoIdentificationFrequencyDistribution (fechado) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
+  object OKResponseExchangeOnlineRate { data!: ExchangeOnlineRate[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OKResponseExchangeVetValue { data!: ExchangeVetValue[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OnlineRate { foreignCurrency!: string, deliveryForeignCurrency!: EnumExchangeDeliveryForeignCurrency, transactionType!: EnumExchangeTransactionType, transactionCategory!: EnumExchangeTransactionCategory, targetAudience!: EnumDistinctTargetAudienceExchange, value!: string, valueUpdateDateTime!: string(date-time) (fechado) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
+  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (fechado) }
+  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
+  object Participant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (fechado) }
+  object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
+  object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
+  object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta
+
+diagnostics (0):

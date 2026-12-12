@@ -1,0 +1,294 @@
+API Automatic Payments - Open Finance Brasil 2.2.0 (openapi 3.0.0)
+servers: https://api.banco.com.br/open-banking/automatic-payments/v2, https://apih.banco.com.br/open-banking/automatic-payments/v2
+tags: Recurring Consents, Recurring Payments
+
+security schemes (3):
+  OAuth2ClientCredentials: oauth2 clientCredentials[recurring-payments]
+  OAuth2AuthorizationCode: oauth2 authorizationCode[recurring-payments, openid, recurring-consent:recurringConsentId]
+  NonRedirectAuthorizationCode: oauth2 authorizationCode[recurring-payments, openid, enrollment:enrollmentId, nrp-consents]
+
+operations (8):
+  POST /recurring-consents automaticPaymentsPostRecurringConsents [Recurring Consents]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreateRecurringConsent
+    201 -> application/jwt[jwt] ResponsePostRecurringConsent headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] ResponseErrorCreateConsent headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /recurring-consents/{recurringConsentId} automaticPaymentsGetRecurringConsentsConsentId [Recurring Consents]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param path recurringConsentId!: string
+    200 -> application/jwt[jwt] ResponseRecurringConsent headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  PATCH /recurring-consents/{recurringConsentId} automaticPaymentsPatchRecurringConsentsConsentId [Recurring Consents]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param path recurringConsentId!: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] PatchRecurringConsent
+    200 -> application/jwt[jwt] ResponseRecurringConsentPatch headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorRecurringConsents headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /pix/recurring-payments automaticPaymentsPostPixRecurringPayments [Recurring Payments]
+    security (operation): OAuth2AuthorizationCode(openid, recurring-consent:recurringConsentId, recurring-payments) OR NonRedirectAuthorizationCode(openid, recurring-payments, enrollment:enrollmentId, nrp-consents)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreateRecurringPixPayment
+    201 -> application/jwt[jwt] ResponseRecurringPaymentsIdPost headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreatePixRecurringPayment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /pix/recurring-payments automaticPaymentsGetPixRecurringPayments [Recurring Payments]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param query recurringConsentId!: string
+    param query startDate: string
+    param query endDate: string
+    param query originalRecurringPaymentId: string
+    200 -> application/jwt[jwt] ResponseRecurringPixPayment headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  POST /pix/recurring-payments/{originalRecurringPaymentId}/retry automaticPaymentsPostPixRecurringPaymentsRetry [Recurring Payments]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param path originalRecurringPaymentId!: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] CreateRecurringRetryPixPayment
+    201 -> application/jwt[jwt] ResponseRecurringRetryPaymentsIdPost headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreateRetryPixRecurringPayment headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  GET /pix/recurring-payments/{recurringPaymentId} automaticPaymentsGetPixRecurringPaymentsPaymentId [Recurring Payments]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param path recurringPaymentId!: string
+    200 -> application/jwt[jwt] ResponseRecurringPaymentsIdRead headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+  PATCH /pix/recurring-payments/{recurringPaymentId} automaticPaymentsPatchPixRecurringPaymentsPaymentId [Recurring Payments]
+    security (operation): OAuth2ClientCredentials(recurring-payments)
+    param header x-customer-user-agent: string
+    param header x-fapi-auth-date: string
+    param header x-fapi-customer-ip-address: string
+    param header x-fapi-interaction-id!: string(uuid)
+    param path recurringPaymentId!: string
+    param header x-idempotency-key!: string
+    body!: application/jwt[jwt] PatchPixPayment
+    200 -> application/jwt[jwt] ResponseRecurringPaymentsIdPatch headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
+    422 -> application/jwt[jwt] T422ResponseErrorCreateRecurringPaymentsPaymentId headers{x-fapi-interaction-id: string(uuid)}
+    default -> application/json[json] ResponseError
+
+types (179):
+  object Automatic { automatic!: AutomaticAutomatic }
+  object AutomaticAutomatic { contractId!: string, fixedAmount: string, maximumVariableAmount: string, interval!: AutomaticAutomaticInterval, contractDebtor!: ContractDebtor, firstPayment: FirstPayment, minimumVariableAmount: string, isRetryAccepted!: boolean, useOverdraftLimit!: boolean, referenceStartDate!: string(date) } <- #/components/schemas/Automatic/properties/automatic
+  enum AutomaticAutomaticInterval string [SEMANAL, MENSAL, ANUAL, SEMESTRAL, TRIMESTRAL] <- #/components/schemas/Automatic/properties/automatic/properties/interval
+  object AutomaticRequest { automatic!: AutomaticRequestAutomatic }
+  object AutomaticRequestAutomatic { contractId!: string, fixedAmount: string, maximumVariableAmount: string, interval!: AutomaticRequestAutomaticInterval, contractDebtor!: ContractDebtor, firstPayment: FirstPayment, minimumVariableAmount: string, isRetryAccepted!: boolean, referenceStartDate!: string(date) } <- #/components/schemas/AutomaticRequest/properties/automatic
+  enum AutomaticRequestAutomaticInterval string [SEMANAL, MENSAL, ANUAL, SEMESTRAL, TRIMESTRAL] <- #/components/schemas/AutomaticRequest/properties/automatic/properties/interval
+  object BusinessEntity { document!: BusinessEntityDocument }
+  object BusinessEntityDocument { identification!: string, rel!: string } <- #/components/schemas/BusinessEntity/properties/document
+  object ConsentEdition { riskSignals: RiskSignalsConsentEdition, creditors!: ConsentEditionCreditorsItem[], expirationDateTime: string(date-time), recurringConfiguration: ConsentEditionRecurringConfiguration, loggedUser: ConsentEditionLoggedUser, businessEntity: ConsentEditionBusinessEntity }
+  object ConsentEditionBusinessEntity { document!: ConsentEditionBusinessEntityDocument } <- #/components/schemas/ConsentEdition/properties/businessEntity
+  object ConsentEditionBusinessEntityDocument { identification!: string, rel!: string } <- #/components/schemas/ConsentEdition/properties/businessEntity/properties/document
+  object ConsentEditionCreditorsItem { name: string } <- #/components/schemas/ConsentEdition/properties/creditors/items
+  object ConsentEditionLoggedUser { document!: ConsentEditionLoggedUserDocument } <- #/components/schemas/ConsentEdition/properties/loggedUser
+  object ConsentEditionLoggedUserDocument { identification!: string, rel!: ConsentEditionLoggedUserDocumentRel } <- #/components/schemas/ConsentEdition/properties/loggedUser/properties/document
+  enum ConsentEditionLoggedUserDocumentRel string [CPF] <- #/components/schemas/ConsentEdition/properties/loggedUser/properties/document/properties/rel
+  object ConsentEditionRecurringConfiguration { automatic: ConsentEditionRecurringConfigurationAutomatic } <- #/components/schemas/ConsentEdition/properties/recurringConfiguration
+  object ConsentEditionRecurringConfigurationAutomatic { maximumVariableAmount: string } <- #/components/schemas/ConsentEdition/properties/recurringConfiguration/properties/automatic
+  object ConsentRejection { status: ConsentRejectionStatus, rejection: ConsentRejectionRejection }
+  object ConsentRejectionReason { code!: ConsentRejectionReasonCode, detail!: string }
+  enum ConsentRejectionReasonCode string [NAO_INFORMADO, FALHA_INFRAESTRUTURA, TEMPO_EXPIRADO_AUTORIZACAO, REJEITADO_USUARIO, CONTAS_ORIGEM_DESTINO_IGUAIS, CONTA_NAO_PERMITE_PAGAMENTO, AUTENTICACAO_DIVERGENTE, FLUXO_NAO_SUPORTADO_PRODUTO] <- #/components/schemas/ConsentRejectionReason/properties/code
+  object ConsentRejectionRejection { rejectedBy!: ConsentRejectionRejectionRejectedBy, rejectedFrom!: ConsentRejectionRejectionRejectedFrom, reason!: ConsentRejectionReason } <- #/components/schemas/ConsentRejection/properties/rejection
+  enum ConsentRejectionRejectionRejectedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ConsentRejection/properties/rejection/properties/rejectedBy
+  enum ConsentRejectionRejectionRejectedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ConsentRejection/properties/rejection/properties/rejectedFrom
+  enum ConsentRejectionStatus string [REJECTED] <- #/components/schemas/ConsentRejection/properties/status
+  object ConsentRevocation { status: ConsentRevocationStatus, revocation: ConsentRevocationRevocation }
+  object ConsentRevocationRevocation { revokedBy!: ConsentRevocationRevocationRevokedBy, revokedFrom!: ConsentRevocationRevocationRevokedFrom, reason!: ConsentRevokedReason } <- #/components/schemas/ConsentRevocation/properties/revocation
+  enum ConsentRevocationRevocationRevokedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ConsentRevocation/properties/revocation/properties/revokedBy
+  enum ConsentRevocationRevocationRevokedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ConsentRevocation/properties/revocation/properties/revokedFrom
+  enum ConsentRevocationStatus string [REVOKED] <- #/components/schemas/ConsentRevocation/properties/status
+  object ConsentRevokedReason { code!: ConsentRevokedReasonCode, detail!: string }
+  enum ConsentRevokedReasonCode string [REVOGADO_RECEBEDOR, REVOGADO_USUARIO, NAO_INFORMADO] <- #/components/schemas/ConsentRevokedReason/properties/code
+  object ContractDebtor { name!: string, document!: ContractDebtorDocument }
+  object ContractDebtorDocument { identification!: string, rel!: ContractDebtorDocumentRel } <- #/components/schemas/ContractDebtor/properties/document
+  enum ContractDebtorDocumentRel string [CPF, CNPJ] <- #/components/schemas/ContractDebtor/properties/document/properties/rel
+  object CreateRecurringConsent { data!: CreateRecurringConsentData }
+  object CreateRecurringConsentData { loggedUser!: LoggedUser, businessEntity: BusinessEntity, creditors!: CreditorsItem[], expirationDateTime: string(date-time), additionalInformation: string, debtorAccount: CreateRecurringConsentDataDebtorAccount, recurringConfiguration!: CreateRecurringConsentDataRecurringConfiguration, journey: Journey } <- #/components/schemas/CreateRecurringConsent/properties/data
+  object CreateRecurringConsentDataDebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents } <- #/components/schemas/CreateRecurringConsent/properties/data/properties/debtorAccount
+  oneOf CreateRecurringConsentDataRecurringConfiguration = AutomaticRequest | SweepingRequest | Vrp <- #/components/schemas/CreateRecurringConsent/properties/data/properties/recurringConfiguration
+  object CreateRecurringPixPayment { data!: CreateRecurringPixPaymentData }
+  object CreateRecurringPixPaymentData { recurringConsentId: string, endToEndId!: string, date!: string(date), payment!: PaymentPix, creditorAccount!: CreateRecurringPixPaymentDataCreditorAccount, remittanceInformation: string, cnpjInitiator!: string, ibgeTownCode: string, authorisationFlow: CreateRecurringPixPaymentDataAuthorisationFlow, riskSignals: RiskSignalsPayments, localInstrument!: LocalInstrument, proxy: string, transactionIdentification: string, document!: CreateRecurringPixPaymentDataDocument, paymentReference: string }
+  enum CreateRecurringPixPaymentDataAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/CreateRecurringPixPaymentData/properties/authorisationFlow
+  object CreateRecurringPixPaymentDataCreditorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypePayments } <- #/components/schemas/CreateRecurringPixPaymentData/properties/creditorAccount
+  object CreateRecurringPixPaymentDataDocument { identification!: string, rel!: CreateRecurringPixPaymentDataDocumentRel } <- #/components/schemas/CreateRecurringPixPaymentData/properties/document
+  enum CreateRecurringPixPaymentDataDocumentRel string [CPF, CNPJ] <- #/components/schemas/CreateRecurringPixPaymentData/properties/document/properties/rel
+  object CreateRecurringRetryPixPayment { data!: CreateRecurringRetryPixPaymentData }
+  object CreateRecurringRetryPixPaymentData { endToEndId!: string, date!: string(date) }
+  object CreditorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypePayments }
+  object CreditorAccountConsent { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents }
+  object CreditorAccountPostPixPaymentsResponse { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypePayments }
+  object CreditorsItem { personType!: EnumPaymentPersonType, cpfCnpj!: string, name!: string } <- #/components/schemas/Creditors/items
+  object Day { quantityLimit: integer, transactionLimit: string }
+  object DebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents }
+  enum EnumAccountTypeConsents string [CACC, SVGS, TRAN]
+  enum EnumAccountTypePayments string [CACC, SVGS, TRAN]
+  enum EnumAuthorisationStatusType string [AWAITING_AUTHORISATION, PARTIALLY_ACCEPTED, AUTHORISED, REJECTED, REVOKED, CONSUMED]
+  enum EnumPaymentCancellationFromType string [INICIADORA, DETENTORA]
+  enum EnumPaymentCancellationReasonType string [CANCELADO_PENDENCIA, CANCELADO_AGENDAMENTO]
+  enum EnumPaymentCancellationStatusType string [CANC]
+  enum EnumPaymentPersonType string [PESSOA_NATURAL, PESSOA_JURIDICA]
+  enum EnumPaymentStatusType string [RCVD, CANC, ACCP, ACPD, RJCT, ACSC, PDNG, SCHD]
+  enum EnumPaymentType string [PIX]
+  enum EnumRejectionReasonCode string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, FALHA_INFRAESTRUTURA_SPI, FALHA_INFRAESTRUTURA_ICP, FALHA_INFRAESTRUTURA_PSP_RECEBEDOR, FALHA_INFRAESTRUTURA_DETENTORA, CONSENTIMENTO_INVALIDO, TITULARIDADE_INCONSISTENTE, LIMITE_PERIODO_VALOR_EXCEDIDO, LIMITE_PERIODO_QUANTIDADE_EXCEDIDO, LIMITE_VALOR_TOTAL_CONSENTIMENTO_EXCEDIDO, LIMITE_VALOR_TRANSACAO_CONSENTIMENTO_EXCEDIDO, LIMITE_TENTATIVAS_EXCEDIDO, FORA_PRAZO_PERMITIDO, DETALHE_TENTATIVA_INVALIDO, DETALHE_PAGAMENTO_INVALIDO]
+  enum EnumRejectionReasonCodeGet string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, CONSENTIMENTO_INVALIDO, FALHA_INFRAESTRUTURA_SPI, FALHA_INFRAESTRUTURA_ICP, FALHA_INFRAESTRUTURA_PSP_RECEBEDOR, FALHA_INFRAESTRUTURA_DETENTORA, LIMITE_PERIODO_VALOR_EXCEDIDO, LIMITE_PERIODO_QUANTIDADE_EXCEDIDO, TITULARIDADE_INCONSISTENTE, LIMITE_VALOR_TOTAL_CONSENTIMENTO_EXCEDIDO, LIMITE_VALOR_TRANSACAO_CONSENTIMENTO_EXCEDIDO, LIMITE_TENTATIVAS_EXCEDIDO, FORA_PRAZO_PERMITIDO, DETALHE_TENTATIVA_INVALIDO, DETALHE_PAGAMENTO_INVALIDO]
+  object FirstPayment { type!: EnumPaymentType, date!: string(date), currency!: string, amount!: string, remittanceInformation: string, creditorAccount!: CreditorAccountConsent }
+  object Journey { isLinked!: boolean, linkId!: string }
+  object LinkSingle { self!: string(url) }
+  enum LocalInstrument string [MANU, DICT, INIC, AUTO]
+  object LoggedUser { document!: LoggedUserDocument }
+  object LoggedUserDocument { identification!: string, rel!: string } <- #/components/schemas/LoggedUser/properties/document
+  object Meta { requestDateTime!: string(date-time) }
+  object Month { quantityLimit: integer, transactionLimit: string }
+  object PatchPixPayment { data!: PatchPixPaymentData }
+  object PatchPixPaymentData { status!: EnumPaymentCancellationStatusType, cancellation!: PatchPixPaymentDataCancellation }
+  object PatchPixPaymentDataCancellation { cancelledBy!: PatchPixPaymentDataCancellationCancelledBy } <- #/components/schemas/PatchPixPaymentData/properties/cancellation
+  object PatchPixPaymentDataCancellationCancelledBy { document!: PatchPixPaymentDataCancellationCancelledByDocument } <- #/components/schemas/PatchPixPaymentData/properties/cancellation/properties/cancelledBy
+  object PatchPixPaymentDataCancellationCancelledByDocument { identification!: string, rel!: PatchPixPaymentDataCancellationCancelledByDocumentRel } <- #/components/schemas/PatchPixPaymentData/properties/cancellation/properties/cancelledBy/properties/document
+  enum PatchPixPaymentDataCancellationCancelledByDocumentRel string [CPF, CNPJ] <- #/components/schemas/PatchPixPaymentData/properties/cancellation/properties/cancelledBy/properties/document/properties/rel
+  object PatchRecurringConsent { data!: PatchRecurringConsentData }
+  oneOf PatchRecurringConsentData = ConsentEdition | ConsentRevocation | ConsentRejection <- #/components/schemas/PatchRecurringConsent/properties/data
+  object PaymentPix { amount!: string, currency!: string }
+  object PeriodicLimits { day: Day, week: Week, month: Month, year: Year }
+  object PixPaymentCancellation { reason!: EnumPaymentCancellationReasonType, cancelledFrom!: EnumPaymentCancellationFromType, cancelledAt!: string(date-time), cancelledBy!: PixPaymentCancellationCancelledBy }
+  object PixPaymentCancellationCancelledBy { document!: PixPaymentCancellationCancelledByDocument } <- #/components/schemas/PixPaymentCancellation/properties/cancelledBy
+  object PixPaymentCancellationCancelledByDocument { identification!: string, rel!: PixPaymentCancellationCancelledByDocumentRel } <- #/components/schemas/PixPaymentCancellation/properties/cancelledBy/properties/document
+  enum PixPaymentCancellationCancelledByDocumentRel string [CPF, CNPJ] <- #/components/schemas/PixPaymentCancellation/properties/cancelledBy/properties/document/properties/rel
+  oneOf RecurringConfiguration = Automatic | Sweeping | Vrp
+  object Rejection { rejectedBy!: RejectionRejectedBy, rejectedFrom!: RejectionRejectedFrom, rejectedAt!: string(date-time), reason: ConsentRejectionReason }
+  object RejectionReason { code!: EnumRejectionReasonCode, detail!: string }
+  object RejectionReasonGet { code!: EnumRejectionReasonCodeGet, detail!: string }
+  enum RejectionRejectedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/Rejection/properties/rejectedBy
+  enum RejectionRejectedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/Rejection/properties/rejectedFrom
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorCreateConsent { errors!: ResponseErrorCreateConsentErrorsItem[], meta: Meta }
+  object ResponseErrorCreateConsentErrorsItem { code!: ResponseErrorCreateConsentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/ResponseErrorCreateConsent/properties/errors/items
+  enum ResponseErrorCreateConsentErrorsItemCode string [DATA_PAGAMENTO_INVALIDA, DETALHE_PAGAMENTO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, ERRO_IDEMPOTENCIA, NAO_INFORMADO, FUNCIONALIDADE_NAO_HABILITADA] <- #/components/schemas/ResponseErrorCreateConsent/properties/errors/items/properties/code
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object ResponsePostRecurringConsent { data!: ResponsePostRecurringConsentData, links!: LinkSingle, meta!: Meta }
+  object ResponsePostRecurringConsentData { recurringConsentId!: string, statusUpdateDateTime!: string(date-time), loggedUser!: LoggedUser, businessEntity: BusinessEntity, status!: EnumAuthorisationStatusType, creditors!: CreditorsItem[], creationDateTime!: string(date-time), expirationDateTime: string(date-time), additionalInformation: string, debtorAccount: ResponsePostRecurringConsentDataDebtorAccount, rejection: Rejection, revocation: ResponsePostRecurringConsentDataRevocation, recurringConfiguration!: RecurringConfiguration, authorisedAtDateTime: string(date-time), updatedAtDateTime: string(date-time), journey: Journey } <- #/components/schemas/ResponsePostRecurringConsent/properties/data
+  object ResponsePostRecurringConsentDataDebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents } <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/debtorAccount
+  object ResponsePostRecurringConsentDataRevocation { revokedBy!: ResponsePostRecurringConsentDataRevocationRevokedBy, revokedFrom!: ResponsePostRecurringConsentDataRevocationRevokedFrom, revokedAt!: string(date-time), reason: ResponsePostRecurringConsentDataRevocationReason } <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/revocation
+  object ResponsePostRecurringConsentDataRevocationReason { code!: ResponsePostRecurringConsentDataRevocationReasonCode, detail!: string } <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/revocation/properties/reason
+  enum ResponsePostRecurringConsentDataRevocationReasonCode string [NAO_INFORMADO, REVOGADO_USUARIO, REVOGADO_RECEBEDOR] <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/revocation/properties/reason/properties/code
+  enum ResponsePostRecurringConsentDataRevocationRevokedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/revocation/properties/revokedBy
+  enum ResponsePostRecurringConsentDataRevocationRevokedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ResponsePostRecurringConsent/properties/data/properties/revocation/properties/revokedFrom
+  object ResponseRecurringConsent { data!: ResponseRecurringConsentData, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringConsentData { recurringConsentId!: string, statusUpdateDateTime!: string(date-time), loggedUser!: LoggedUser, businessEntity: BusinessEntity, status!: EnumAuthorisationStatusType, creditors!: CreditorsItem[], creationDateTime!: string(date-time), expirationDateTime: string(date-time), additionalInformation: string, debtorAccount: ResponseRecurringConsentDataDebtorAccount, rejection: Rejection, revocation: ResponseRecurringConsentDataRevocation, recurringConfiguration!: RecurringConfiguration, authorisedAtDateTime: string(date-time), updatedAtDateTime: string(date-time), approvalDueDate: string(date), journey: Journey } <- #/components/schemas/ResponseRecurringConsent/properties/data
+  object ResponseRecurringConsentDataDebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents, ibgeTownCode: string } <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/debtorAccount
+  object ResponseRecurringConsentDataRevocation { revokedBy!: ResponseRecurringConsentDataRevocationRevokedBy, revokedFrom!: ResponseRecurringConsentDataRevocationRevokedFrom, revokedAt!: string(date-time), reason: ResponseRecurringConsentDataRevocationReason } <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/revocation
+  object ResponseRecurringConsentDataRevocationReason { code!: ResponseRecurringConsentDataRevocationReasonCode, detail!: string } <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/revocation/properties/reason
+  enum ResponseRecurringConsentDataRevocationReasonCode string [NAO_INFORMADO, REVOGADO_USUARIO, REVOGADO_RECEBEDOR] <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/revocation/properties/reason/properties/code
+  enum ResponseRecurringConsentDataRevocationRevokedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/revocation/properties/revokedBy
+  enum ResponseRecurringConsentDataRevocationRevokedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ResponseRecurringConsent/properties/data/properties/revocation/properties/revokedFrom
+  object ResponseRecurringConsentPatch { data!: ResponseRecurringConsentPatchData, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringConsentPatchData { recurringConsentId!: string, statusUpdateDateTime!: string(date-time), loggedUser: LoggedUser, businessEntity: BusinessEntity, status!: EnumAuthorisationStatusType, creditors!: CreditorsItem[], creationDateTime!: string(date-time), expirationDateTime: string(date-time), additionalInformation: string, debtorAccount: ResponseRecurringConsentPatchDataDebtorAccount, rejection: ResponseRecurringConsentPatchDataRejection, revocation: ResponseRecurringConsentPatchDataRevocation, recurringConfiguration!: RecurringConfiguration, authorisedAtDateTime: string(date-time), updatedAtDateTime: string(date-time), approvalDueDate: string(date), journey: Journey } <- #/components/schemas/ResponseRecurringConsentPatch/properties/data
+  object ResponseRecurringConsentPatchDataDebtorAccount { ispb!: string, issuer: string, number!: string, accountType!: EnumAccountTypeConsents } <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/debtorAccount
+  object ResponseRecurringConsentPatchDataRejection { rejectedBy!: ResponseRecurringConsentPatchDataRejectionRejectedBy, rejectedFrom!: ResponseRecurringConsentPatchDataRejectionRejectedFrom, rejectedAt!: string(date-time), reason: ConsentRejectionReason } <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/rejection
+  enum ResponseRecurringConsentPatchDataRejectionRejectedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/rejection/properties/rejectedBy
+  enum ResponseRecurringConsentPatchDataRejectionRejectedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/rejection/properties/rejectedFrom
+  object ResponseRecurringConsentPatchDataRevocation { revokedBy!: ResponseRecurringConsentPatchDataRevocationRevokedBy, revokedFrom!: ResponseRecurringConsentPatchDataRevocationRevokedFrom, revokedAt!: string(date-time), reason: ResponseRecurringConsentPatchDataRevocationReason } <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/revocation
+  object ResponseRecurringConsentPatchDataRevocationReason { code!: ResponseRecurringConsentPatchDataRevocationReasonCode, detail!: string } <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/revocation/properties/reason
+  enum ResponseRecurringConsentPatchDataRevocationReasonCode string [NAO_INFORMADO, REVOGADO_USUARIO, REVOGADO_RECEBEDOR] <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/revocation/properties/reason/properties/code
+  enum ResponseRecurringConsentPatchDataRevocationRevokedBy string [INICIADORA, USUARIO, DETENTORA] <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/revocation/properties/revokedBy
+  enum ResponseRecurringConsentPatchDataRevocationRevokedFrom string [INICIADORA, DETENTORA] <- #/components/schemas/ResponseRecurringConsentPatch/properties/data/properties/revocation/properties/revokedFrom
+  object ResponseRecurringPaymentsDataPatch { recurringPaymentId!: string, recurringConsentId: string, endToEndId!: string, date!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumPaymentStatusType, rejectionReason: RejectionReason, cnpjInitiator!: string, payment!: PaymentPix, remittanceInformation: string, creditorAccount: CreditorAccount, debtorAccount: DebtorAccount, cancellation: PixPaymentCancellation, authorisationFlow: ResponseRecurringPaymentsDataPatchAuthorisationFlow, transactionIdentification: string, document!: ResponseRecurringPaymentsDataPatchDocument, proxy: string, localInstrument!: LocalInstrument, originalRecurringPaymentId: string, paymentReference: string }
+  enum ResponseRecurringPaymentsDataPatchAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponseRecurringPaymentsDataPatch/properties/authorisationFlow
+  object ResponseRecurringPaymentsDataPatchDocument { identification!: string, rel!: ResponseRecurringPaymentsDataPatchDocumentRel } <- #/components/schemas/ResponseRecurringPaymentsDataPatch/properties/document
+  enum ResponseRecurringPaymentsDataPatchDocumentRel string [CPF, CNPJ] <- #/components/schemas/ResponseRecurringPaymentsDataPatch/properties/document/properties/rel
+  object ResponseRecurringPaymentsDataRead { recurringPaymentId!: string, recurringConsentId: string, endToEndId!: string, date!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumPaymentStatusType, rejectionReason: RejectionReason, cnpjInitiator!: string, payment!: PaymentPix, remittanceInformation: string, creditorAccount: CreditorAccount, debtorAccount: DebtorAccount, cancellation: PixPaymentCancellation, authorisationFlow: ResponseRecurringPaymentsDataReadAuthorisationFlow, transactionIdentification: string, document!: ResponseRecurringPaymentsDataReadDocument, proxy: string, localInstrument!: LocalInstrument, originalRecurringPaymentId: string, paymentReference: string }
+  enum ResponseRecurringPaymentsDataReadAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponseRecurringPaymentsDataRead/properties/authorisationFlow
+  object ResponseRecurringPaymentsDataReadDocument { identification!: string, rel!: ResponseRecurringPaymentsDataReadDocumentRel } <- #/components/schemas/ResponseRecurringPaymentsDataRead/properties/document
+  enum ResponseRecurringPaymentsDataReadDocumentRel string [CPF, CNPJ] <- #/components/schemas/ResponseRecurringPaymentsDataRead/properties/document/properties/rel
+  object ResponseRecurringPaymentsIdPatch { data!: ResponseRecurringPaymentsDataPatch, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringPaymentsIdPost { data!: ResponseRecurringPaymentsPostData, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringPaymentsIdRead { data!: ResponseRecurringPaymentsDataRead, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringPaymentsPostData { recurringPaymentId!: string, recurringConsentId: string, endToEndId!: string, date!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumPaymentStatusType, rejectionReason: RejectionReason, cnpjInitiator!: string, payment!: PaymentPix, remittanceInformation: string, creditorAccount!: CreditorAccountPostPixPaymentsResponse, debtorAccount: DebtorAccount, authorisationFlow: ResponseRecurringPaymentsPostDataAuthorisationFlow, localInstrument!: LocalInstrument, proxy: string, transactionIdentification: string, document!: ResponseRecurringPaymentsPostDataDocument, paymentReference: string }
+  enum ResponseRecurringPaymentsPostDataAuthorisationFlow string [HYBRID_FLOW, CIBA_FLOW, FIDO_FLOW] <- #/components/schemas/ResponseRecurringPaymentsPostData/properties/authorisationFlow
+  object ResponseRecurringPaymentsPostDataDocument { identification!: string, rel!: ResponseRecurringPaymentsPostDataDocumentRel } <- #/components/schemas/ResponseRecurringPaymentsPostData/properties/document
+  enum ResponseRecurringPaymentsPostDataDocumentRel string [CPF, CNPJ] <- #/components/schemas/ResponseRecurringPaymentsPostData/properties/document/properties/rel
+  object ResponseRecurringPixDataItem { recurringPaymentId!: string, recurringConsentId: string, endToEndId!: string, date!: string, creationDateTime!: string(date-time), statusUpdateDateTime!: string(date-time), status!: EnumPaymentStatusType, rejectionReason: RejectionReasonGet, payment!: PaymentPix, remittanceInformation: string, transactionIdentification: string, document!: ResponseRecurringPixDataItemDocument, originalRecurringPaymentId: string, paymentReference: string } <- #/components/schemas/ResponseRecurringPixData/items
+  object ResponseRecurringPixDataItemDocument { identification!: string, rel!: ResponseRecurringPixDataItemDocumentRel } <- #/components/schemas/ResponseRecurringPixData/items/properties/document
+  enum ResponseRecurringPixDataItemDocumentRel string [CPF, CNPJ] <- #/components/schemas/ResponseRecurringPixData/items/properties/document/properties/rel
+  object ResponseRecurringPixPayment { data!: ResponseRecurringPixDataItem[], links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringRetryPaymentsIdPost { data!: ResponseRecurringRetryPaymentsPostData, links!: LinkSingle, meta!: Meta }
+  object ResponseRecurringRetryPaymentsPostData { recurringPaymentId!: string, endToEndId!: string, date!: string, status!: EnumPaymentStatusType, originalRecurringPaymentId!: string }
+  object RiskSignalsConsentEdition { deviceId!: string, isRootedDevice: boolean, screenBrightness: number(double), elapsedTimeSinceBoot: integer(int64), osVersion!: string, userTimeZoneOffset!: string, language!: string, screenDimensions!: RiskSignalsConsentEditionScreenDimensions, accountTenure!: string(date), geolocation: RiskSignalsConsentEditionGeolocation, isCallInProgress: boolean, isDevModeEnabled: boolean, isMockGPS: boolean, isEmulated: boolean, isMonkeyRunner: boolean, isCharging: boolean, antennaInformation: string, isUsbConnected: boolean, integrity: RiskSignalsConsentEditionIntegrity }
+  object RiskSignalsConsentEditionGeolocation { latitude: number(double), longitude: number(double), type: RiskSignalsConsentEditionGeolocationType } <- #/components/schemas/RiskSignalsConsentEdition/properties/geolocation
+  enum RiskSignalsConsentEditionGeolocationType string [COARSE, FINE, INFERRED] <- #/components/schemas/RiskSignalsConsentEdition/properties/geolocation/properties/type
+  object RiskSignalsConsentEditionIntegrity { appRecognitionVerdict: string, deviceRecognitionVerdict: string } <- #/components/schemas/RiskSignalsConsentEdition/properties/integrity
+  object RiskSignalsConsentEditionScreenDimensions { height!: integer(int64), width!: integer(int64) } <- #/components/schemas/RiskSignalsConsentEdition/properties/screenDimensions
+  object RiskSignalsPayments { manual: RiskSignalsPaymentsManual, automatic: RiskSignalsPaymentsAutomatic }
+  object RiskSignalsPaymentsAutomatic { lastLoginDateTime!: string(date-time), pixKeyRegistrationDateTime: string(date-time) } <- #/components/schemas/RiskSignalsPayments/properties/automatic
+  object RiskSignalsPaymentsManual { deviceId!: string, isRootedDevice: boolean, screenBrightness: number(double), elapsedTimeSinceBoot: integer(int64), osVersion!: string, userTimeZoneOffset!: string, language!: string, screenDimensions!: RiskSignalsPaymentsManualScreenDimensions, accountTenure!: string(date), geolocation: RiskSignalsPaymentsManualGeolocation, isCallInProgress: boolean, isDevModeEnabled: boolean, isMockGPS: boolean, isEmulated: boolean, isMonkeyRunner: boolean, isCharging: boolean, antennaInformation: string, isUsbConnected: boolean, integrity: RiskSignalsPaymentsManualIntegrity } <- #/components/schemas/RiskSignalsPayments/properties/manual
+  object RiskSignalsPaymentsManualGeolocation { latitude: number(double), longitude: number(double), type: RiskSignalsPaymentsManualGeolocationType } <- #/components/schemas/RiskSignalsPayments/properties/manual/properties/geolocation
+  enum RiskSignalsPaymentsManualGeolocationType string [COARSE, FINE, INFERRED] <- #/components/schemas/RiskSignalsPayments/properties/manual/properties/geolocation/properties/type
+  object RiskSignalsPaymentsManualIntegrity { appRecognitionVerdict: string, deviceRecognitionVerdict: string } <- #/components/schemas/RiskSignalsPayments/properties/manual/properties/integrity
+  object RiskSignalsPaymentsManualScreenDimensions { height!: integer(int64), width!: integer(int64) } <- #/components/schemas/RiskSignalsPayments/properties/manual/properties/screenDimensions
+  object Sweeping { sweeping!: SweepingSweeping }
+  object SweepingRequest { sweeping!: SweepingRequestSweeping }
+  object SweepingRequestSweeping { totalAllowedAmount: string, transactionLimit: string, periodicLimits: PeriodicLimits, startDateTime: string(date-time) } <- #/components/schemas/SweepingRequest/properties/sweeping
+  object SweepingSweeping { totalAllowedAmount: string, transactionLimit: string, periodicLimits: PeriodicLimits, useOverdraftLimit!: boolean, startDateTime!: string(date-time) } <- #/components/schemas/Sweeping/properties/sweeping
+  object T422ResponseErrorCreatePixRecurringPayment { errors!: T422ResponseErrorCreatePixRecurringPaymentErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreatePixRecurringPaymentErrorsItem { code!: T422ResponseErrorCreatePixRecurringPaymentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreatePixRecurringPayment/properties/errors/items
+  enum T422ResponseErrorCreatePixRecurringPaymentErrorsItemCode string [SALDO_INSUFICIENTE, VALOR_ACIMA_LIMITE, VALOR_INVALIDO, LIMITE_PERIODO_VALOR_EXCEDIDO, LIMITE_PERIODO_QUANTIDADE_EXCEDIDO, CONSENTIMENTO_INVALIDO, CONSENTIMENTO_PENDENTE_AUTORIZACAO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, NAO_INFORMADO, PAGAMENTO_DIVERGENTE_CONSENTIMENTO, DETALHE_PAGAMENTO_INVALIDO, PAGAMENTO_RECUSADO_DETENTORA, PAGAMENTO_RECUSADO_SPI, ERRO_IDEMPOTENCIA, LIMITE_VALOR_TOTAL_CONSENTIMENTO_EXCEDIDO, LIMITE_VALOR_TRANSACAO_CONSENTIMENTO_EXCEDIDO, FORA_PRAZO_PERMITIDO] <- #/components/schemas/422ResponseErrorCreatePixRecurringPayment/properties/errors/items/properties/code
+  object T422ResponseErrorCreateRecurringPaymentsPaymentId { errors!: T422ResponseErrorCreateRecurringPaymentsPaymentIdErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreateRecurringPaymentsPaymentIdErrorsItem { code!: T422ResponseErrorCreateRecurringPaymentsPaymentIdErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateRecurringPaymentsPaymentId/properties/errors/items
+  enum T422ResponseErrorCreateRecurringPaymentsPaymentIdErrorsItemCode string [PAGAMENTO_NAO_PERMITE_CANCELAMENTO, CANCELAMENTO_FORA_PERIODO_PERMITIDO, PARAMETRO_INVALIDO, PARAMETRO_NAO_INFORMADO] <- #/components/schemas/422ResponseErrorCreateRecurringPaymentsPaymentId/properties/errors/items/properties/code
+  object T422ResponseErrorCreateRetryPixRecurringPayment { errors!: T422ResponseErrorCreateRetryPixRecurringPaymentErrorsItem[], meta: Meta }
+  object T422ResponseErrorCreateRetryPixRecurringPaymentErrorsItem { code!: T422ResponseErrorCreateRetryPixRecurringPaymentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateRetryPixRecurringPayment/properties/errors/items
+  enum T422ResponseErrorCreateRetryPixRecurringPaymentErrorsItemCode string [ERRO_IDEMPOTENCIA, CONSENTIMENTO_INVALIDO, PARAMETRO_NAO_INFORMADO, PARAMETRO_INVALIDO, PAGAMENTO_RECUSADO_DETENTORA, LIMITE_TENTATIVAS_EXCEDIDO, FORA_PRAZO_PERMITIDO, FALHA_INFRAESTRUTURA_DETENTORA, DETALHE_TENTATIVA_INVALIDO, NAO_PERMITIDO] <- #/components/schemas/422ResponseErrorCreateRetryPixRecurringPayment/properties/errors/items/properties/code
+  object T422ResponseErrorRecurringConsents { errors!: T422ResponseErrorRecurringConsentsErrorsItem[], meta: Meta }
+  object T422ResponseErrorRecurringConsentsErrorsItem { code!: T422ResponseErrorRecurringConsentsErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorRecurringConsents/properties/errors/items
+  enum T422ResponseErrorRecurringConsentsErrorsItemCode string [CONSENTIMENTO_NAO_PERMITE_CANCELAMENTO, CAMPO_NAO_PERMITIDO, PERMISSAO_INSUFICIENTE, DETALHE_EDICAO_INVALIDO, FALTAM_SINAIS_OBRIGATORIOS_PLATAFORMA, PARAMETRO_INVALIDO, PARAMETRO_NAO_INFORMADO] <- #/components/schemas/422ResponseErrorRecurringConsents/properties/errors/items/properties/code
+  object Vrp { vrp!: VrpVrp }
+  object VrpVrp { transactionLimit: string, globalLimits: VrpVrpGlobalLimits, periodicLimits: VrpVrpPeriodicLimits } <- #/components/schemas/Vrp/properties/vrp
+  object VrpVrpGlobalLimits { quantityLimit: integer, transactionLimit: string } <- #/components/schemas/Vrp/properties/vrp/properties/globalLimits
+  object VrpVrpPeriodicLimits { day: Day, week: Week, month: Month, year: Year } <- #/components/schemas/Vrp/properties/vrp/properties/periodicLimits
+  object Week { quantityLimit: integer, transactionLimit: string }
+  object Year { quantityLimit: integer, transactionLimit: string }
+
+diagnostics (5):
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreatePixRecurringPayment: O schema "422ResponseErrorCreatePixRecurringPayment" vira o tipo "T422ResponseErrorCreatePixRecurringPayment".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreateRecurringPaymentsPaymentId: O schema "422ResponseErrorCreateRecurringPaymentsPaymentId" vira o tipo "T422ResponseErrorCreateRecurringPaymentsPaymentId".
+  info type-name-adjusted #/components/schemas/422ResponseErrorCreateRetryPixRecurringPayment: O schema "422ResponseErrorCreateRetryPixRecurringPayment" vira o tipo "T422ResponseErrorCreateRetryPixRecurringPayment".
+  info type-name-adjusted #/components/schemas/422ResponseErrorRecurringConsents: O schema "422ResponseErrorRecurringConsents" vira o tipo "T422ResponseErrorRecurringConsents".
+  info parameter-header-reserved #/components/parameters/Authorization: Header "Authorization" declarado como parâmetro é ignorado, como manda a spec OpenAPI; autenticação vem dos esquemas de segurança.

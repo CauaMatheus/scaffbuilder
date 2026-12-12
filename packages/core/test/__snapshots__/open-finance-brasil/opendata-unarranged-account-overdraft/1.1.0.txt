@@ -1,0 +1,55 @@
+API OpenData Unarranged Account Overdraft do Open Finance Brasil​ 1.1.0 (openapi 3.0.0)
+servers: http://api.banco.com.br/open-banking/opendata-unarranged/v1
+tags: Unarranged Account Overdraft
+
+security schemes (2):
+  APIKey1: apiKey in query "API Key"
+  APIKey2: apiKey in query "API Key"
+
+operations (2):
+  GET /personal-unarranged-account-overdraft getPersonalUnarrangedAccountOverdraft [Unarranged Account Overdraft]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponsePersonalUnarrangedAccountOverdraft
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+  GET /business-unarranged-account-overdraft getBusinessUnarrangedAccountOverdraft [Unarranged Account Overdraft]
+    security (none): (nenhuma)
+    param query page: integer(int32)
+    param query page-size: integer(int32)
+    200 -> application/json[json] ResponseBusinessUnarrangedAccountOverdraft
+    400,404,405,429,500,504,default -> application/json[json] ResponseError
+    529 -> application/json[json] ResponseErrorMetaSingle
+
+types (28):
+  enum ApplicationIntervals string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
+  object ApplicationRate { interval!: ApplicationIntervals, indexer!: Indexer, customers!: Customer }
+  object BusinessUnarrangedAccountOverdraftData { participant: Participant, fees!: BusinessUnarrangedAccountOverdraftFee, interestRates: UnarrangedAccountOverdraftRate[], termsConditions!: string }
+  object BusinessUnarrangedAccountOverdraftFee { services: UnarrangedAccountOverdraftService[] }
+  object Customer { rate!: string }
+  object Indexer { rate: string }
+  object Links { self: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) }
+  object MaximumPrice { value!: string, currency!: string }
+  object Meta { totalRecords!: integer, totalPages!: integer }
+  object MinimumPrice { value!: string, currency!: string }
+  object Participant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string }
+  object PersonalUnarrangedAccountOverdraftData { participant: Participant, fees!: PersonalUnarrangedAccountOverdraftFee, interestRates: UnarrangedAccountOverdraftRate[], termsConditions!: string }
+  object PersonalUnarrangedAccountOverdraftFee { priorityServices: UnarrangedAccountOverdraftService[] }
+  object Price { interval!: PriceIntervals, value!: string, currency!: string, customers!: Customer }
+  enum PriceIntervals string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
+  enum ReferentialRateIndexer string [SEM_INDEXADOR_TAXA, PRE_FIXADO, POS_FIXADO_TR_TBF, POS_FIXADO_TJLP, POS_FIXADO_LIBOR, POS_FIXADO_TLP, OUTRAS_TAXAS_POS_FIXADAS, FLUTUANTES_CDI, FLUTUANTES_SELIC, OUTRAS_TAXAS_FLUTUANTES, INDICES_PRECOS_IGPM, INDICES_PRECOS_IPCA, INDICES_PRECOS_IPCC, OUTROS_INDICES_PRECO, CREDITO_RURAL_TCR_PRE, CREDITO_RURAL_TCR_POS, CREDITO_RURAL_TRFC_PRE, CREDITO_RURAL_TRFC_POS, OUTROS_INDEXADORES]
+  object ResponseBusinessUnarrangedAccountOverdraft { data!: BusinessUnarrangedAccountOverdraftData[], links!: Links, meta!: Meta }
+  object ResponseError { errors!: ResponseErrorErrorsItem[], meta: ResponseErrorMeta }
+  object ResponseErrorErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseError/properties/errors/items
+  object ResponseErrorMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseError/properties/meta
+  object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: ResponseErrorMetaSingleMeta }
+  object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
+  object ResponseErrorMetaSingleMeta { requestDateTime!: string(date-time) } <- #/components/schemas/ResponseErrorMetaSingle/properties/meta
+  object ResponsePersonalUnarrangedAccountOverdraft { data!: PersonalUnarrangedAccountOverdraftData[], links!: Links, meta!: Meta }
+  object UnarrangedAccountOverdraftRate { referentialRateIndexer!: ReferentialRateIndexer, rate!: string, applications!: ApplicationRate[], minimumRate!: string, maximumRate!: string }
+  object UnarrangedAccountOverdraftService { name!: UnarrangedAccountOverdraftServiceName, code!: UnarrangedAccountOverdraftServiceCode, chargingTriggerInfo!: string, prices!: Price[], minimum!: MinimumPrice, maximum!: MaximumPrice }
+  enum UnarrangedAccountOverdraftServiceCode string [ADIANT_DEPOSITANTE] <- #/components/schemas/UnarrangedAccountOverdraftService/properties/code
+  enum UnarrangedAccountOverdraftServiceName string [CONCESSAO_ADIANTAMENTO_DEPOSITANTE] <- #/components/schemas/UnarrangedAccountOverdraftService/properties/name
+
+diagnostics (0):

@@ -1,0 +1,33 @@
+Synthetic Security Variants 1.0.0 (openapi 3.0.3)
+servers: https://api.example.test/v1
+tags: Reports
+
+security schemes (5):
+  ApiKeyHeader: apiKey in header "X-Api-Key"
+  BearerJwt: http bearer (JWT)
+  BasicAuth: http basic
+  ClientCredentials: oauth2 clientCredentials[reports:write]
+  AuthCode: oauth2 authorizationCode[reports:write, openid]
+
+operations (4):
+  GET /reports listReports [Reports]
+    security (global): ApiKeyHeader
+    200 -> application/json[json] Report[]
+  GET /reports/{reportId} getReport [Reports]
+    security (operation): BearerJwt OR BasicAuth + ApiKeyHeader
+    param path reportId!: string(uuid)
+    200 -> application/json[json] Report
+  GET /health health
+    security (operation): (nenhuma)
+    204 -> (sem corpo)
+  POST /exports createExport [Reports]
+    security (operation): ClientCredentials(reports:write) OR AuthCode(reports:write, tenant:{tenantId}, openId)
+    body!: application/json[json] CreateExportRequest
+    202 -> (sem corpo)
+
+types (2):
+  object CreateExportRequest { reportId!: string(uuid) } <- #/paths/~1exports/post/requestBody/content/application~1json/schema
+  object Report { id!: string(uuid), title!: string }
+
+diagnostics (1):
+  warning scope-case-mismatch #/paths/~1exports/post/security/1: O escopo "openId" difere de "openid" só em maiúsculas e minúsculas.
