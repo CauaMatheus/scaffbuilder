@@ -35,6 +35,7 @@ describe('arquivo de projeto', () => {
       principalId: 'core',
       selectedOperationId: 'op',
       flows: { op: connect(flow, { node: 'input', field: 'req:path.id' }, { node: 'call-1', field: 'req:path.clientId' }) },
+      generation: { target: 'java-quarkus', options: { basePackage: 'com.exemplo' } },
     };
     const parsed = parseProject(serializeProject(project));
     expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: PROJECT_FORMAT_VERSION, ...project } });

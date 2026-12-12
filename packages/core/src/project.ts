@@ -8,7 +8,7 @@
 import { normalizeSettings, type ApiSettings } from './settings.ts';
 
 export const PROJECT_FORMAT = 'scaffbuilder-project';
-export const PROJECT_FORMAT_VERSION = 4;
+export const PROJECT_FORMAT_VERSION = 5;
 
 export interface ProjectApi {
   /** Identificador único no projeto. */
@@ -106,6 +106,15 @@ export interface ProjectFile {
   /** Chave: `operationId` da operação da principal. */
   flows: Record<string, Flow>;
   selectedOperationId?: string;
+  /** Alvo e opções da geração de código; cada Factory lê as suas opções (D2). */
+  generation?: GenerationSettings;
+}
+
+export interface GenerationSettings {
+  /** Id da Factory: `java-quarkus`. */
+  target: string;
+  /** Opções do alvo, como a Factory as gravou; ela completa o que faltar. */
+  options: Record<string, unknown>;
 }
 
 export type ProjectParseResult =
@@ -196,6 +205,10 @@ export function parseProject(text: string): ProjectParseResult {
     ...(typeof data.principalId === 'string' ? { principalId: data.principalId } : {}),
     ...(typeof data.selectedOperationId === 'string' ? { selectedOperationId: data.selectedOperationId } : {}),
   };
+  const generation = data.generation;
+  if (isRecord(generation) && typeof generation.target === 'string') {
+    project.generation = { target: generation.target, options: isRecord(generation.options) ? generation.options : {} };
+  }
   return { ok: true, project, warnings, ...(version !== PROJECT_FORMAT_VERSION ? { migratedFrom: version } : {}) };
 }
 
