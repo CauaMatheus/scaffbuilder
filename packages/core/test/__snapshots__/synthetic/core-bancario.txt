@@ -1,0 +1,52 @@
+Core Bancário - API interna fictícia 1.0.0 (openapi 3.0.3)
+servers: https://core.banco.test/v1, http://localhost:8081/v1
+tags: Contas
+
+security schemes (1):
+  CoreAuth: oauth2 clientCredentials[contas]
+
+operations (5):
+  GET /consentimentos/{consentimentoId}/contas listarContas [Contas]
+    security (global): CoreAuth(contas)
+    param path consentimentoId!: string
+    param query tipo: TipoConta
+    200 -> application/json[json] ListaContas
+    404 -> application/json[json] Erro
+  GET /contas/{contaId} detalharConta [Contas]
+    security (global): CoreAuth(contas)
+    param path contaId!: string
+    200 -> application/json[json] Conta
+    404 -> application/json[json] Erro
+  GET /contas/{contaId}/saldos consultarSaldos [Contas]
+    security (global): CoreAuth(contas)
+    param path contaId!: string
+    200 -> application/json[json] Saldos
+    404 -> application/json[json] Erro
+  GET /contas/{contaId}/limites consultarLimites [Contas]
+    security (global): CoreAuth(contas)
+    param path contaId!: string
+    200 -> application/json[json] Limites
+    404 -> application/json[json] Erro
+  GET /contas/{contaId}/lancamentos listarLancamentos [Contas]
+    security (global): CoreAuth(contas)
+    param path contaId!: string
+    param query de: string(date)
+    param query ate: string(date)
+    param query pagina: integer(int32)
+    param query tamanho: integer(int32)
+    200 -> application/json[json] ListaLancamentos
+
+types (11):
+  object Conta { id!: string, agencia!: string, numero!: string, digito: string, tipo!: TipoConta, moeda: string, instituicao!: Instituicao, abertaEm: string(date), observacoes: string }
+  object Erro { codigo!: string, mensagem!: string }
+  object Instituicao { nome!: string, cnpj!: string, compe!: string }
+  object Lancamento { id!: string, valor!: Valor, natureza!: LancamentoNatureza, descricao: string, dataHora!: string(date-time) }
+  enum LancamentoNatureza string [CREDITO, DEBITO] <- #/components/schemas/Lancamento/properties/natureza
+  object Limites { contaId!: string, chequeEspecial!: Valor, utilizado: Valor }
+  object ListaContas { contas!: Conta[], total: integer(int32) }
+  object ListaLancamentos { lancamentos!: Lancamento[], proximaPagina: integer(int32) }
+  object Saldos { contaId!: string, disponivel!: Valor, bloqueado!: Valor, investido!: Valor, reservado: Valor, atualizadoEm!: string(date-time) }
+  enum TipoConta string [CORRENTE, POUPANCA, PAGAMENTO]
+  object Valor { valor!: string, moeda!: string }
+
+diagnostics (0):

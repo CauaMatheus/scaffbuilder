@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: Core Bancário - API interna fictícia
+  version: 1.0.0
+  description: >-
+    API fictícia de um core bancário, escrita para os cenários de referência do scaffbuilder
+    (docs/decisions.md, D40). Não representa nenhum sistema real.
+servers:
+  - url: https://core.banco.test/v1
+    description: Produção
+  - url: http://localhost:8081/v1
+    description: Local
+security:
+  - CoreAuth: [contas]
+tags:
+  - name: Contas
+paths:
+  /consentimentos/{consentimentoId}/contas:
+    get:
+      tags: [Contas]
+      operationId: listarContas
+      summary: Contas cobertas por um consentimento
+      parameters:
+        - $ref: '#/components/parameters/ConsentimentoId'
+        - name: tipo
+          in: query
+          schema:
+            $ref: '#/components/schemas/TipoConta'
+      responses:
+        '200':
+          description: Contas do consentimento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaContas'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /contas/{contaId}:
+    get:
+      tags: [Contas]
+      operationId: detalharConta
+      parameters:
+        - $ref: '#/components/parameters/ContaId'
+      responses:
+        '200':
+          description: Conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conta'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /contas/{contaId}/saldos:
+    get:
+      tags: [Contas]
+      operationId: consultarSaldos
+      parameters:
+        - $ref: '#/components/parameters/ContaId'
+      responses:
+        '200':
+          description: Saldos da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saldos'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /contas/{contaId}/limites:
+    get:
+      tags: [Contas]
+      operationId: consultarLimites
+      summary: Limite de cheque especial (só contas correntes)
+      parameters:
+        - $ref: '#/components/parameters/ContaId'
+      responses:
+        '200':
+          description: Limites da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limites'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /contas/{contaId}/lancamentos:
+    get:
+      tags: [Contas]
+      operationId: listarLancamentos
+      parameters:
+        - $ref: '#/components/parameters/ContaId'
+        - name: de
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: ate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+        - name: tamanho
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50000
+      responses:
+        '200':
+          description: Lançamentos da conta; pode ter dezenas de milhares de itens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaLancamentos'
+components:
+  securitySchemes:
+    CoreAuth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.banco.test/oauth/token
+          scopes:
+            contas: Leitura de contas
+  parameters:
+    ConsentimentoId:
+      name: consentimentoId
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 256
+    ContaId:
+      name: contaId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{1,100}$'
+  responses:
+    NaoEncontrado:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+  schemas:
+    TipoConta:
+      type: string
+      enum: [CORRENTE, POUPANCA, PAGAMENTO]
+    Instituicao:
+      type: object
+      required: [nome, cnpj, compe]
+      properties:
+        nome:
+          type: string
+          maxLength: 80
+        cnpj:
+          type: string
+          pattern: '^\d{14}$'
+        compe:
+          type: string
+          pattern: '^\d{3}$'
+    Conta:
+      type: object
+      required: [id, agencia, numero, tipo, instituicao]
+      properties:
+        id:
+          type: string
+        agencia:
+          type: string
+          pattern: '^\d{4}$'
+        numero:
+          type: string
+          maxLength: 20
+        digito:
+          type: string
+          maxLength: 1
+        tipo:
+          $ref: '#/components/schemas/TipoConta'
+        moeda:
+          type: string
+          default: BRL
+        instituicao:
+          $ref: '#/components/schemas/Instituicao'
+        abertaEm:
+          type: string
+          format: date
+        observacoes:
+          type: string
+    ListaContas:
+      type: object
+      required: [contas]
+      properties:
+        contas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conta'
+        total:
+          type: integer
+          format: int32
+    Valor:
+      type: object
+      required: [valor, moeda]
+      properties:
+        valor:
+          type: string
+          pattern: '^-?\d{1,15}\.\d{2,4}$'
+        moeda:
+          type: string
+          pattern: '^[A-Z]{3}$'
+    Saldos:
+      type: object
+      required: [contaId, disponivel, bloqueado, investido, atualizadoEm]
+      properties:
+        contaId:
+          type: string
+        disponivel:
+          $ref: '#/components/schemas/Valor'
+        bloqueado:
+          $ref: '#/components/schemas/Valor'
+        investido:
+          $ref: '#/components/schemas/Valor'
+        reservado:
+          $ref: '#/components/schemas/Valor'
+        atualizadoEm:
+          type: string
+          format: date-time
+    Limites:
+      type: object
+      required: [contaId, chequeEspecial]
+      properties:
+        contaId:
+          type: string
+        chequeEspecial:
+          $ref: '#/components/schemas/Valor'
+        utilizado:
+          $ref: '#/components/schemas/Valor'
+    Lancamento:
+      type: object
+      required: [id, valor, natureza, dataHora]
+      properties:
+        id:
+          type: string
+        valor:
+          $ref: '#/components/schemas/Valor'
+        natureza:
+          type: string
+          enum: [CREDITO, DEBITO]
+        descricao:
+          type: string
+          maxLength: 200
+        dataHora:
+          type: string
+          format: date-time
+    ListaLancamentos:
+      type: object
+      required: [lancamentos]
+      properties:
+        lancamentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lancamento'
+        proximaPagina:
+          type: integer
+          format: int32
+    Erro:
+      type: object
+      required: [codigo, mensagem]
+      properties:
+        codigo:
+          type: string
+        mensagem:
+          type: string

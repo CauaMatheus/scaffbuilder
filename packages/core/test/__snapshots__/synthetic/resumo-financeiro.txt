@@ -1,0 +1,35 @@
+Resumo Financeiro - API fictícia 1.0.0 (openapi 3.0.3)
+servers: https://resumo.banco.test/api/v1
+tags: Resumo
+
+security schemes (0):
+
+operations (3):
+  GET /resumos/contas resumirContas [Resumo]
+    security (none): (nenhuma)
+    param query consentimentoId!: string
+    param header x-correlation-id!: string(uuid)
+    200 -> application/json[json] ResumoContas headers{x-correlation-id!: string(uuid)}
+    400,404,500,504 -> application/json[json] RespostaErro
+  GET /resumos/contas/{contaId}/lancamentos listarLancamentosDaConta [Resumo]
+    security (none): (nenhuma)
+    param path contaId!: string
+    200 -> application/json[json] Lancamentos
+    500 -> application/json[json] RespostaErro
+  GET /saude verificarSaude
+    security (none): (nenhuma)
+    200 -> application/json[json] VerificarSaudeResponse200
+
+types (10):
+  object Lancamento { id!: string, valor!: string, natureza!: LancamentoNatureza, descricao: string, dataHora: string(date-time) }
+  enum LancamentoNatureza string [CREDITO, DEBITO] <- #/components/schemas/Lancamento/properties/natureza
+  object Lancamentos { itens!: Lancamento[] }
+  object RespostaErro { erros!: RespostaErroErrosItem[] }
+  object RespostaErroErrosItem { codigo!: string, titulo!: string, detalhe!: string } <- #/components/schemas/RespostaErro/properties/erros/items
+  object ResumoConta { contaId!: string, tipo!: TipoConta, saldoDisponivel!: string, moeda!: string, limiteDisponivel: string, atualizadoEm: string(date-time) }
+  object ResumoContas { contas!: ResumoConta[], geradoEm!: string(date-time), origem!: string(uri) }
+  enum TipoConta string [CONTA_CORRENTE, CONTA_POUPANCA, CONTA_PAGAMENTO]
+  object VerificarSaudeResponse200 { status: VerificarSaudeResponse200Status } <- #/paths/~1saude/get/responses/200/content/application~1json/schema
+  enum VerificarSaudeResponse200Status string [UP, DOWN] <- #/paths/~1saude/get/responses/200/content/application~1json/schema/properties/status
+
+diagnostics (0):
