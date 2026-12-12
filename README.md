@@ -26,9 +26,12 @@ núcleo. As decisões de design, com o motivo de cada uma, estão em
   e as listas da saída mostram se podem usar streaming. Um painel lista os problemas do endpoint, e a barra lateral marca os endpoints com
   erros ou avisos. "Nova versão" troca uma spec por outra versão, mostrando antes o que muda. O
   projeto é salvo no navegador e pode ser exportado e aberto como `.scaffbuilder.json`.
+  Cada API secundária tem um painel de configurações: nome no código, endereço, autenticação
+  (sugerida a partir da spec; segredos ficam em variáveis de ambiente), timeout, limite de
+  concorrência, campos dos DTOs, validação das respostas e tradução de erros.
 
-Ainda não existem: o canvas único (só o canvas por endpoint), as transformações, as configurações
-por API (autenticação, limite de concorrência, tradução de erros) e a geração de código.
+Ainda não existem: o canvas único (só o canvas por endpoint), as transformações e a geração de
+código.
 
 ## Desenvolvimento
 
