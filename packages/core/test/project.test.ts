@@ -9,6 +9,7 @@ import {
   loadApi,
   moveNode,
   parseProject,
+  PROJECT_FORMAT_VERSION,
   removeCall,
   removeMapping,
   serializeProject,
@@ -36,7 +37,7 @@ describe('arquivo de projeto', () => {
       flows: { op: connect(flow, { node: 'input', field: 'req:path.id' }, { node: 'call-1', field: 'req:path.clientId' }) },
     };
     const parsed = parseProject(serializeProject(project));
-    expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: 3, ...project } });
+    expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: PROJECT_FORMAT_VERSION, ...project } });
   });
 
   it('migra o formato 1 do app web', () => {

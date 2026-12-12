@@ -10,3 +10,5 @@ export * from './project.ts';
 export * from './flow.ts';
 export * from './validate.ts';
 export * from './evolution.ts';
+export * from './settings.ts';
+export { slugifyText } from './text.ts';

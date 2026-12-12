@@ -5,14 +5,18 @@
 // "Para cada" (D9), condições, ligações entre campos e o layout do canvas. É gravado com chaves em ordem alfabética, para
 // dar diff limpo no git, e versões antigas do formato são migradas ao abrir.
 
+import { normalizeSettings, type ApiSettings } from './settings.ts';
+
 export const PROJECT_FORMAT = 'scaffbuilder-project';
-export const PROJECT_FORMAT_VERSION = 3;
+export const PROJECT_FORMAT_VERSION = 4;
 
 export interface ProjectApi {
-  /** Identificador único no projeto; vira prefixo de classes em colisões de nome (D22). */
+  /** Identificador único no projeto. */
   id: string;
   fileName: string;
   text: string;
+  /** Configurações da API (só fazem sentido para secundárias); ausente = tudo no padrão. */
+  settings?: ApiSettings;
 }
 
 export interface XY {
@@ -165,7 +169,7 @@ export function parseProject(text: string): ProjectParseResult {
     return { ok: false, error: 'O arquivo não é um projeto do scaffbuilder.' };
   }
   const version = data.formatVersion;
-  if (version !== 1 && version !== 2 && version !== PROJECT_FORMAT_VERSION) {
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > PROJECT_FORMAT_VERSION) {
     return { ok: false, error: `Versão de projeto ${String(version)} não suportada.` };
   }
 
@@ -184,7 +188,10 @@ export function parseProject(text: string): ProjectParseResult {
   const project: ProjectFile = {
     format: PROJECT_FORMAT,
     formatVersion: PROJECT_FORMAT_VERSION,
-    apis: apis.map((a) => ({ id: a.id as string, fileName: a.fileName as string, text: a.text as string })),
+    apis: apis.map((a) => {
+      const settings = normalizeSettings(a.settings);
+      return { id: a.id as string, fileName: a.fileName as string, text: a.text as string, ...(settings ? { settings } : {}) };
+    }),
     flows,
     ...(typeof data.principalId === 'string' ? { principalId: data.principalId } : {}),
     ...(typeof data.selectedOperationId === 'string' ? { selectedOperationId: data.selectedOperationId } : {}),
