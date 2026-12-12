@@ -1,0 +1,391 @@
+{
+  "source": "https://github.com/OpenBanking-Brasil/all-services-repo",
+  "commit": "d9be2feb8a717b9f9ba58428f3bb8dd567f5469f",
+  "specs": [
+    {
+      "file": "accounts/2.5.0.yaml",
+      "upstream": "api_accounts_-_open_finance_brasil/2.5.0.yaml",
+      "blobSha": "5d6d0ada8f50d230cdd056525c7e3d6afee0e950",
+      "sha256": "75d3c5da6203c34da360584bc04fbeac46a3c208995239c9a68bac0bee607c76",
+      "bytes": 82120
+    },
+    {
+      "file": "accounts/2.5.1.yaml",
+      "upstream": "api_accounts_-_open_finance_brasil/2.5.1.yaml",
+      "blobSha": "873d34e8a50268d6069f79985b134829a88c9e0a",
+      "sha256": "ff5348ad631138aa66c60bf74de00eb03cb5a9e9643b937d948269e7b34a3905",
+      "bytes": 82781
+    },
+    {
+      "file": "acquiring-services/1.1.0.yaml",
+      "upstream": "api_acquiring_services_-_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "4726bfba43f411d6742b1cd8f4f10d7273dc96a0",
+      "sha256": "349dd9b78026b7318e393db0c7e638b3bbcc08789a2f05325434ee665385b5fa",
+      "bytes": 16312
+    },
+    {
+      "file": "automatic-payments/2.0.0.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.0.0.yaml",
+      "blobSha": "224a11199a0a07460effa3fdf559b0535a676e17",
+      "sha256": "dc0dfa0dd7899a669da21d1d0ebb58cb1659fcd9950a9df4c6587cd6144eb9b0",
+      "bytes": 278886
+    },
+    {
+      "file": "automatic-payments/2.1.0.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.1.0.yaml",
+      "blobSha": "c9d74d895bb4431529175350931c26f24a6b1272",
+      "sha256": "a09120c5e0db608351170c8e0e8b1548a694c243fd290248c855b2e92c4cf834",
+      "bytes": 280826
+    },
+    {
+      "file": "automatic-payments/2.2.0-rc.1.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.2.0-rc.1.yaml",
+      "blobSha": "9d160c73c726850f8a31ae7c48be852d72f1c07b",
+      "sha256": "7441b7947a003ed0852a5b3d9bd20e0ae5e87b0b6e9e8acbb2e24a5cc8808eba",
+      "bytes": 289812
+    },
+    {
+      "file": "automatic-payments/2.2.0-rc.2.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.2.0-rc.2.yaml",
+      "blobSha": "3c78ea9840f164f4683db621d9d51196992858aa",
+      "sha256": "afba047eb8729abf640080937bf66e56b56290ddb0cf7bccf16764fa204567a7",
+      "bytes": 298183
+    },
+    {
+      "file": "automatic-payments/2.2.0.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.2.0.yaml",
+      "blobSha": "f0461f40e5cd62951c31e548a996483a86d86168",
+      "sha256": "f1e62d61c599f07b1cacfece3b5808232e5e062f12638add480beb05542c63f9",
+      "bytes": 286846
+    },
+    {
+      "file": "automatic-payments/2.2.1.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/2.2.1.yaml",
+      "blobSha": "1c8e40cda5d511b69fb29a5af77e6e75bf00623c",
+      "sha256": "e4c267a72b5817148b5b7e5bb81cfc04e896d525ca7ae464e64ef1b2f98e567f",
+      "bytes": 286846
+    },
+    {
+      "file": "automatic-payments/3.0.0-beta.1.yaml",
+      "upstream": "api_automatic_payments_-_open_finance_brasil/3.0.0-beta.1.yaml",
+      "blobSha": "317cc655a7df63e8b031ccf90dd1f14b57cba9ee",
+      "sha256": "f5d890acc33b2f7387b7d5a7dad404e804718b9d575d664d8c75091a798aeb5a",
+      "bytes": 287173
+    },
+    {
+      "file": "capitalization-bonds/2.1.0.yaml",
+      "upstream": "api_capitalization-bonds_-_open_finance_brasil/2.1.0.yaml",
+      "blobSha": "87568af13c6b3fddd3b31cd070a2e6eadee7ac25",
+      "sha256": "ad163d0c8b5b9f1f76c3c9d0dd698d95a856db520d21c9de6887832be7872853",
+      "bytes": 34422
+    },
+    {
+      "file": "consents/3.4.0-rc.1.yaml",
+      "upstream": "api_consents_-_open_finance_brasil/3.4.0-rc.1.yaml",
+      "blobSha": "531309f0dedfb6ce8341e2735ee8d7f6b8645068",
+      "sha256": "8112ebf32013392c5c612c28ad9590412542bd435c7c98c822a81622962fe4b5",
+      "bytes": 100784
+    },
+    {
+      "file": "consents/3.4.0.yaml",
+      "upstream": "api_consents_-_open_finance_brasil/3.4.0.yaml",
+      "blobSha": "a2eca6597a0c5b5815b5362522ccfb6276d3e3f8",
+      "sha256": "88e56c767fc7c391f72a0956b4071d4287f8bb94e9facfe95fb9a34896d9961f",
+      "bytes": 105350
+    },
+    {
+      "file": "contas-de-dados-abertos/1.0.2.yaml",
+      "upstream": "api_contas_de_dados_abertos_do_open_finance_brasil/1.0.2.yaml",
+      "blobSha": "5933f87c8e30c7ec38486bcd54e2cf2412d159ae",
+      "sha256": "1d8b92d17a879169f473bdfafc401a66db2fec4747ab7e327f1af43a6776490d",
+      "bytes": 45954
+    },
+    {
+      "file": "contas-de-dados-abertos/1.1.0.yaml",
+      "upstream": "api_contas_de_dados_abertos_do_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "aa7c12e036dd79109697e87ac720f7b403423b50",
+      "sha256": "0b89cfcd623f585cb847c31f3e7bfe3d5aa92e359342cdb39f39eefd25b48cd0",
+      "bytes": 45954
+    },
+    {
+      "file": "credit-cards-accounts/2.4.0-beta.2.yaml",
+      "upstream": "api_credit-cards-accounts_-_open_finance_brasil/2.4.0-beta.2.yaml",
+      "blobSha": "fd31e79e979ba855534b0e3cc2e55dc334eeb8e3",
+      "sha256": "843ab7945ce8bff41cc7fe633b3fe2d572ac136a62ba0b51fa70cd285347a836",
+      "bytes": 94041
+    },
+    {
+      "file": "credit-cards-accounts/2.4.0.yaml",
+      "upstream": "api_credit-cards-accounts_-_open_finance_brasil/2.4.0.yaml",
+      "blobSha": "4cdcaac3d32c09e13d6a0a429b77cb67f40e2328",
+      "sha256": "560f9589090e0c4d8e7345ea5acba37c340496ea3b173e351f15689953968219",
+      "bytes": 94034
+    },
+    {
+      "file": "credit-portability/1.1.0-rc.1.yaml",
+      "upstream": "api_credit_portability_-_open_finance_brasil/1.1.0-rc.1.yaml",
+      "blobSha": "412aaa64c2620ddde705eeae51a99803162f62e6",
+      "sha256": "4b321b0be0cdd6d0fc8b1d37247521b01f623bbff0221cff8a9b6da8154719f4",
+      "bytes": 140332
+    },
+    {
+      "file": "credit-portability/1.1.0.yaml",
+      "upstream": "api_credit_portability_-_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "818d66bbd967ad58d91b6862accc745a791cfac3",
+      "sha256": "15ed8c23f46cfb75cfeb19dbbd5b91d12999888e21fedb6d96a26af04957c41f",
+      "bytes": 140331
+    },
+    {
+      "file": "customers/2.3.0.yaml",
+      "upstream": "api_customers_-_open_finance_brasil/2.3.0.yaml",
+      "blobSha": "fc9f105d510211aed2f4850e03e7534e84b0ecb1",
+      "sha256": "c6fd078779a9221bb9b36b6828c0d4a854f84a56ed279bb68a35c35449568dd3",
+      "bytes": 105992
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.2.0-rc.1.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.2.0-rc.1.yaml",
+      "blobSha": "010f9d8dbb76baab37bc6396152e3d0c199dce9f",
+      "sha256": "4a7b2e40b6e03d70a89f7704e12d8d1ee3396e1b84675254007a0638f0bd4917",
+      "bytes": 133660
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.2.0-rc.2.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.2.0-rc.2.yaml",
+      "blobSha": "5b597b327620f711317d470a1a79eb2a5564cf9f",
+      "sha256": "f65d437207b6ba67a6e93ef771a1a64781dfec03bcd8fefe4164fca4abf732a9",
+      "bytes": 149599
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.2.0-rc.3.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.2.0-rc.3.yaml",
+      "blobSha": "ad65b30a296104e8bc5d3bd33f022ce188fbd3fc",
+      "sha256": "bc1afa65ce580aa08a4a3080650a162a9414127a55243fb76d17625c282e6fc1",
+      "bytes": 149599
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.2.0.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.2.0.yaml",
+      "blobSha": "cb8b33419a4e1223199998b3222022bd0c251c9a",
+      "sha256": "c845d8cd953cd1e46e8932f48367e879cf884eb8fad409c5a5f8d9f87fa306ae",
+      "bytes": 156727
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.3.0-rc.1.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.3.0-rc.1.yaml",
+      "blobSha": "7dfddf28c81960ab13c13cd6bde6c449d828efac",
+      "sha256": "4a8277d6025648def463f2b4eed1ae616203d807f5cfefcbbd31b0f9e98cc48c",
+      "bytes": 157344
+    },
+    {
+      "file": "enrollments-for-payment-initiation/2.3.0.yaml",
+      "upstream": "api_enrollments_for_payment_initiation_-_open_finance_brasil/2.3.0.yaml",
+      "blobSha": "726c36cb171a333c350d994583fb2a815985dc2a",
+      "sha256": "08640da5fc39a3c09f36a65a7f3cf292e1a2b352f452f84f437779ada84c6914",
+      "bytes": 157339
+    },
+    {
+      "file": "exchange/1.1.0.yaml",
+      "upstream": "api_exchange_-_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "d2874261b4f37e167841d10d5d0d9c2920d00348",
+      "sha256": "f7724a16559b83dd8f18d23c1de06266690f9ee3fcc9e444bb0187cdf7457e7e",
+      "bytes": 24090
+    },
+    {
+      "file": "exchanges/1.1.0.yaml",
+      "upstream": "api_exchanges_-_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "448607f7163cd8b831f177d3a8d8316f4a250e4c",
+      "sha256": "48ba13e1d62d90a9b1590155c42bea284788e2279a1d897df1b66489e0c99a01",
+      "bytes": 49569
+    },
+    {
+      "file": "investments/1.1.0.yaml",
+      "upstream": "api_investments_-_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "a023f9d62ca1be36e1352a5c367b5eb4c3302d82",
+      "sha256": "b467e4580d67022faf19a223dcf642f018361f94af465a0b8174104224859fcc",
+      "bytes": 45360
+    },
+    {
+      "file": "loans/2.6.0.yaml",
+      "upstream": "api_loans_-_open_finance_brasil/2.6.0.yaml",
+      "blobSha": "ff0b92bbfe7f5fe1a03a8c699d5ef317b10a4861",
+      "sha256": "31065084c6059464ae80665caac358e35b97a7e2202f3f2b0ccf990d1eb0f6ad",
+      "bytes": 78116
+    },
+    {
+      "file": "loans/2.7.0-rc.1.yaml",
+      "upstream": "api_loans_-_open_finance_brasil/2.7.0-rc.1.yaml",
+      "blobSha": "c80ae605c8546b484b9a2d71a7b16ccc40872505",
+      "sha256": "321c603a7d02da07f28a19a3854c537e097fc20d977395820920779c924773c8",
+      "bytes": 77651
+    },
+    {
+      "file": "loans/2.7.0.yaml",
+      "upstream": "api_loans_-_open_finance_brasil/2.7.0.yaml",
+      "blobSha": "776f0778b3d7162b4a9ab69741bde37e9e7d2083",
+      "sha256": "ef70bf02b4ab5d727fac841b876f9a2def1370d93474e48a24d324906b78336f",
+      "bytes": 77650
+    },
+    {
+      "file": "opendata-channels/2.0.2.yaml",
+      "upstream": "api_opendata_channels_do_open_finance_brasil/2.0.2.yaml",
+      "blobSha": "91e2abcaf8d0aad1a4093a567443b19750262d29",
+      "sha256": "6d774b69dcff0ed69d76b62311d8703d4d8926edb4b66e7e54247c7ec6242e9a",
+      "bytes": 74258
+    },
+    {
+      "file": "opendata-channels/2.1.0.yaml",
+      "upstream": "api_opendata_channels_do_open_finance_brasil/2.1.0.yaml",
+      "blobSha": "69162eb3e7ce085718de1928aa7f08ec2cd7d094",
+      "sha256": "da148a977040e999f368cadd28c770a6697a1a56e477cbef11777c01c80bfa1d",
+      "bytes": 74258
+    },
+    {
+      "file": "opendata-credit-cards/1.0.2.yaml",
+      "upstream": "api_opendata_credit_cards_do_open_finance_brasil/1.0.2.yaml",
+      "blobSha": "4f2366a0ab72b4e23e39f8800dfdba0540a844ff",
+      "sha256": "aba08e4bc2b66e484de53823635f46a986d05ec782877a18d480c92bce9afc4c",
+      "bytes": 37456
+    },
+    {
+      "file": "opendata-credit-cards/1.1.0.yaml",
+      "upstream": "api_opendata_credit_cards_do_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "4b8ae6057bd75d83fc1d573f545ed42feef1be2a",
+      "sha256": "ba64be246fcbca32b8b0533bdd4606dd13b91d50f630e28479026a2475a7d8c3",
+      "bytes": 37456
+    },
+    {
+      "file": "opendata-financings/1.1.0.yaml",
+      "upstream": "api_opendata_financings_do_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "dadfca4381fa7f6a9a452b9f7c734e8ac710febe",
+      "sha256": "698deeccb61c332925e502e08b90146c455dcc4a0ab4c0a70058912bc7f2bee6",
+      "bytes": 33235
+    },
+    {
+      "file": "opendata-invoice-financings/1.1.0.yaml",
+      "upstream": "api_opendata_invoice_financings_do_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "23fc210639c828f5ad7e163817f21083fc35b45e",
+      "sha256": "e1685aba379a0d89918fe1a81c35f636b82da89b54c9532d0f2c1ae63f8afcb0",
+      "bytes": 36196
+    },
+    {
+      "file": "opendata-loans/1.1.0.yaml",
+      "upstream": "api_opendata_loans_do_open_finance_brasil/1.1.0.yaml",
+      "blobSha": "929be7e08630d6f90a1d3294a3ac7ae12d2426f9",
+      "sha256": "524e432971a12fde7ae913100cc52f4451736a3d72b66797bae533183fb5e9fb",
+      "bytes": 36300
+    },
+    {
+      "file": "opendata-unarranged-account-overdraft/1.1.0.yaml",
+      "upstream": "api_opendata_unarranged_account_overdraft_do_open_finance_brasil​/1.1.0.yaml",
+      "blobSha": "274bc1e5adf4713b6daf18d5d18797557c9e5d43",
+      "sha256": "cf69f7b90c2cf0f362934babf06a13d87721c0b4769ade7921703c5e4570d4d0",
+      "bytes": 30712
+    },
+    {
+      "file": "payment-initiation/4.0.0.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/4.0.0.yaml",
+      "blobSha": "75b1bf28f2c61ba17014193f506165e562f8fbd8",
+      "sha256": "b4ed442da58bbab64896d33df6679f948f2432df0d7ce11ed3d0b8a4ce463006",
+      "bytes": 176622
+    },
+    {
+      "file": "payment-initiation/4.0.1.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/4.0.1.yaml",
+      "blobSha": "64a677fbb856f51a82591453497f82782b31c31b",
+      "sha256": "ec8d9af46f4dd684ceae1034b8f239d646f568bf96db0b1837918e5dbd1963fd",
+      "bytes": 176624
+    },
+    {
+      "file": "payment-initiation/4.1.0-rc.1.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/4.1.0-rc.1.yaml",
+      "blobSha": "2fbef8f6df433bbccd7f5970d5f74814fee15096",
+      "sha256": "1e06efce60209d35b9056711af4063e51225bacc4f80e40fb053fc68e5866eb0",
+      "bytes": 187035
+    },
+    {
+      "file": "payment-initiation/4.1.0.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/4.1.0.yaml",
+      "blobSha": "fab3310440563f786d3c2c26d88c76c4bb29b1ca",
+      "sha256": "29b96d9eb9fa8c9e566347ace214a871379d8affe16d7cb2fbfd0b4328c5edbc",
+      "bytes": 185889
+    },
+    {
+      "file": "payment-initiation/5.0.0-beta.1.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/5.0.0-beta.1.yaml",
+      "blobSha": "b5516d630843127d6ff6146fc4b432b2f02ec9b5",
+      "sha256": "d50a31ed6dbd0d027791af19dc46bac3254059c994da7a862f0675ff89ccb9a3",
+      "bytes": 185579
+    },
+    {
+      "file": "payment-initiation/5.0.0-rc.1.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/5.0.0-rc.1.yaml",
+      "blobSha": "cb72b3a370ee6948622c109b8deb73768cc86bc3",
+      "sha256": "e32dd7412d0e687256f8158111562018e0ad2172917bf9f1f8d86b1ded44392e",
+      "bytes": 187347
+    },
+    {
+      "file": "payment-initiation/5.0.0.yaml",
+      "upstream": "api_payment_initiation_-_open_finance_brasil/5.0.0.yaml",
+      "blobSha": "94246b9fd97811d872068e12cc12b2b28495b99e",
+      "sha256": "1ee893b757443bbc704ccd8ecee3bbff053bf6933c736c2bf14e25abfd2f9622",
+      "bytes": 188992
+    },
+    {
+      "file": "payroll-credit-portability/1.0.0-RC.1.yaml",
+      "upstream": "api_payroll_credit_portability_-_open_finance_brasil/1.0.0-RC.1.yaml",
+      "blobSha": "5cf6e2c692707db4eddbcf3e46e94490325259ae",
+      "sha256": "65a6da158449e6d9b2b6c3555d88e370482fe4b1cfa22dbfbcf89ac32413a703",
+      "bytes": 169159
+    },
+    {
+      "file": "payroll-credit-portability/1.0.0-beta.2.yaml",
+      "upstream": "api_payroll_credit_portability_-_open_finance_brasil/1.0.0-beta.2.yaml",
+      "blobSha": "6424ae87532fe45db0becb14a9095d3965490f98",
+      "sha256": "7b91b8d8502a61b62141867956dbb9eeca2fc8d045d83981281e4d1aea79c259",
+      "bytes": 168828
+    },
+    {
+      "file": "pension/2.1.0.yaml",
+      "upstream": "api_pension_-_open_finance_brasil/2.1.0.yaml",
+      "blobSha": "7724f40edca7edb7c0ee07a76f20940511b1929b",
+      "sha256": "cc7c7e7aa58192e205e033eb5ee386b80001e1462acda3472d67e9cad0db3194",
+      "bytes": 63888
+    },
+    {
+      "file": "seguros/2.0.1.yaml",
+      "upstream": "api_seguros_-_open_finance_brasil/2.0.1.yaml",
+      "blobSha": "30876c73bbf07de0853ad0bd77039a705171486a",
+      "sha256": "9bde185ce092b641b06eadca6f15fde24d9b05a79d38f1f709e5c92e94a0688d",
+      "bytes": 48811
+    },
+    {
+      "file": "seguros/2.1.0.yaml",
+      "upstream": "api_seguros_-_open_finance_brasil/2.1.0.yaml",
+      "blobSha": "104a26ac64bde2dada0443f220baa0f1f064b8ad",
+      "sha256": "d177e7ef6208ae4b0b195bb4bba2283d50912bde0a3337a431e2249dbcba8a76",
+      "bytes": 48811
+    },
+    {
+      "file": "webhook/1.3.0-rc.1.yaml",
+      "upstream": "api_webhook_-_open_finance_brasil/1.3.0-rc.1.yaml",
+      "blobSha": "5e7769886f9a8e1b5d3444b453e1d1e392a148ba",
+      "sha256": "eeadd637346bff3b03d3f30c09f26f6cd7de369a94d011bd6113e15d4391153e",
+      "bytes": 14274
+    },
+    {
+      "file": "webhook/1.3.0-rc.2.yaml",
+      "upstream": "api_webhook_-_open_finance_brasil/1.3.0-rc.2.yaml",
+      "blobSha": "ef2e4523170c40cb50017e0bbd2d919454e844bd",
+      "sha256": "c5b68a01d1344c47960f441d6fee67eec655df6cc6ee527af906584bcca6263e",
+      "bytes": 14608
+    },
+    {
+      "file": "webhook/1.3.0.yaml",
+      "upstream": "api_webhook_-_open_finance_brasil/1.3.0.yaml",
+      "blobSha": "9620ded0c5787a3ac35b988c78b5d09cbb28a57f",
+      "sha256": "ef3a18444088c75e7643370d9d8df0127b1baa01acabb217b2a5d80622a8a369",
+      "bytes": 14599
+    }
+  ]
+}
