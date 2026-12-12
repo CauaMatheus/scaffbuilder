@@ -3,7 +3,7 @@
 // O texto de cada spec fica guardado (o browser não guarda o caminho dos arquivos, D34);
 // o modelo é recalculado a partir dele e mantido num cache em memória.
 
-import { loadApi, type ApiModel, type LoadResult, type ProjectApi } from '@scaffbuilder/core';
+import { loadApi, slugifyText, type ApiModel, type ApiSettings, type LoadResult, type ProjectApi } from '@scaffbuilder/core';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from './storage.ts';
@@ -16,8 +16,10 @@ interface SpecsState {
   principalId?: string;
   addSpecs(files: Array<{ name: string; text: string }>): StoredApi[];
   removeApi(id: string): void;
-  /** Troca o conteúdo de uma spec por outra versão, mantendo o id (D35). */
+  /** Troca o conteúdo de uma spec por outra versão, mantendo o id e as configurações (D35). */
   replaceSpec(id: string, fileName: string, text: string): void;
+  /** Substitui as configurações de uma API; `undefined` volta tudo ao padrão. */
+  updateSettings(id: string, settings: ApiSettings | undefined): void;
   setPrincipal(id: string | undefined): void;
   replaceAll(apis: StoredApi[], principalId: string | undefined): void;
 }
@@ -39,17 +41,7 @@ export function modelOf(api: StoredApi | undefined): ApiModel | undefined {
 }
 
 /** `API Accounts - Open Finance Brasil` → `api-accounts-open-finance-brasil`. */
-export function slugify(text: string): string {
-  const slug = text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/g, '');
-  return slug.length > 0 ? slug : 'api';
-}
+export const slugify = slugifyText;
 
 function uniqueId(base: string, taken: Set<string>): string {
   let id = base;
@@ -79,6 +71,14 @@ export const useSpecs = create<SpecsState>()(
         })),
       replaceSpec: (id, fileName, text) =>
         set((state) => ({ apis: state.apis.map((a) => (a.id === id ? { ...a, fileName, text } : a)) })),
+      updateSettings: (id, settings) =>
+        set((state) => ({
+          apis: state.apis.map((a) => {
+            if (a.id !== id) return a;
+            const { settings: _old, ...rest } = a;
+            return settings && Object.keys(settings).length > 0 ? { ...rest, settings } : rest;
+          }),
+        })),
       setPrincipal: (id) => set({ principalId: id }),
       replaceAll: (apis, principalId) => set({ apis, principalId }),
     }),

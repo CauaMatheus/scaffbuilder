@@ -42,6 +42,21 @@ describe('specs', () => {
   });
 });
 
+describe('configurações por API', () => {
+  it('guarda só o que foi escolhido e mantém as configurações ao trocar de versão', () => {
+    const [api] = useSpecs.getState().addSpecs([{ name: 'core.json', text: specText('Core', []) }]);
+    const specs = useSpecs.getState();
+    specs.updateSettings(api!.id, { codeName: 'core', timeoutMs: 3000 });
+    expect(useSpecs.getState().apis[0]?.settings).toEqual({ codeName: 'core', timeoutMs: 3000 });
+
+    useSpecs.getState().replaceSpec(api!.id, 'core-v2.json', specText('Core', [], '2'));
+    expect(useSpecs.getState().apis[0]).toMatchObject({ fileName: 'core-v2.json', settings: { codeName: 'core', timeoutMs: 3000 } });
+
+    useSpecs.getState().updateSettings(api!.id, undefined);
+    expect(useSpecs.getState().apis[0]).not.toHaveProperty('settings');
+  });
+});
+
 describe('fluxos', () => {
   it('usa as operações do núcleo e remove chamadas de uma API retirada', () => {
     const flows = useFlows.getState();

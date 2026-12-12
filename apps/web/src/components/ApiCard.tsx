@@ -1,4 +1,4 @@
-import { MAPPABLE_MEDIA_KINDS, validateFlow, type ApiModel, type Diagnostic, type OperationModel } from '@scaffbuilder/core';
+import { MAPPABLE_MEDIA_KINDS, validateFlow, validateSettings, type ApiModel, type Diagnostic, type OperationModel } from '@scaffbuilder/core';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { useFlows } from '../state/flows.ts';
 import {
@@ -10,6 +10,7 @@ import {
   removeApi,
 } from '../state/project.ts';
 import { loadResultOf, modelOf, useSpecs, type StoredApi } from '../state/specs.ts';
+import { useUi } from '../state/ui.ts';
 import { MethodBadge } from './MethodBadge.tsx';
 import { OPERATION_DRAG_TYPE } from './OperationCanvasView.tsx';
 
@@ -39,7 +40,16 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
   const flows = useFlows((s) => s.flows);
   const select = useFlows((s) => s.select);
   const apis = useSpecs((s) => s.apis);
+  const principalId = useSpecs((s) => s.principalId);
+  const openSettings = useUi((s) => s.openSettings);
+  const settingsOpen = useUi((s) => s.settingsApiId === api.id);
   const versionInput = useRef<HTMLInputElement>(null);
+
+  const settingsProblems = useMemo(() => {
+    if (principal) return { errors: 0, warnings: 0 };
+    const own = validateSettings({ apis, flows, ...(principalId ? { principalId } : {}) }, modelOf).filter((d) => d.api === api.id);
+    return { errors: own.filter((d) => d.severity === 'error').length, warnings: own.filter((d) => d.severity === 'warning').length };
+  }, [principal, apis, flows, principalId, api.id]);
 
   // Situação de cada endpoint da principal: o pior problema encontrado no fluxo dele.
   const flowStatus = useMemo(() => {
@@ -117,6 +127,24 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
         {model && !principal && (
           <button type="button" className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-50" onClick={makePrincipal}>
             Tornar principal
+          </button>
+        )}
+        {model && !principal && (
+          <button
+            type="button"
+            className={`rounded border px-2 py-0.5 hover:bg-slate-50 ${settingsOpen ? 'border-slate-500 bg-slate-100' : 'border-slate-300'}`}
+            title="Endereço, autenticação, timeout, DTOs e tradução de erros desta API"
+            aria-label={`Configurar ${model.info.title}`}
+            aria-pressed={settingsOpen}
+            onClick={() => openSettings(api.id)}
+          >
+            Configurar
+            {settingsProblems.errors + settingsProblems.warnings > 0 && (
+              <span
+                className={`ml-1 inline-block h-2 w-2 rounded-full ${settingsProblems.errors > 0 ? 'bg-rose-500' : 'bg-amber-400'}`}
+                title={`${settingsProblems.errors} erro(s), ${settingsProblems.warnings} aviso(s) nas configurações`}
+              />
+            )}
           </button>
         )}
         {model && (

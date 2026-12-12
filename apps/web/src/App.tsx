@@ -2,16 +2,20 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { OperationCanvasView } from './components/OperationCanvasView.tsx';
+import { ApiSettingsPanel } from './components/ApiSettingsPanel.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { handleFiles, type FileReport } from './files.ts';
 import { useFlows } from './state/flows.ts';
 import { modelOf, useSpecs } from './state/specs.ts';
 import { useStorageStatus } from './state/storage.ts';
+import { useUi } from './state/ui.ts';
 
 export function App() {
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [report, setReport] = useState<FileReport>();
   const storageError = useStorageStatus((s) => s.error);
+  const settingsApiId = useUi((s) => s.settingsApiId);
+  const closeSettings = useUi((s) => s.closeSettings);
 
   // Arquivos podem ser soltos em qualquer lugar da tela.
   useEffect(() => {
@@ -68,6 +72,7 @@ export function App() {
         <Sidebar />
         <section className="relative min-w-0 flex-1">
           <CanvasArea />
+          {settingsApiId && <ApiSettingsPanel apiId={settingsApiId} onClose={closeSettings} />}
         </section>
       </main>
       {draggingFiles && (
