@@ -12,14 +12,18 @@ núcleo. As decisões de design, com o motivo de cada uma, estão em
 ## Estado atual
 
 - `packages/core`: lê uma spec OpenAPI 3.0.x (YAML ou JSON), resolve `$ref` internos e monta o
-  modelo neutro usado pelo canvas e pelas Factories, com diagnósticos em português.
+  modelo neutro usado pelo canvas e pelas Factories, com diagnósticos em português. Também tem o
+  modelo de mapeamento: o arquivo de projeto versionado, as operações sobre cada fluxo, a
+  validação (campos que não existem, obrigatórios sem origem, conversões pendentes, ciclos) e a
+  troca de uma spec por outra versão sem perder os mapeamentos.
 - `apps/web`: a tela. Você arrasta specs (ou usa "Adicionar specs"), escolhe a API principal e
   abre um endpoint dela. O canvas mostra a entrada e a saída do endpoint e um nó de contexto
   (URI, data/hora, parâmetros de escopo do token); operações das APIs secundárias são arrastadas
   da barra lateral, e os campos são ligados uns aos outros. As ligações mostram se os tipos são
   compatíveis, se precisam de conversão ou se são objetos inteiros, e cada chamada mostra em que
-  etapa roda. O projeto é salvo no navegador e pode ser exportado e aberto como
-  `.scaffbuilder.json`.
+  etapa roda. Um painel lista os problemas do endpoint, e a barra lateral marca os endpoints com
+  erros ou avisos. "Nova versão" troca uma spec por outra versão, mostrando antes o que muda. O
+  projeto é salvo no navegador e pode ser exportado e aberto como `.scaffbuilder.json`.
 
 Ainda não existem: o canvas único (só o canvas por endpoint), o nó "Para cada", condições,
 transformações e a geração de código.

@@ -37,9 +37,11 @@ Motivo: specs e mapeamentos mudam; regerar tem que ser seguro e não pode apagar
 **D34. Arquivo de projeto.**
 JSON com versão de formato, contendo as specs embutidas, os mapeamentos, o layout do canvas e as opções de geração. As chaves são gravadas em ordem estável. A tela salva automaticamente no navegador e permite exportar e importar. O zip gerado inclui o arquivo de projeto, para que o projeto Java carregue a própria origem e possa ser regerado a partir dela.
 Motivo: o browser não guarda o caminho dos arquivos arrastados; a ordem estável dá diff limpo no git.
+O formato está em `packages/core/src/project.ts` (versão 2): as specs embutidas e, para cada operação da principal, um fluxo com as chamadas, as ligações e o layout (posições dos nós e campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
 
 **D35. Evolução das specs.**
 Quando uma spec já usada é trocada por uma versão nova (ex.: Accounts 2.5.0 → 2.5.1), as operações são casadas por `operationId` (ou método + path) e os campos pelo caminho. Um mapeamento cuja origem ou destino sumiu fica marcado como quebrado e bloqueia a geração até ser resolvido. A tela mostra o que mudou entre as duas versões.
+No casamento por método + path, os nomes dos parâmetros são ignorados (`/accounts/{accountId}` casa com `/accounts/{id}`), e uma operação encontrada assim conta como renomeada: as chamadas a ela e, na principal, a chave do fluxo passam a usar o `operationId` novo. Antes de aplicar, a tela mostra as operações renomeadas, removidas e novas e quantas referências passariam a apontar para algo que não existe. Nada é apagado.
 
 ## Canvas e mapeamento
 
@@ -63,6 +65,8 @@ Cada trecho de código livre fica marcado com a linguagem em que foi escrito; o 
 O browser não compila Java: erros no trecho aparecem ao compilar o projeto gerado. Ao gerar para outra linguagem, esses nós aparecem como pendentes e bloqueiam a geração.
 
 **D11. Endpoint da principal sem mapeamento responde 501 com um TODO.** Campo obrigatório da saída sem origem gera aviso na tela e TODO no código.
+Um objeto ligado inteiro cobre os campos dele; ligado só em parte, cada campo obrigatório dele precisa de origem. Uma lista ou união com algum campo interno ligado conta como coberta. A mesma regra vale para os campos obrigatórios da requisição de cada chamada a uma secundária.
+A validação (`packages/core/src/validate.ts`) separa o que impede a geração (erro: referência que não existe, ligação na direção errada, destino com duas ligações, ciclo) do que gera com TODO ou com conversão pendente (aviso) e do que só chama atenção (nota).
 
 ## Segurança
 
