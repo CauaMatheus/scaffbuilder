@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Alças de campo: pequenas, alinhadas à borda do nó. */
+.react-flow__handle.field-handle {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #fff;
+  background: #64748b;
+}
+
+.react-flow__handle.field-handle.section-handle {
+  width: 4px;
+  height: 4px;
+  opacity: 0;
+}
+
+.react-flow__edge.mapping-conversion .react-flow__edge-path {
+  stroke: #d97706;
+  stroke-dasharray: 6 4;
+}
+
+.react-flow__edge.mapping-object .react-flow__edge-path {
+  stroke: #7c3aed;
+}
+
+.react-flow__edge.mapping-ok .react-flow__edge-path {
+  stroke: #475569;
+}
+
+.react-flow__edge.mapping-collapsed .react-flow__edge-path {
+  stroke-dasharray: 2 4;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 2.5;
+}

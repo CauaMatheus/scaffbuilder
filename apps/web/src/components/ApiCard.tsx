@@ -1,0 +1,195 @@
+import type { ApiModel, Diagnostic, OperationModel } from '@scaffbuilder/core';
+import { useState, type DragEvent } from 'react';
+import { useCanvases } from '../state/canvases.ts';
+import { changePrincipal, hasMappings, removeApi } from '../state/project.ts';
+import { loadResultOf, type StoredApi } from '../state/specs.ts';
+import { MethodBadge } from './MethodBadge.tsx';
+import { OPERATION_DRAG_TYPE } from './OperationCanvasView.tsx';
+
+const MAPPABLE_KINDS = new Set(['json', 'jwt']);
+
+/** A operação tem algum corpo que a v1 não mapeia (D25)? */
+function unsupportedBody(operation: OperationModel): boolean {
+  const bodies = [
+    ...(operation.requestBody ? [operation.requestBody.contents] : []),
+    ...operation.responses.filter((r) => /^2/.test(r.status)).map((r) => r.contents),
+  ];
+  return bodies.some((contents) => contents.length > 0 && !contents.some((c) => MAPPABLE_KINDS.has(c.kind)));
+}
+
+function groupByTag(model: ApiModel): Array<[string, OperationModel[]]> {
+  const groups = new Map<string, OperationModel[]>();
+  for (const operation of model.operations) {
+    const tag = operation.tags[0] ?? 'Sem tag';
+    groups.set(tag, [...(groups.get(tag) ?? []), operation]);
+  }
+  return [...groups.entries()];
+}
+
+export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean }) {
+  const result = loadResultOf(api);
+  const model = result.model;
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const selectedOperationId = useCanvases((s) => s.selectedOperationId);
+  const canvases = useCanvases((s) => s.canvases);
+  const select = useCanvases((s) => s.select);
+
+  const errors = result.diagnostics.filter((d) => d.severity === 'error').length;
+  const warnings = result.diagnostics.filter((d) => d.severity === 'warning').length;
+  const infos = result.diagnostics.length - errors - warnings;
+
+  const makePrincipal = () => {
+    if (hasMappings() && !window.confirm('Trocar a API principal descarta os mapeamentos de todos os endpoints. Continuar?')) return;
+    changePrincipal(api.id);
+  };
+
+  const remove = () => {
+    const message = principal
+      ? 'Remover a API principal descarta todos os mapeamentos. Continuar?'
+      : 'Remover esta API apaga as chamadas a ela em todos os canvas. Continuar?';
+    if (!hasMappings() || window.confirm(message)) removeApi(api.id);
+  };
+
+  const onDragStart = (event: DragEvent, operation: OperationModel) => {
+    event.dataTransfer.setData(OPERATION_DRAG_TYPE, JSON.stringify({ apiId: api.id, operationId: operation.operationId }));
+    event.dataTransfer.effectAllowed = 'copy';
+  };
+
+  return (
+    <section className={`rounded-lg border bg-white ${principal ? 'border-emerald-400' : 'border-slate-200'}`}>
+      <header className="flex items-start gap-2 px-3 pt-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            {principal && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">Principal</span>}
+            <h2 className="truncate text-sm font-medium" title={model?.info.title ?? api.fileName}>
+              {model?.info.title || api.fileName}
+            </h2>
+          </div>
+          <p className="truncate text-xs text-slate-500" title={`${api.fileName} · id ${api.id}`}>
+            {model ? `v${model.info.version} · ` : ''}
+            {api.fileName}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-rose-700"
+          aria-label={`Remover ${model?.info.title ?? api.fileName}`}
+          title="Remover do projeto"
+          onClick={remove}
+        >
+          ×
+        </button>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
+        {model && !principal && (
+          <button type="button" className="rounded border border-slate-300 px-2 py-0.5 hover:bg-slate-50" onClick={makePrincipal}>
+            Tornar principal
+          </button>
+        )}
+        {result.diagnostics.length > 0 && (
+          <button
+            type="button"
+            className="text-slate-600 underline-offset-2 hover:underline"
+            aria-expanded={showDiagnostics}
+            onClick={() => setShowDiagnostics((v) => !v)}
+          >
+            {[
+              errors > 0 && `${errors} erro${errors > 1 ? 's' : ''}`,
+              warnings > 0 && `${warnings} aviso${warnings > 1 ? 's' : ''}`,
+              infos > 0 && `${infos} nota${infos > 1 ? 's' : ''}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </button>
+        )}
+      </div>
+
+      {showDiagnostics && <DiagnosticList diagnostics={result.diagnostics} />}
+
+      {model && (
+        <div className="border-t border-slate-100 pb-2">
+          {model.operations.length === 0 && <p className="px-3 pt-2 text-xs text-slate-500">Nenhuma operação.</p>}
+          {groupByTag(model).map(([tag, operations]) => (
+            <div key={tag} className="pt-2">
+              <div className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">{tag}</div>
+              <ul>
+                {operations.map((operation) => {
+                  const mappings = canvases[operation.operationId]?.mappings.length ?? 0;
+                  const selected = principal && selectedOperationId === operation.operationId;
+                  const content = (
+                    <>
+                      <MethodBadge method={operation.method} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-mono text-[11px]" title={operation.path}>
+                          {operation.path}
+                        </span>
+                        <span className="block truncate text-[10px] text-slate-500">{operation.operationId}</span>
+                      </span>
+                      {unsupportedBody(operation) && (
+                        <span className="shrink-0 rounded bg-amber-100 px-1 text-[10px] text-amber-800" title="Corpo em formato que a v1 não mapeia">
+                          não suportado
+                        </span>
+                      )}
+                      {principal && mappings > 0 && (
+                        <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-600">{mappings}</span>
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={operation.operationId}>
+                      {principal ? (
+                        <button
+                          type="button"
+                          className={`flex w-full items-center gap-2 px-3 py-1 text-left text-xs ${
+                            selected ? 'bg-emerald-50' : 'hover:bg-slate-50'
+                          }`}
+                          aria-current={selected ? 'true' : undefined}
+                          aria-label={`${operation.method.toUpperCase()} ${operation.path} (${operation.operationId})`}
+                          onClick={() => select(operation.operationId)}
+                        >
+                          {content}
+                        </button>
+                      ) : (
+                        <div
+                          className="flex cursor-grab items-center gap-2 px-3 py-1 text-xs hover:bg-slate-50 active:cursor-grabbing"
+                          draggable
+                          aria-label={`${operation.method.toUpperCase()} ${operation.path} (${operation.operationId}): arraste para o canvas`}
+                          title="Arraste para o canvas"
+                          onDragStart={(event) => onDragStart(event, operation)}
+                        >
+                          {content}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const SEVERITY_STYLES = {
+  error: 'text-rose-700',
+  warning: 'text-amber-700',
+  info: 'text-slate-600',
+} as const;
+
+function DiagnosticList({ diagnostics }: { diagnostics: Diagnostic[] }) {
+  return (
+    <ul className="max-h-48 space-y-1 overflow-auto border-t border-slate-100 px-3 py-2 text-[11px]">
+      {diagnostics.map((d, i) => (
+        <li key={i} className={SEVERITY_STYLES[d.severity]}>
+          <span>{d.message}</span>
+          <span className="block truncate font-mono text-[10px] text-slate-400" title={d.pointer}>
+            {d.pointer}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
