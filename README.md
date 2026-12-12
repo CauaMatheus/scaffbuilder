@@ -21,12 +21,14 @@ núcleo. As decisões de design, com o motivo de cada uma, estão em
   (URI, data/hora, parâmetros de escopo do token); operações das APIs secundárias são arrastadas
   da barra lateral, e os campos são ligados uns aos outros. As ligações mostram se os tipos são
   compatíveis, se precisam de conversão ou se são objetos inteiros, e cada chamada mostra em que
-  etapa roda. Um painel lista os problemas do endpoint, e a barra lateral marca os endpoints com
+  etapa roda. Uma lista pode virar um "Para cada", cujas chamadas rodam uma vez por item e cujo
+  resultado monta uma lista da saída; uma chamada pode ter uma condição (campo, operador e valor);
+  e as listas da saída mostram se podem usar streaming. Um painel lista os problemas do endpoint, e a barra lateral marca os endpoints com
   erros ou avisos. "Nova versão" troca uma spec por outra versão, mostrando antes o que muda. O
   projeto é salvo no navegador e pode ser exportado e aberto como `.scaffbuilder.json`.
 
-Ainda não existem: o canvas único (só o canvas por endpoint), o nó "Para cada", condições,
-transformações e a geração de código.
+Ainda não existem: o canvas único (só o canvas por endpoint), as transformações, as configurações
+por API (autenticação, limite de concorrência, tradução de erros) e a geração de código.
 
 ## Desenvolvimento
 

@@ -37,7 +37,7 @@ Motivo: specs e mapeamentos mudam; regerar tem que ser seguro e não pode apagar
 **D34. Arquivo de projeto.**
 JSON com versão de formato, contendo as specs embutidas, os mapeamentos, o layout do canvas e as opções de geração. As chaves são gravadas em ordem estável. A tela salva automaticamente no navegador e permite exportar e importar. O zip gerado inclui o arquivo de projeto, para que o projeto Java carregue a própria origem e possa ser regerado a partir dela.
 Motivo: o browser não guarda o caminho dos arquivos arrastados; a ordem estável dá diff limpo no git.
-O formato está em `packages/core/src/project.ts` (versão 2): as specs embutidas e, para cada operação da principal, um fluxo com as chamadas, as ligações e o layout (posições dos nós e campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
+O formato está em `packages/core/src/project.ts` (versão 3): as specs embutidas e, para cada operação da principal, um fluxo com as chamadas (e suas condições), os "Para cada", as ligações, as listas com streaming desligado e o layout (posições e tamanhos dos nós, campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, e os "Para cada", `loop-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
 
 **D35. Evolução das specs.**
 Quando uma spec já usada é trocada por uma versão nova (ex.: Accounts 2.5.0 → 2.5.1), as operações são casadas por `operationId` (ou método + path) e os campos pelo caminho. Um mapeamento cuja origem ou destino sumiu fica marcado como quebrado e bloqueia a geração até ser resolvido. A tela mostra o que mudou entre as duas versões.
@@ -58,6 +58,12 @@ A ordem das chamadas sai do grafo, e chamadas sem dependência entre si rodam em
 - Fan-out: um nó de grupo "Para cada" roda o subgrafo uma vez por item de um array, com limite de concorrência configurável por API.
 - Condicional: uma guarda simples (campo, operador, valor) decide se uma chamada acontece; quando não acontece, os campos que viriam dela ficam `null`. Condições mais complexas usam o nó de código livre. A escolha de variante de um `oneOf` usa o mesmo mecanismo.
 Motivo: sem fan-out, arrays de saída montados a partir de várias chamadas não podem ser mapeados no canvas; a própria spec do Accounts do Open Finance tem um caso de chamada condicional (`hasReservedBalance` → `/reserved-balances`).
+Como funciona (formato do projeto versão 3):
+- Um "Para cada" percorre uma lista de origem (da resposta de uma chamada ou da entrada da principal) e pode ter uma lista de resultado, que recebe um elemento por item. As chamadas colocadas dentro dele rodam uma vez por item.
+- Um campo de item só pode ir para uma chamada do mesmo "Para cada" ou para os itens da lista de resultado. O resultado de uma chamada que roda por item também só pode ir para dentro do mesmo "Para cada" ou para a lista de resultado.
+- Sem "Para cada", uma lista de destino pode ser montada item a item a partir de uma lista de origem (D8), desde que todos os itens venham da mesma lista. Um valor único ligado a um campo de item é repetido em todos os itens.
+- A condição de uma chamada é campo + operador (é igual a, é diferente de, é um destes, é verdadeiro, é falso, existe, não existe) + valor. O campo da condição conta como dependência para as etapas (D6); um campo obrigatório que vem de uma chamada condicional gera aviso, porque pode ficar sem valor.
+Ainda não implementado: a escolha da variante de um `oneOf` por condição e o limite de concorrência, que fica junto das configurações por API (D14).
 
 **D10. Transformações: um catálogo neutro de funções e também código livre.**
 O catálogo (conversão de tipo, formatação de decimal e data, concatenação, constante, default, coalesce) é implementado por cada Factory.
@@ -159,6 +165,7 @@ Restrições, conferidas na geração (o canvas mostra o motivo quando alguma fa
 Em endpoints com streaming, os hooks recebem um item por vez (retornar `null` descarta o item), e os campos fora do array (como `links` e `meta`) são escritos depois dele.
 Trade-off aceito: depois do primeiro byte o status 200 já foi enviado. Se a secundária falhar no meio da lista, a conexão é abortada e o cliente recebe uma resposta incompleta, sem o envelope de erro da spec. Por isso o código gerado faz antes do primeiro byte tudo o que pode falhar.
 A verificar na implementação: se o REST client do Quarkus entrega o corpo da resposta como stream sem lê-lo inteiro antes. Se não entregar, os endpoints com streaming usam o `java.net.http.HttpClient` do JDK.
+No núcleo, isso é uma análise: para cada lista da resposta da principal montada item a item, ele diz se o streaming é possível e, se não for, por quê. A tela mostra "streaming", "sem streaming" (desligado pela pessoa) ou "em memória" (com o motivo). O streaming vem ligado quando é possível e pode ser desligado lista a lista; a escolha fica no arquivo de projeto.
 
 **D31. Projeção ligada por padrão, configurável por API.** O DTO de uma secundária só tem os campos que algum mapeamento usa; o parser pula os outros sem criar objetos. Um campo pode ser marcado como "manter no DTO" para uso em hooks.
 Motivo: corta cerca de 30% da memória por item numa resposta típica, e vale também dentro do streaming. Adicionar um mapeamento só acrescenta campos; remover um que um hook usava quebra na compilação, não em produção.
