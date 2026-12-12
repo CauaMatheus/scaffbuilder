@@ -54,6 +54,10 @@ describe('endereçamento de campos', () => {
       'size',
     ]);
     expect(childrenOf(features, { kind: 'primitive', type: 'string' }, 'x')).toEqual([]);
+    // Numa lista de valores simples, o próprio item é o campo.
+    expect(childrenOf(features, { kind: 'array', items: { kind: 'primitive', type: 'string' } }, 'body.ids')).toEqual([
+      { label: 'item', path: 'body.ids[]', type: { kind: 'primitive', type: 'string' }, required: true },
+    ]);
   });
 
   it('resolve campos profundos e recusa os que não existem', () => {

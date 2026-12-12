@@ -80,9 +80,15 @@ export function objectProperties(model: ApiModel, name: string): PropertyModel[]
 /** Filhos de um campo do tipo `type`, que está no caminho `path`. */
 export function childrenOf(model: ApiModel, type: TypeRef, path: string): FieldInfo[] {
   switch (type.kind) {
-    case 'array':
-      // Os campos do item aparecem direto sob o array: `data` → `data[].accountId`.
-      return type.items.kind === 'named' || type.items.kind === 'map' ? childrenOf(model, type.items, `${path}[]`) : [];
+    case 'array': {
+      // Os campos do item aparecem direto sob o array: `data` → `data[].accountId`. Numa lista de
+      // valores simples (ou de listas), o próprio item é o campo: `ids` → `ids[]`.
+      const named = type.items.kind === 'named' ? findType(model, type.items.name) : undefined;
+      if (named?.kind === 'object' || named?.kind === 'union' || type.items.kind === 'map') {
+        return childrenOf(model, type.items, `${path}[]`);
+      }
+      return [{ label: 'item', path: `${path}[]`, type: type.items, required: true }];
+    }
     case 'map':
       return type.values.kind === 'named' ? childrenOf(model, type.values, `${path}{}`) : [];
     case 'named': {
