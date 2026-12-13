@@ -71,6 +71,11 @@ export function exampleOf(node: Record<string, unknown>): { example?: unknown } 
   return Object.hasOwn(node, 'example') ? { example: node.example } : {};
 }
 
+/** `description` e `example` de um schema que não vira tipo nomeado (D47). */
+function docOf(node: Record<string, unknown>): { description?: string; example?: unknown } {
+  return { ...(typeof node.description === 'string' ? { description: node.description } : {}), ...exampleOf(node) };
+}
+
 function extractConstraints(node: Record<string, unknown>): Constraints | undefined {
   const c: Constraints = {};
   const numberKeys = ['minLength', 'maxLength', 'minimum', 'maximum', 'multipleOf', 'minItems', 'maxItems'] as const;
@@ -217,7 +222,7 @@ export class SchemaBuilder {
           kind: 'array',
           items: this.typeFor(node.items ?? {}, child(pointer, 'items'), `${naming.name}Item`),
           ...(constraints ? { constraints } : {}),
-          ...exampleOf(node),
+          ...docOf(node),
         },
         nullable,
       );
@@ -238,7 +243,7 @@ export class SchemaBuilder {
           type: type as PrimitiveKind,
           ...(format !== undefined ? { format } : {}),
           ...(constraints ? { constraints } : {}),
-          ...exampleOf(node),
+          ...docOf(node),
           ...(extensions ? { extensions } : {}),
         },
         nullable,
@@ -373,7 +378,7 @@ export class SchemaBuilder {
       const values: TypeRef = typedAdditional
         ? this.typeFor(additional, child(pointer, 'additionalProperties'), `${naming.name}Value`)
         : { kind: 'any' };
-      return { kind: 'map', values, ...(constraints ? { constraints } : {}), ...exampleOf(node) };
+      return { kind: 'map', values, ...(constraints ? { constraints } : {}), ...docOf(node) };
     }
 
     const ref = this.declareNamed(pointer, naming, 'object');

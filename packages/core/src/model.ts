@@ -72,6 +72,8 @@ export type TypeRef = PrimitiveRef | ArrayRef | MapRef | NamedRef | AnyRef;
 
 interface TypeRefBase {
   nullable?: boolean;
+  /** `description` do schema, quando ele não é um tipo nomeado (primitivo, lista ou mapa). */
+  description?: string;
   /** `example` do schema (só em schemas inline; um `$ref` não tem irmãos no OpenAPI 3.0). */
   example?: unknown;
 }
