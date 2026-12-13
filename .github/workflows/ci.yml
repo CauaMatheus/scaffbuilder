@@ -54,7 +54,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-          cache: maven
+
+      # Não há pom.xml no repositório (os projetos são gerados na hora); a chave sai das
+      # versões que o gerador escreve no pom.
+      - name: Cache do Maven
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ hashFiles('packages/java-quarkus/src/options.ts', 'packages/java-quarkus/src/project.ts') }}
+          restore-keys: maven-
 
       - run: pnpm install --frozen-lockfile
 
