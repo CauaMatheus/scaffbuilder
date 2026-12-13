@@ -53,7 +53,7 @@ pnpm fixtures   # baixa as specs do Open Finance usadas nos testes
 pnpm test
 pnpm typecheck
 pnpm dev        # abre a tela em http://localhost:5173
-pnpm check:java # gera os projetos Java dos cenários de referência e roda o build do Maven
+pnpm check:java # gera os projetos Java dos cenários de referência, roda o build do Maven e compara a documentação OpenAPI gerada com a spec
 ```
 
 O `pnpm check:java` precisa de Java 25 e Maven. Para olhar um projeto gerado:
