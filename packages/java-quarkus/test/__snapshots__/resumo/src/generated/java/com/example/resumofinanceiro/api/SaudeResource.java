@@ -14,6 +14,11 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Map;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**
@@ -33,8 +38,18 @@ public class SaudeResource {
     @GET
     @Path("/saude")
     @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "verificarSaude")
+    @APIResponse(
+        responseCode = "200",
+        description = "Serviço no ar",
+        content = @Content(
+            mediaType = "application/json",
+            schema = @Schema(implementation = VerificarSaudeResponse200DTO.class)
+        )
+    )
     public RestResponse<VerificarSaudeResponse200DTO> verificarSaude(
-            @Context UriInfo uriInfo) {
+            @Context
+            UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
         return service.verificarSaude(context);
     }

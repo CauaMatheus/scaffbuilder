@@ -2,7 +2,9 @@
 package com.example.casosdificeis.dto.server;
 
 import jakarta.validation.constraints.NotNull;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "Gato")
 public record GatoDTO(
     @NotNull
     String tipo,

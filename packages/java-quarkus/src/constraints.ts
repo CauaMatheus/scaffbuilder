@@ -17,6 +17,26 @@ function javaIncompatibility(pattern: string): string | undefined {
   return undefined;
 }
 
+/** Formatos cujo tipo Java já valida o valor; o `pattern` deles não vira `@Pattern`. */
+const PATTERN_FREE_FORMATS = new Set(['date', 'date-time', 'uuid']);
+
+/** Por que um `pattern` da spec não pode virar `@Pattern`, ou `undefined` se pode. */
+function patternProblem(pattern: string): string | undefined {
+  try {
+    new RegExp(pattern, 'u');
+    return javaIncompatibility(pattern);
+  } catch {
+    return 'não é uma regex válida';
+  }
+}
+
+/** O `@Pattern` gerado é o `pattern` da spec sem mudança (nem ajustado, nem ignorado). */
+export function patternKeptAsIs(ref: TypeRef): boolean {
+  if (ref.kind !== 'primitive' || ref.type !== 'string' || ref.constraints?.pattern === undefined) return true;
+  const pattern = ref.constraints.pattern;
+  return !PATTERN_FREE_FORMATS.has(ref.format ?? '') && patternProblem(pattern) === undefined && javaPattern(pattern) === pattern;
+}
+
 /**
  * Regex para `@Pattern`, que exige casar a string inteira. No OpenAPI o padrão casa em qualquer
  * posição; padrões sem `^...$` ficam entre `.*` para manter esse sentido.
@@ -25,6 +45,8 @@ export function javaPattern(pattern: string): string {
   const anchored = pattern.startsWith('^') && pattern.endsWith('$') && !pattern.endsWith('\\$');
   return anchored ? pattern : `(?s).*(?:${pattern}).*`;
 }
+
+const isInt = (value: number | undefined) => value === undefined || Number.isInteger(value);
 
 function decimal(value: number): string {
   return Number.isInteger(value) ? String(value) : String(value);
@@ -52,24 +74,19 @@ export function constraintAnnotations(
         const args = [c.minLength !== undefined ? `min = ${c.minLength}` : '', c.maxLength !== undefined ? `max = ${c.maxLength}` : ''].filter(Boolean);
         annotations.push(`@${file.use(`${V}.Size`)}(${args.join(', ')})`);
       }
-      if (c.pattern !== undefined && ref.format !== 'date' && ref.format !== 'date-time' && ref.format !== 'uuid') {
-        let problem: string | undefined;
-        try {
-          new RegExp(c.pattern, 'u');
-          problem = javaIncompatibility(c.pattern);
-        } catch {
-          problem = 'não é uma regex válida';
-        }
+      if (c.pattern !== undefined && !PATTERN_FREE_FORMATS.has(ref.format ?? '')) {
+        const problem = patternProblem(c.pattern);
         if (problem) {
           ctx.warnOnce(`pattern-${where}`, `O pattern de ${where} foi ignorado: ${problem} (D36).`);
         } else {
           annotations.push(`@${file.use(`${V}.Pattern`)}(regexp = ${stringLiteral(javaPattern(c.pattern))})`);
         }
       }
-    } else if (ref.type === 'integer') {
-      if (c.minimum !== undefined) annotations.push(`@${file.use(`${V}.Min`)}(${Math.ceil(c.minimum) + (c.exclusiveMinimum ? 1 : 0)}L)`);
-      if (c.maximum !== undefined) annotations.push(`@${file.use(`${V}.Max`)}(${Math.floor(c.maximum) - (c.exclusiveMaximum ? 1 : 0)}L)`);
-    } else if (ref.type === 'number') {
+    } else if (ref.type === 'integer' && !c.exclusiveMinimum && !c.exclusiveMaximum && isInt(c.minimum) && isInt(c.maximum)) {
+      if (c.minimum !== undefined) annotations.push(`@${file.use(`${V}.Min`)}(${c.minimum}L)`);
+      if (c.maximum !== undefined) annotations.push(`@${file.use(`${V}.Max`)}(${c.maximum}L)`);
+    } else if (ref.type === 'integer' || ref.type === 'number') {
+      // Limites exclusivos (ou não inteiros) usam @DecimalMin/@DecimalMax, que guardam o valor da spec (D36, D47).
       if (c.minimum !== undefined) {
         annotations.push(`@${file.use(`${V}.DecimalMin`)}(value = "${decimal(c.minimum)}"${c.exclusiveMinimum ? ', inclusive = false' : ''})`);
       }

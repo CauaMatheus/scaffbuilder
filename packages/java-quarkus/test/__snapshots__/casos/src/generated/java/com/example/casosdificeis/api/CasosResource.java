@@ -17,6 +17,12 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Map;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**
@@ -37,9 +43,26 @@ public class CasosResource {
     @Path("/casos")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "criarCaso")
+    @APIResponse(
+        responseCode = "201",
+        description = "Caso criado",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = CasoDTO.class))
+    )
     public RestResponse<CasoDTO> criarCaso(
-            @NotNull @Valid CasoDTO body,
-            @Context UriInfo uriInfo) {
+            @RequestBody(
+                required = true,
+                content = @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = CasoDTO.class)
+                )
+            )
+            @NotNull
+            @Valid
+            CasoDTO body,
+
+            @Context
+            UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
         return service.criarCaso(context, body);
     }

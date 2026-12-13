@@ -3,14 +3,19 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Subtipo de conta (vide Enum): Conta individual - possui um único titular Conta conjunta simples
- * - onde as movimentações financeiras só podem serem realizadas mediante autorização de TODOS os
- * correntistas da conta. Conta conjunta solidária - é a modalidade cujos titulares podem realizar
- * movimentações de forma isolada, isto é, sem que seja necessária a autorização dos demais
- * titulares
- */
+@Schema(
+    name = "EnumAccountSubType",
+    description = """
+        Subtipo de conta (vide Enum):\s
+        Conta individual - possui um único titular
+        Conta conjunta simples - onde as movimentações financeiras só podem serem realizadas mediante autorização de TODOS os correntistas da conta.
+        Conta conjunta solidária - é a modalidade cujos titulares podem realizar movimentações de forma isolada, isto é, sem que seja necessária a autorização dos demais titulares
+        """,
+    enumeration = {"INDIVIDUAL", "CONJUNTA_SIMPLES", "CONJUNTA_SOLIDARIA"},
+    example = "INDIVIDUAL"
+)
 public enum EnumAccountSubType {
     INDIVIDUAL("INDIVIDUAL"),
     CONJUNTA_SIMPLES("CONJUNTA_SIMPLES"),

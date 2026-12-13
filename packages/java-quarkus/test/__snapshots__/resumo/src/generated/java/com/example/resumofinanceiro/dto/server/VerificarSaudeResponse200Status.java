@@ -3,7 +3,9 @@ package com.example.resumofinanceiro.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "VerificarSaudeResponse200Status", enumeration = {"UP", "DOWN"})
 public enum VerificarSaudeResponse200Status {
     UP("UP"),
     DOWN("DOWN");

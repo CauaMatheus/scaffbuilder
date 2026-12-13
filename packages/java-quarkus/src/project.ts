@@ -3,6 +3,7 @@
 import { serializeProject, type ArtifactGenerator, type GeneratedFile } from '@scaffbuilder/core';
 import type { ClientInfo, JavaContext } from './context.ts';
 import { errorResponsesFile } from './errors.ts';
+import { openApiConfig, openApiFiles } from './openapi.ts';
 import { JAVA_RELEASE, QUARKUS_VERSION } from './options.ts';
 import { sharedFiles } from './shared.ts';
 
@@ -43,6 +44,7 @@ export function dependencies(ctx: JavaContext): Dependency[] {
   const deps: Dependency[] = [
     { artifactId: 'quarkus-rest-jackson', reason: 'endpoints da principal' },
     { artifactId: 'quarkus-hibernate-validator', reason: 'Bean Validation (D36)' },
+    { artifactId: 'quarkus-smallrye-openapi', reason: 'documentação OpenAPI gerada das anotações, em /q/openapi (D47)' },
     { artifactId: 'quarkus-smallrye-context-propagation', reason: 'contexto da requisição nas chamadas em paralelo (D16)' },
     { artifactId: 'quarkus-arc', reason: 'CDI' },
   ];
@@ -277,6 +279,7 @@ function generatedConfig(ctx: JavaContext): string {
   const basePath = principalBasePath(ctx);
   if (basePath) lines.push('# Caminho base da principal (servidor da spec)', `quarkus.rest.path=${basePath}`, '');
   lines.push('# Campos sem valor não aparecem no JSON: no OpenAPI 3.0, null só vale com nullable: true', 'quarkus.jackson.serialization-inclusion=non-null', '');
+  lines.push(...openApiConfig(ctx, basePath), '');
 
   if (ctx.principalOidc) {
     const model = ctx.plan.principal.model;
@@ -396,6 +399,7 @@ export class ProjectGenerator implements ArtifactGenerator<JavaContext> {
   generate(ctx: JavaContext): GeneratedFile[] {
     const files: GeneratedFile[] = [
       ...sharedFiles(ctx),
+      ...openApiFiles(ctx, principalBasePath(ctx)),
       errorResponsesFile(ctx),
       { path: 'src/generated/resources/META-INF/microprofile-config.properties', content: generatedConfig(ctx) },
       { path: 'src/generated/scaffbuilder.json', content: serializeProject(ctx.plan.project) },

@@ -3,13 +3,19 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Indicador da transação: - Transação efetivada: a transação atinge esse status quando o
- * `transactionId` torna-se imutável; - Lançamento futuro: a transação será efetivada em momento
- * futuro, ou seja, o `transactionId` pode mudar; - Transação processando: a transação está em
- * processamento, ou seja, o `transactionId` pode mudar.
- */
+@Schema(
+    name = "EnumCompletedAuthorisedPaymentIndicator",
+    description = """
+        Indicador da transação:\s
+          - Transação efetivada: a transação atinge esse status quando o `transactionId` torna-se imutável;
+          - Lançamento futuro: a transação será efetivada em momento futuro, ou seja, o `transactionId` pode mudar;
+          - Transação processando: a transação está em processamento, ou seja, o `transactionId` pode mudar.
+        """,
+    enumeration = {"TRANSACAO_EFETIVADA", "LANCAMENTO_FUTURO", "TRANSACAO_PROCESSANDO"},
+    example = "TRANSACAO_EFETIVADA"
+)
 public enum EnumCompletedAuthorisedPaymentIndicator {
     TRANSACAO_EFETIVADA("TRANSACAO_EFETIVADA"),
     LANCAMENTO_FUTURO("LANCAMENTO_FUTURO"),

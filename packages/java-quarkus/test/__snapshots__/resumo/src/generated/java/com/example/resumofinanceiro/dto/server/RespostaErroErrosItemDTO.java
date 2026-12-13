@@ -2,7 +2,9 @@
 package com.example.resumofinanceiro.dto.server;
 
 import jakarta.validation.constraints.NotNull;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "RespostaErroErrosItem")
 public record RespostaErroErrosItemDTO(
     @NotNull
     String codigo,

@@ -5,7 +5,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ResponseErrorMetaSingle")
 public record ResponseErrorMetaSingleDTO(
     @NotNull
     @Size(min = 1, max = 13)

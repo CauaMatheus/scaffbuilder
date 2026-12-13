@@ -28,6 +28,7 @@ src/generated/java/com/example/casosdificeis/shared/RequestContext.java
 src/generated/java/com/example/casosdificeis/shared/RequestContexts.java
 src/generated/java/com/example/casosdificeis/shared/Tasks.java
 src/generated/java/com/example/casosdificeis/shared/UtcDateTime.java
+src/generated/java/com/example/casosdificeis/shared/package-info.java
 src/generated/resources/META-INF/microprofile-config.properties
 src/generated/scaffbuilder.json
 src/main/docker/Dockerfile.jvm

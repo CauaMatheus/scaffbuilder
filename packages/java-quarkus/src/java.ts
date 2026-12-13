@@ -149,10 +149,18 @@ export class JavaFile {
     this.names.set(simple, `${this.pkg}.${simple}`);
   }
 
-  render(body: string): string {
+  private importBlock(): string {
     const imports = [...this.imports].sort();
-    const importBlock = imports.length > 0 ? `${imports.map((i) => `import ${i};`).join('\n')}\n\n` : '';
-    return `${GENERATED_HEADER}\npackage ${this.pkg};\n\n${importBlock}${body.trimEnd()}\n`;
+    return imports.length > 0 ? `${imports.map((i) => `import ${i};`).join('\n')}\n\n` : '';
+  }
+
+  render(body: string): string {
+    return `${GENERATED_HEADER}\npackage ${this.pkg};\n\n${this.importBlock()}${body.trimEnd()}\n`;
+  }
+
+  /** `package-info.java`: as anotações do pacote vêm antes da declaração `package`. */
+  renderPackageInfo(annotations: string): string {
+    return `${GENERATED_HEADER}\n${annotations.trimEnd()}\npackage ${this.pkg};\n\n${this.importBlock()}`.trimEnd() + '\n';
   }
 }
 

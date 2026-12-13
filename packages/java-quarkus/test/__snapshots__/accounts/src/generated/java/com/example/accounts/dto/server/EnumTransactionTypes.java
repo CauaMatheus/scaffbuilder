@@ -3,14 +3,40 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * O campo deve classificar a transação em um dos tipos descritos. O transmissor deve classificar
- * as transações disponíveis associando-a a um dos itens do Enum listado neste campo. A opção
- * OUTROS só deve ser utilizada para os casos em que de fato a transação compartilhada não possa
- * ser classificada como um dos itens deste Enum. Por exemplo no caso de recebimento de pensão
- * alimentícia.
- */
+@Schema(
+    name = "EnumTransactionTypes",
+    description = """
+        O campo deve classificar a transação em um dos tipos descritos.\s
+        O transmissor deve classificar as transações disponíveis associando-a a um dos itens do Enum listado neste campo.\s
+        A opção OUTROS só deve ser utilizada para os casos em que de fato a transação compartilhada não possa ser classificada como um dos itens deste Enum.\s
+        Por exemplo no caso de recebimento de pensão alimentícia.
+        """,
+    enumeration = {
+        "TED",
+        "DOC",
+        "PIX",
+        "TRANSFERENCIA_MESMA_INSTITUICAO",
+        "BOLETO",
+        "CONVENIO_ARRECADACAO",
+        "PACOTE_TARIFA_SERVICOS",
+        "TARIFA_SERVICOS_AVULSOS",
+        "FOLHA_PAGAMENTO",
+        "DEPOSITO",
+        "SAQUE",
+        "CARTAO",
+        "ENCARGOS_JUROS_CHEQUE_ESPECIAL",
+        "RENDIMENTO_APLIC_FINANCEIRA",
+        "PORTABILIDADE_SALARIO",
+        "APLICACAO_FINANCEIRA",
+        "RESGATE_APLIC_FINANCEIRA",
+        "OPERACAO_CREDITO",
+        "TRANSFERENCIA_SALDO_RESERVADO",
+        "OUTROS"
+    },
+    example = "PIX"
+)
 public enum EnumTransactionTypes {
     TED("TED"),
     DOC("DOC"),

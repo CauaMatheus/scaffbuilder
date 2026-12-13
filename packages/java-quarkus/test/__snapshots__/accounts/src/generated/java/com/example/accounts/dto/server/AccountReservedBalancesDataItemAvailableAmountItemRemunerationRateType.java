@@ -3,10 +3,14 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Tipo da taxa de remuneração (linear ou exponencial)
- */
+@Schema(
+    name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType",
+    description = "Tipo da taxa de remuneração (linear ou exponencial)",
+    enumeration = {"LINEAR", "EXPONENCIAL"},
+    example = "LINEAR"
+)
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType {
     LINEAR("LINEAR"),
     EXPONENCIAL("EXPONENCIAL");

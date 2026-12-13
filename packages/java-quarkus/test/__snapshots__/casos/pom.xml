@@ -42,6 +42,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-hibernate-validator</artifactId>
         </dependency>
+        <!-- documentação OpenAPI gerada das anotações, em /q/openapi (D47) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-openapi</artifactId>
+        </dependency>
         <!-- contexto da requisição nas chamadas em paralelo (D16) -->
         <dependency>
             <groupId>io.quarkus</groupId>

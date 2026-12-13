@@ -3,10 +3,14 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Base de cálculo (dias úteis ou dias corridos)
- */
+@Schema(
+    name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation",
+    description = "Base de cálculo (dias úteis ou dias corridos)",
+    enumeration = {"DIAS_UTEIS", "DIAS_CORRIDOS"},
+    example = "DIAS_UTEIS"
+)
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation {
     DIAS_UTEIS("DIAS_UTEIS"),
     DIAS_CORRIDOS("DIAS_CORRIDOS");

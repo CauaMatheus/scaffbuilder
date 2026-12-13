@@ -3,10 +3,14 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Periodicidade da taxa de remuneração (mensal, anual, diário, semestral)
- */
+@Schema(
+    name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity",
+    description = "Periodicidade da taxa de remuneração (mensal, anual, diário, semestral)",
+    enumeration = {"MENSAL", "ANUAL", "DIARIO", "SEMESTRAL"},
+    example = "MENSAL"
+)
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity {
     MENSAL("MENSAL"),
     ANUAL("ANUAL"),

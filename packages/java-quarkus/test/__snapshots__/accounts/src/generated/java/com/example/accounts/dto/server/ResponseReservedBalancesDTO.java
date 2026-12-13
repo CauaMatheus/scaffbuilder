@@ -5,8 +5,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ResponseReservedBalances")
 public record ResponseReservedBalancesDTO(
+    @Schema(description = "Lista de caixinhas/reservas")
     @NotNull
     @Size(min = 0)
     List<@Valid AccountReservedBalancesDataItemDTO> data,

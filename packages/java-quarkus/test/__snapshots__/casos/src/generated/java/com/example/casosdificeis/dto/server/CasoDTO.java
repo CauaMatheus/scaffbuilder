@@ -3,9 +3,8 @@ package com.example.casosdificeis.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -13,7 +12,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "Caso")
 public record CasoDTO(
     @JsonProperty("class")
     @NotNull
@@ -21,17 +22,19 @@ public record CasoDTO(
     String class_,
 
     @JsonProperty("default")
-    @Min(1L)
-    @Max(10L)
+    @DecimalMin(value = "0", inclusive = false)
+    @DecimalMax(value = "10")
     Integer default_,
 
     @JsonProperty("x-valor")
     @DecimalMin(value = "0.5")
     BigDecimal xValor,
 
+    @Schema(pattern = "\\d{3}")
     @Pattern(regexp = "(?s).*(?:\\d{3}).*")
     String codigo,
 
+    @Schema(pattern = "^[^]+$")
     String livre,
 
     @Size(max = 5)
@@ -45,8 +48,10 @@ public record CasoDTO(
 
     List<@Valid PetDTO> pets,
 
+    @Schema(implementation = String.class, format = "date-time")
     LocalDateTime quando,
 
+    @Schema(implementation = String.class, format = "date")
     LocalDate dia
 ) {
 }

@@ -3,10 +3,27 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Índice utilizado como referência para remuneração da reserva
- */
+@Schema(
+    name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationIndexer",
+    description = "Índice utilizado como referência para remuneração da reserva",
+    enumeration = {
+        "CDI",
+        "DI",
+        "TR",
+        "IPCA",
+        "IGP_M",
+        "IGP_DI",
+        "INPC",
+        "BCP",
+        "TLC",
+        "SELIC",
+        "PRE_FIXADO",
+        "OUTROS"
+    },
+    example = "CDI"
+)
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationIndexer {
     CDI("CDI"),
     DI("DI"),

@@ -2,10 +2,14 @@
 package com.example.accounts.dto.server;
 
 import jakarta.validation.Valid;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Conjunto de informações da Conta de: depósito à vista
- */
+@Schema(
+    name = "AccountOverdraftLimitsData",
+    description = """
+        Conjunto de informações da Conta de: depósito à vista
+        """
+)
 public record AccountOverdraftLimitsDataDTO(
     @Valid
     AccountOverdraftLimitsDataOverdraftContractedLimitDTO overdraftContractedLimit,

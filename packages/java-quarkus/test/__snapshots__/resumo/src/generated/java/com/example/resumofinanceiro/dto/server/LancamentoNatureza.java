@@ -3,7 +3,9 @@ package com.example.resumofinanceiro.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "LancamentoNatureza", enumeration = {"CREDITO", "DEBITO"})
 public enum LancamentoNatureza {
     CREDITO("CREDITO"),
     DEBITO("DEBITO");

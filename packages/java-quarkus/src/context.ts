@@ -13,6 +13,7 @@ import {
   type GroupPlan,
   type NamedType,
   type OperationModel,
+  type PropertyModel,
   type TypeRef,
   type TypeUse,
 } from '@scaffbuilder/core';
@@ -35,6 +36,8 @@ export interface PropertyInfo {
   type: TypeRef;
   required: boolean;
   description?: string;
+  /** A propriedade como está na spec (obrigatória, só leitura, descontinuada…), para a documentação (D47). */
+  model: PropertyModel;
 }
 
 /** Como um tipo nomeado vira Java (D18). `object`: união que não dá para modelar, usada como `Object`. */
@@ -327,6 +330,7 @@ export class JavaContext {
             type: p.type,
             required: p.required && !p.type.nullable,
             ...(p.description ? { description: p.description } : {}),
+            model: p,
           }));
         if (type.additionalProperties.kind === 'typed') {
           this.warnOnce(`additional-${model.info.title}-${type.name}`, `As propriedades adicionais de ${type.name} (${model.info.title}) são ignoradas pelo DTO gerado.`, 'info');

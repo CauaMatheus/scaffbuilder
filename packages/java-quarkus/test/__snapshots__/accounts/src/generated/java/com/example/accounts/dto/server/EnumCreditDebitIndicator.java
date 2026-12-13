@@ -3,13 +3,18 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Indicador do tipo de lançamento: Débito (no extrato) Em um extrato bancário, os débitos,
- * marcados com a letra “D” ao lado do valor registrado, informam as saídas de dinheiro na
- * conta-corrente. Crédito (no extrato) Em um extrato bancário, os créditos, marcados com a letra
- * “C” ao lado do valor registrado, informam as entradas de dinheiro na conta-corrente.
- */
+@Schema(
+    name = "EnumCreditDebitIndicator",
+    description = """
+        Indicador do tipo de lançamento:\s
+        Débito (no extrato) Em um extrato bancário, os débitos, marcados com a letra “D” ao lado do valor registrado, informam as saídas de dinheiro na conta-corrente.
+        Crédito (no extrato) Em um extrato bancário, os créditos, marcados com a letra “C” ao lado do valor registrado, informam as entradas de dinheiro na conta-corrente.
+        """,
+    enumeration = {"CREDITO", "DEBITO"},
+    example = "DEBITO"
+)
 public enum EnumCreditDebitIndicator {
     CREDITO("CREDITO"),
     DEBITO("DEBITO");

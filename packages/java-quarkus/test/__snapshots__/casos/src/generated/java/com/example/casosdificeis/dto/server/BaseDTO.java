@@ -5,10 +5,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "Base")
 public class BaseDTO {
 
     @JsonProperty("id")
+    @Schema(implementation = String.class, format = "uuid")
     @NotNull
     private final UUID id;
 

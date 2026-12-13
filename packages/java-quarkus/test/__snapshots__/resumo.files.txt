@@ -41,12 +41,14 @@ src/generated/java/com/example/resumofinanceiro/shared/ErrorResponses.java
 src/generated/java/com/example/resumofinanceiro/shared/Guards.java
 src/generated/java/com/example/resumofinanceiro/shared/JacksonCustomizer.java
 src/generated/java/com/example/resumofinanceiro/shared/Nulls.java
+src/generated/java/com/example/resumofinanceiro/shared/OpenApiPaths.java
 src/generated/java/com/example/resumofinanceiro/shared/OutputValidator.java
 src/generated/java/com/example/resumofinanceiro/shared/Parallel.java
 src/generated/java/com/example/resumofinanceiro/shared/RequestContext.java
 src/generated/java/com/example/resumofinanceiro/shared/RequestContexts.java
 src/generated/java/com/example/resumofinanceiro/shared/Tasks.java
 src/generated/java/com/example/resumofinanceiro/shared/UtcDateTime.java
+src/generated/java/com/example/resumofinanceiro/shared/package-info.java
 src/generated/resources/META-INF/microprofile-config.properties
 src/generated/scaffbuilder.json
 src/main/docker/Dockerfile.jvm

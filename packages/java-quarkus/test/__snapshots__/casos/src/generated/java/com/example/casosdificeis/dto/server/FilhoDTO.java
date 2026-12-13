@@ -4,7 +4,9 @@ package com.example.casosdificeis.dto.server;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "Filho")
 public class FilhoDTO extends BaseDTO {
 
     @JsonProperty("nome")

@@ -5,7 +5,9 @@ import { contextFields, type ArtifactGenerator, type GeneratedFile, type Operati
 import { annotatedType, constraintAnnotations } from './constraints.ts';
 import type { GroupInfo, JavaContext } from './context.ts';
 import { groupCode } from './flows.ts';
-import { javadoc, javaSource, JavaFile, stringLiteral } from './java.ts';
+import { render, renderLines } from './annotations.ts';
+import { javaSource, JavaFile, stringLiteral } from './java.ts';
+import { operationAnnotations, parameterAnnotation, requestBodyAnnotation } from './openapi.ts';
 import { endpointSignature } from './operations.ts';
 
 const RS = 'jakarta.ws.rs';
@@ -32,26 +34,37 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile {
     const operation = sig.operation;
     const verb = HTTP_METHODS[operation.method];
     if (!verb) ctx.warnOnce(`verb-principal-${operation.operationId}`, `O método HTTP ${operation.method.toUpperCase()} de ${operation.operationId} não é suportado.`);
+    // Resumo e descrição ficam no @Operation, que vira a documentação (D47), em vez de um Javadoc.
     const lines: string[] = [];
-    const doc = javadoc(operation.summary ?? operation.description, '    ');
-    if (doc) lines.push(doc.trimEnd());
     lines.push(`    @${file.use(`${RS}.${verb ?? 'GET'}`)}`, `    @${file.use(`${RS}.Path`)}(${stringLiteral(operation.path)})`);
     if (sig.response) lines.push(`    @${file.use(`${RS}.Produces`)}(${json})`);
     if (sig.body) lines.push(`    @${file.use(`${RS}.Consumes`)}(${json})`);
     const alternatives = scopeAlternatives(ctx, operation);
     if (alternatives) lines.push(`    @${file.use('io.quarkus.security.Authenticated')}`);
     if (operation.deprecated) lines.push('    @Deprecated');
+    lines.push(...renderLines(operationAnnotations(ctx, operation, file), '    '));
 
+    // Um parâmetro por bloco, cada anotação na sua linha, como nos DTOs.
+    const indent = '            ';
     const params = sig.params.map((p) => {
       const annotation = file.use(`${RS}.${PARAM_ANNOTATION[p.model.in as 'path' | 'query' | 'header']}`);
-      const constraints = constraintAnnotations(ctx, principal.model, p.model.type, p.model.required, file, `${operation.operationId} › ${p.model.name}`);
-      return [`@${annotation}(${stringLiteral(p.model.name)})`, ...constraints, annotatedType(ctx, principal, p.model.type, file, `${operation.operationId} › ${p.model.name}`, true), p.java].join(' ');
+      const where = `${operation.operationId} › ${p.model.name}`;
+      return [
+        `@${annotation}(${stringLiteral(p.model.name)})`,
+        render(parameterAnnotation(ctx, p.model, file), indent),
+        ...constraintAnnotations(ctx, principal.model, p.model.type, p.model.required, file, where),
+        `${annotatedType(ctx, principal, p.model.type, file, where, true)} ${p.java}`,
+      ];
     });
     if (sig.body) {
-      const constraints = constraintAnnotations(ctx, principal.model, sig.body.type, sig.body.required, file, `${operation.operationId} › corpo`);
-      params.push([...constraints, annotatedType(ctx, principal, sig.body.type, file, `${operation.operationId} › corpo`), sig.body.java].join(' '));
+      const where = `${operation.operationId} › corpo`;
+      params.push([
+        render(requestBodyAnnotation(ctx, operation.requestBody!, file), indent),
+        ...constraintAnnotations(ctx, principal.model, sig.body.type, sig.body.required, file, where),
+        `${annotatedType(ctx, principal, sig.body.type, file, where)} ${sig.body.java}`,
+      ]);
     }
-    params.push(`@${file.use(`${RS}.core.Context`)} ${file.use(`${RS}.core.UriInfo`)} uriInfo`);
+    params.push([`@${file.use(`${RS}.core.Context`)}`, `${file.use(`${RS}.core.UriInfo`)} uriInfo`]);
 
     const body: string[] = [];
     if (alternatives && alternatives.some((a) => a.length > 0)) {
@@ -70,7 +83,8 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile {
     const args = ['context', ...sig.params.map((p) => p.java), ...(sig.body ? [sig.body.java] : [])];
     body.push(`        return service.${sig.name}(${args.join(', ')});`);
     const response = sig.response ? ctx.javaType(principal, sig.response, file) : 'Void';
-    lines.push(`    public ${restResponse}<${response}> ${sig.name}(\n${params.map((p) => `            ${p}`).join(',\n')}) {\n${body.join('\n')}\n    }`);
+    const paramBlock = params.map((p) => p.map((line) => `${indent}${line}`).join('\n')).join(',\n\n');
+    lines.push(`    public ${restResponse}<${response}> ${sig.name}(\n${paramBlock}) {\n${body.join('\n')}\n    }`);
     return lines.join('\n');
   });
 

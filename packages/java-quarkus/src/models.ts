@@ -4,7 +4,9 @@
 import type { ArtifactGenerator, EnumType, GeneratedFile, UnionType } from '@scaffbuilder/core';
 import { annotatedType, constraintAnnotations } from './constraints.ts';
 import type { ApiInfo, DtoInfo, JavaContext } from './context.ts';
+import { render } from './annotations.ts';
 import { constantName, javadoc, javaSource, JavaFile, stringLiteral } from './java.ts';
+import { propertySchema, typeSchema } from './openapi.ts';
 
 const JACKSON = 'com.fasterxml.jackson.annotation';
 
@@ -24,10 +26,10 @@ export class ModelGenerator implements ArtifactGenerator<JavaContext> {
             body = classBody(ctx, api, dto, file);
             break;
           case 'enum':
-            body = enumBody(dto, dto.type as EnumType, file);
+            body = enumBody(dto, dto.type as EnumType, file, classAnnotations(ctx, api, dto, file));
             break;
           case 'interface':
-            body = unionBody(api, dto, dto.type as UnionType, file);
+            body = unionBody(api, dto, dto.type as UnionType, file, classAnnotations(ctx, api, dto, file));
             break;
           case 'object':
             break;
@@ -44,9 +46,18 @@ function implementsClause(api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
   return ` implements ${dto.unions.map((u) => file.use(api.dtos.get(u)!.ref.fqn)).join(', ')}`;
 }
 
-function classAnnotations(api: ApiInfo, file: JavaFile): string {
+/**
+ * Javadoc e anotações do tipo. Na principal, a descrição vai no `@Schema` da documentação (D47);
+ * nas secundárias, no Javadoc.
+ */
+function classAnnotations(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
+  if (api.role === 'server') {
+    const schema = typeSchema(ctx, dto, file);
+    return schema ? `${render(schema, '')}\n` : javadoc(dto.type.description);
+  }
   // Clients: a projeção (D31) e campos novos nas respostas não podem quebrar a leitura.
-  return api.role === 'client' ? `@${file.use(`${JACKSON}.JsonIgnoreProperties`)}(ignoreUnknown = true)\n` : '';
+  const ignoreUnknown = dto.form === 'record' || dto.form === 'class' ? `@${file.use(`${JACKSON}.JsonIgnoreProperties`)}(ignoreUnknown = true)\n` : '';
+  return `${javadoc(dto.type.description)}${ignoreUnknown}`;
 }
 
 interface Component {
@@ -61,6 +72,9 @@ function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile
     const where = `${api.title} › ${dto.type.name}.${p.json}`;
     const annotations: string[] = [];
     if (forceJsonProperty || p.java !== p.json) annotations.push(`@${file.use(`${JACKSON}.JsonProperty`)}(${stringLiteral(p.json)})`);
+    // Documentação só nos DTOs da principal, que formam o contrato exposto (D47).
+    const schema = api.role === 'server' ? propertySchema(ctx, p, file) : undefined;
+    if (schema) annotations.push(render(schema, '    '));
     annotations.push(...constraintAnnotations(ctx, api.model, p.type, p.required, file, where));
     return { annotations, declaration: `${annotatedType(ctx, api, p.type, file, where)} ${p.java}` };
   });
@@ -73,7 +87,7 @@ function componentLines(parts: Component[], indent: string, declaration: (c: Com
 
 function record(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
   const parts = components(ctx, api, dto, file, false);
-  const header = `${javadoc(dto.type.description)}${classAnnotations(api, file)}public record ${dto.ref.name}(`;
+  const header = `${classAnnotations(ctx, api, dto, file)}public record ${dto.ref.name}(`;
   const tail = `)${implementsClause(api, dto, file)} {\n}\n`;
   if (parts.length === 0) return `${header}${tail}`;
   return `${header}\n${componentLines(parts, '    ', (c) => c.declaration, ',')}\n${tail}`;
@@ -104,7 +118,7 @@ function classBody(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile)
     .filter((line) => line.length > 0)
     .join('\n');
   const members = [fieldDecls, constructor, accessors].filter((m) => m.length > 0).join('\n\n');
-  return `${javadoc(dto.type.description)}${classAnnotations(api, file)}public ${sealedVariant}class ${dto.ref.name}${extendsClause}${implementsClause(api, dto, file)} {\n\n${members}\n}\n`;
+  return `${classAnnotations(ctx, api, dto, file)}public ${sealedVariant}class ${dto.ref.name}${extendsClause}${implementsClause(api, dto, file)} {\n\n${members}\n}\n`;
 }
 
 const ENUM_VALUE_TYPE = { string: 'String', integer: 'Integer', number: 'Double', boolean: 'Boolean' } as const;
@@ -125,7 +139,7 @@ export function enumConstants(type: EnumType): Array<{ name: string; value: stri
   });
 }
 
-function enumBody(dto: DtoInfo, type: EnumType, file: JavaFile): string {
+function enumBody(dto: DtoInfo, type: EnumType, file: JavaFile, annotations: string): string {
   const valueType = ENUM_VALUE_TYPE[type.base];
   const constants = enumConstants(type);
   const name = dto.ref.name;
@@ -138,7 +152,7 @@ function enumBody(dto: DtoInfo, type: EnumType, file: JavaFile): string {
     type.base === 'string'
       ? `\n\n    /** Usado pelo JAX-RS para converter parâmetros. */\n    public static ${name} fromString(String value) {\n        return fromValue(value);\n    }`
       : '';
-  return `${javadoc(type.description)}public enum ${name} {
+  return `${annotations}public enum ${name} {
 ${list.length > 0 ? `${list};` : '    ;'}
 
     private final ${valueType} value;
@@ -171,7 +185,7 @@ ${list.length > 0 ? `${list};` : '    ;'}
 `;
 }
 
-function unionBody(api: ApiInfo, dto: DtoInfo, type: UnionType, file: JavaFile): string {
+function unionBody(api: ApiInfo, dto: DtoInfo, type: UnionType, file: JavaFile, annotations: string): string {
   const variants = type.variants.map((v) => (v.kind === 'named' ? api.dtos.get(v.name)! : undefined)).filter((v) => v !== undefined);
   const typeInfo = file.use(`${JACKSON}.JsonTypeInfo`);
   const subTypes = file.use(`${JACKSON}.JsonSubTypes`);
@@ -188,7 +202,7 @@ function unionBody(api: ApiInfo, dto: DtoInfo, type: UnionType, file: JavaFile):
     .map((v) => `    @${subTypes}.Type(value = ${file.use(v.ref.fqn)}.class${discriminator ? `, name = ${stringLiteral(nameOf(v))}` : ''})`)
     .join(',\n');
   const permits = dto.sealed ? ` permits ${variants.map((v) => file.use(v.ref.fqn)).join(', ')}` : '';
-  return `${javadoc(type.description)}${info}
+  return `${annotations}${info}
 @${subTypes}({
 ${entries}
 })

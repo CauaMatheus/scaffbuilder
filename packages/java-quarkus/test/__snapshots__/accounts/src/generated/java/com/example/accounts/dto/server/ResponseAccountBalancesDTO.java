@@ -3,7 +3,9 @@ package com.example.accounts.dto.server;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ResponseAccountBalances")
 public record ResponseAccountBalancesDTO(
     @NotNull
     @Valid

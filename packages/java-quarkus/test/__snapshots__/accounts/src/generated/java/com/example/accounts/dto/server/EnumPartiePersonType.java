@@ -3,11 +3,18 @@ package com.example.accounts.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Identificação do Tipo de Pessoa da pessoa envolvida na transação. Pessoa Natural - Informar CPF
- * no campo “partieCnpjCpf”. Pessoa Jurídica - Informar CNPJ no campo “partieCnpjCpf”.
- */
+@Schema(
+    name = "EnumPartiePersonType",
+    description = """
+        Identificação do Tipo de Pessoa da pessoa envolvida na transação.  \s
+        Pessoa Natural - Informar CPF no campo “partieCnpjCpf”.  \s
+        Pessoa Jurídica - Informar CNPJ no campo “partieCnpjCpf”.
+        """,
+    enumeration = {"PESSOA_NATURAL", "PESSOA_JURIDICA"},
+    example = "PESSOA_NATURAL"
+)
 public enum EnumPartiePersonType {
     PESSOA_NATURAL("PESSOA_NATURAL"),
     PESSOA_JURIDICA("PESSOA_JURIDICA");

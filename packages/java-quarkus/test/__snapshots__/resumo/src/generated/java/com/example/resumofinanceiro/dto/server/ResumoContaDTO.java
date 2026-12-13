@@ -3,7 +3,9 @@ package com.example.resumofinanceiro.dto.server;
 
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ResumoConta")
 public record ResumoContaDTO(
     @NotNull
     String contaId,
@@ -19,6 +21,7 @@ public record ResumoContaDTO(
 
     String limiteDisponivel,
 
+    @Schema(implementation = String.class, format = "date-time")
     LocalDateTime atualizadoEm
 ) {
 }

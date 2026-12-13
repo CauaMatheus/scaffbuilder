@@ -3,7 +3,9 @@ package com.example.casosdificeis.dto.server;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "Response", enumeration = {"sim", "não", "1 dia"})
 public enum ResponseEnum {
     SIM("sim"),
     NAO("não"),
