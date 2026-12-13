@@ -55,7 +55,7 @@ function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile
     const annotations: string[] = [];
     if (forceJsonProperty || p.java !== p.json) annotations.push(`@${file.use(`${JACKSON}.JsonProperty`)}(${stringLiteral(p.json)})`);
     annotations.push(...constraintAnnotations(ctx, api.model, p.type, p.required, file, where));
-    const type = annotatedType(ctx, api.model, ctx.javaType(api, p.type, file), p.type, file, where);
+    const type = annotatedType(ctx, api, p.type, file, where);
     return `${annotations.length > 0 ? `${annotations.join(' ')} ` : ''}${type} ${p.java}`;
   });
 }

@@ -1,7 +1,7 @@
 // Bean Validation a partir das restrições da spec (D36).
 
 import type { ApiModel, TypeRef } from '@scaffbuilder/core';
-import type { JavaContext } from './context.ts';
+import type { ApiInfo, JavaContext } from './context.ts';
 import { stringLiteral, type JavaFile } from './java.ts';
 
 const V = 'jakarta.validation.constraints';
@@ -82,7 +82,8 @@ export function constraintAnnotations(
     const args = [c.minItems !== undefined ? `min = ${c.minItems}` : '', c.maxItems !== undefined ? `max = ${c.maxItems}` : ''].filter(Boolean);
     annotations.push(`@${file.use(`${V}.Size`)}(${args.join(', ')})`);
   }
-  if (cascades(model, ref)) annotations.push(`@${file.use('jakarta.validation.Valid')}`);
+  // Em listas e mapas, o @Valid vai no tipo do item (List<@Valid XDTO>), ver annotatedType.
+  if (ref.kind === 'named' && cascades(model, ref)) annotations.push(`@${file.use('jakarta.validation.Valid')}`);
   return annotations;
 }
 
@@ -95,11 +96,17 @@ function cascades(model: ApiModel, ref: TypeRef): boolean {
   return kind === 'object' || kind === 'union';
 }
 
-/** Tipo de um campo com as restrições dos itens de listas de valores simples (`List<@Size(max = 3) String>`). */
-export function annotatedType(ctx: JavaContext, model: ApiModel, javaType: string, ref: TypeRef, file: JavaFile, where: string): string {
-  if (ref.kind !== 'array' || ref.items.kind !== 'primitive' || !ref.items.constraints) return javaType;
-  const inner = constraintAnnotations(ctx, model, ref.items, false, file, `${where}[]`);
-  if (inner.length === 0) return javaType;
-  const open = javaType.indexOf('<');
-  return `${javaType.slice(0, open + 1)}${inner.join(' ')} ${javaType.slice(open + 1)}`;
+/**
+ * Tipo Java de um campo com as anotações dos itens de listas e mapas: restrições de valores
+ * simples (`List<@Size(max = 3) String>`) e `@Valid` para itens que são DTOs (`List<@Valid XDTO>`).
+ */
+export function annotatedType(ctx: JavaContext, api: ApiInfo, ref: TypeRef, file: JavaFile, where: string, param = false): string {
+  if (ref.kind !== 'array' && ref.kind !== 'map') return ctx.javaType(api, ref, file, param);
+  const inner = ref.kind === 'array' ? ref.items : ref.values;
+  const annotations = [
+    ...(inner.kind === 'primitive' && inner.constraints ? constraintAnnotations(ctx, api.model, inner, false, file, `${where}[]`) : []),
+    ...(inner.kind === 'named' && cascades(api.model, inner) ? [`@${file.use('jakarta.validation.Valid')}`] : []),
+  ];
+  const element = `${annotations.length > 0 ? `${annotations.join(' ')} ` : ''}${annotatedType(ctx, api, inner, file, `${where}[]`, param)}`;
+  return ref.kind === 'array' ? `${file.use('java.util.List')}<${element}>` : `${file.use('java.util.Map')}<String, ${element}>`;
 }

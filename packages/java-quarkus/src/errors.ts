@@ -19,7 +19,9 @@ export function errorResponsesFile(ctx: JavaContext): GeneratedFile {
   const value = (ref: TypeRef, name: string, depth: number): string | undefined => {
     if (ref.kind === 'primitive' && ref.type === 'string') {
       if (ref.format === 'date-time') {
-        return MOMENT.test(name) ? `${file.use('java.time.LocalDateTime')}.now(${file.use('java.time.ZoneOffset')}.UTC)` : undefined;
+        return MOMENT.test(name)
+          ? `${file.use('java.time.LocalDateTime')}.now(${file.use('java.time.ZoneOffset')}.UTC).truncatedTo(${file.use('java.time.temporal.ChronoUnit')}.SECONDS)`
+          : undefined;
       }
       if (ref.format) return undefined;
       if (CODE.test(name)) return 'error.code()';

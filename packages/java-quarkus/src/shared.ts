@@ -414,6 +414,7 @@ public record RequestContext(String requestUri, LocalDateTime now, Map<String, S
         'jakarta.ws.rs.core.UriInfo',
         'java.time.LocalDateTime',
         'java.time.ZoneOffset',
+        'java.time.temporal.ChronoUnit',
         'java.util.LinkedHashMap',
         'java.util.Map',
       ],
@@ -443,7 +444,9 @@ public class RequestContexts {
                 }
             }
         }
-        return new RequestContext(uriInfo.getRequestUri().toString(), LocalDateTime.now(ZoneOffset.UTC), Map.copyOf(values));
+        // Sem fração de segundo: padrões comuns de date-time (como os do Open Finance) não a aceitam.
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
+        return new RequestContext(uriInfo.getRequestUri().toString(), now, Map.copyOf(values));
     }
 }
 `,
@@ -534,6 +537,12 @@ public final class UtcDateTime {
  */
 @Singleton
 public class JacksonCustomizer implements ObjectMapperCustomizer {
+
+    /** Aplicado por último, depois do módulo de datas que o Quarkus registra, para prevalecer sobre ele. */
+    @Override
+    public int priority() {
+        return MINIMUM_PRIORITY;
+    }
 
     @Override
     public void customize(ObjectMapper mapper) {

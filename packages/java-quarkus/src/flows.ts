@@ -1,0 +1,615 @@
+// Código dos fluxos de um grupo da principal: service (ordem das chamadas, "Para cada",
+// condições), hooks e mapper. Os três saem juntos porque o service chama os métodos do mapper
+// com os mesmos nomes de variável que o mapper recebe.
+
+import {
+  childrenOf,
+  isAncestorPath,
+  NameRegistry,
+  splitFieldId,
+  type ArrayPairing,
+  type CallPlan,
+  type EndpointPlan,
+  type FieldInfo,
+  type GeneratedFile,
+  type LoopPlan,
+  type Mapping,
+  type OperationModel,
+} from '@scaffbuilder/core';
+import type { ApiInfo, ClientInfo, GroupInfo, JavaContext } from './context.ts';
+import { Expressions, fieldChain, Helpers, type Scope } from './expressions.ts';
+import { constantName, javaIdentifier, javaSource, javaTypeName, JavaFile, stringLiteral } from './java.ts';
+import { clientMethod, endpointSignature, type EndpointSignature } from './operations.ts';
+
+export interface GroupCode {
+  service: GeneratedFile;
+  hooks: GeneratedFile;
+  defaultHooks: GeneratedFile;
+  mapper: GeneratedFile;
+}
+
+const cache = new WeakMap<JavaContext, Map<string, GroupCode>>();
+
+export function groupCode(ctx: JavaContext, group: GroupInfo): GroupCode {
+  if (!cache.has(ctx)) cache.set(ctx, new Map());
+  const known = cache.get(ctx)!.get(group.plan.name);
+  if (known) return known;
+  const code = new GroupWriter(ctx, group).write();
+  cache.get(ctx)!.set(group.plan.name, code);
+  return code;
+}
+
+/** `call-1` → `call1`; `loop-2` → `loop2`. */
+function variable(id: string): string {
+  return javaIdentifier(id);
+}
+
+function pad(level: number): string {
+  return ' '.repeat(level * 4);
+}
+
+const RS = 'org.jboss.resteasy.reactive.RestResponse';
+
+class GroupWriter {
+  private readonly ctx: JavaContext;
+  private readonly group: GroupInfo;
+  private readonly serviceFile: JavaFile;
+  private readonly mapperFile: JavaFile;
+  private readonly hooksFile: JavaFile;
+  private readonly helpers: Helpers;
+  private readonly hookNames = new NameRegistry();
+  private readonly mapperNames = new NameRegistry();
+  private readonly serviceMethods: string[] = [];
+  private readonly hookMethods: string[] = [];
+  private readonly mapperMembers: string[] = [];
+  private readonly constants: string[] = [];
+  private readonly clients = new Map<string, { client: ClientInfo; field: string }>();
+  private readonly fieldNames = new NameRegistry();
+  private needsParallel = false;
+  private needsResponseValidator = false;
+
+  constructor(ctx: JavaContext, group: GroupInfo) {
+    this.ctx = ctx;
+    this.group = group;
+    this.serviceFile = new JavaFile(group.service.pkg);
+    this.serviceFile.reserveName(group.service.name);
+    this.mapperFile = new JavaFile(group.mapper.pkg);
+    this.mapperFile.reserveName(group.mapper.name);
+    this.hooksFile = new JavaFile(group.hooks.pkg);
+    this.hooksFile.reserveName(group.hooks.name);
+    this.helpers = new Helpers(this.mapperFile);
+    for (const name of ['beforeCall', 'afterCall']) this.hookNames.reserve(name);
+    for (const name of ['mapper', 'hooks', 'parallel', 'outputValidator', 'responseValidator']) this.fieldNames.reserve(name);
+  }
+
+  write(): GroupCode {
+    for (const endpoint of this.group.endpoints) {
+      if (endpoint.implemented) this.implemented(endpoint);
+      else this.notImplemented(endpoint);
+    }
+    return {
+      service: this.serviceSource(),
+      hooks: this.hooksSource(),
+      defaultHooks: this.defaultHooksSource(),
+      mapper: this.mapperSource(),
+    };
+  }
+
+  // ---------------------------------------------------------------- assinaturas
+
+  private use(fqn: string, file = this.serviceFile): string {
+    return file.use(fqn);
+  }
+
+  private shared(name: Parameters<JavaContext['shared']>[0], file = this.serviceFile): string {
+    return file.use(this.ctx.shared(name).fqn);
+  }
+
+  private responseType(sig: EndpointSignature, file: JavaFile): string {
+    return sig.response ? this.ctx.javaType(this.ctx.principal, sig.response, file) : 'Void';
+  }
+
+  private parameters(sig: EndpointSignature, file: JavaFile): string[] {
+    const params = [`${this.shared('RequestContext', file)} context`];
+    for (const p of sig.params) params.push(`${this.ctx.javaType(this.ctx.principal, p.model.type, file, true)} ${p.java}`);
+    if (sig.body) params.push(`${this.ctx.javaType(this.ctx.principal, sig.body.type, file)} ${sig.body.java}`);
+    return params;
+  }
+
+  private arguments(sig: EndpointSignature): string[] {
+    return ['context', ...sig.params.map((p) => p.java), ...(sig.body ? [sig.body.java] : [])];
+  }
+
+  private signatureBlock(params: string[]): string {
+    return params.length > 2 ? `(\n${params.map((p) => `            ${p}`).join(',\n')})` : `(${params.join(', ')})`;
+  }
+
+  // ---------------------------------------------------------------- sem fluxo (D11)
+
+  private notImplemented(endpoint: EndpointPlan): void {
+    const sig = endpointSignature(this.ctx, endpoint.operationId);
+    const hook = this.hookNames.reserve(sig.name);
+    const restResponse = this.use(RS);
+    const hooksResponse = this.use(RS, this.hooksFile);
+    this.hookMethods.push(`    /**
+     * ${endpoint.operationId} não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
+     * num bean em src/main, ou desenhe o fluxo e gere de novo.
+     */
+    default ${hooksResponse}<${this.responseType(sig, this.hooksFile)}> ${hook}${this.signatureBlock(this.parameters(sig, this.hooksFile))} {
+        throw ${this.shared('ApiException', this.hooksFile)}.notImplemented(${stringLiteral(endpoint.operationId)});
+    }`);
+    this.serviceMethods.push(`    public ${restResponse}<${this.responseType(sig, this.serviceFile)}> ${sig.name}${this.signatureBlock(this.parameters(sig, this.serviceFile))} {
+        return hooks.${hook}(${this.arguments(sig).join(', ')});
+    }`);
+  }
+
+  // ---------------------------------------------------------------- com fluxo
+
+  private implemented(endpoint: EndpointPlan): void {
+    const ctx = this.ctx;
+    const sig = endpointSignature(ctx, endpoint.operationId);
+    const x = new Expressions(ctx, endpoint, this.serviceFile, this.group.mapper, this.helpers);
+    const scope: Scope = { calls: new Map(), inputs: this.inputs(sig), frames: [], depth: 0 };
+    const lines: string[] = [];
+    const loops = new Map(endpoint.loops.map((l) => [l.id, l]));
+    const calls = new Map(endpoint.calls.map((c) => [c.id, c]));
+    const records = new Map<string, string>();
+    for (const loop of endpoint.loops) if (loop.stages.length > 0) records.set(loop.id, this.loopRecord(endpoint, sig, loop));
+
+    for (const pairing of endpoint.pairings) {
+      if (pairing.streaming?.enabled) {
+        ctx.warnOnce(`streaming-${endpoint.operationId}-${pairing.target.field}`, `${endpoint.operationId}: a lista ${pairing.target.field} poderia usar streaming (D30), que ainda não é gerado; ela é montada em memória.`, 'info');
+      }
+    }
+
+    endpoint.stages.forEach((units, index) => {
+      lines.push(`        // Etapa ${index + 1}${units.length > 1 ? ': em paralelo' : ''}`);
+      const emitted = units.map((unit) =>
+        unit.kind === 'call'
+          ? this.callUnit(endpoint, calls.get(unit.id)!, x, scope, 2)
+          : this.loopUnit(endpoint, loops.get(unit.id)!, records.get(unit.id)!, x, scope, calls),
+      );
+      if (units.length === 1) {
+        const only = emitted[0]!;
+        lines.push(only.type ? `        ${only.type} ${only.variable} = ${only.expr};` : `        ${only.expr};`);
+      } else {
+        this.needsParallel = true;
+        const future = this.use('java.util.concurrent.Future');
+        const tasks = this.shared('Tasks');
+        for (const unit of emitted) if (unit.type) lines.push(`        ${unit.type} ${unit.variable};`);
+        lines.push(`        try (${tasks} tasks = parallel.tasks()) {`);
+        for (const unit of emitted) {
+          lines.push(`            ${future}<${unit.type ?? 'Void'}> ${unit.variable}Task = tasks.fork(() -> ${unit.expr.replace(/\n/g, '\n    ')});`);
+        }
+        lines.push('            tasks.join();');
+        for (const unit of emitted) if (unit.type) lines.push(`            ${unit.variable} = ${unit.variable}Task.resultNow();`);
+        lines.push('        }');
+      }
+      for (const unit of emitted) {
+        if (unit.type) scope.calls.set(unit.id, { expr: unit.variable, key: `call:${unit.id}` });
+      }
+      lines.push('');
+    });
+
+    // Resposta.
+    const restResponse = this.use(RS);
+    const body = this.responseType(sig, this.serviceFile);
+    const outputMappings = endpoint.flow.mappings.filter((m) => m.target.node === 'output');
+    const hasBody = sig.response && (outputMappings.some((m) => m.target.field.startsWith('res:body')) || endpoint.pairings.some((p) => p.target.node === 'output'));
+    if (sig.response) {
+      if (hasBody) {
+        const method = this.outputMapper(endpoint, sig, records);
+        lines.push(`        ${body} result = mapper.${method.name}(${method.args.join(', ')});`);
+      } else {
+        lines.push(`        ${body} result = null; // TODO: nada está ligado ao corpo da resposta`);
+      }
+      const hook = this.hookNames.reserve(sig.name);
+      const hooksBody = this.responseType(sig, this.hooksFile);
+      this.hookMethods.push(`    /** Antes de devolver a resposta de ${endpoint.operationId}; pode trocar o corpo. */
+    default ${hooksBody} ${hook}(${this.shared('RequestContext', this.hooksFile)} context, ${hooksBody} response) {
+        return response;
+    }`);
+      lines.push(`        result = outputValidator.check(hooks.${hook}(context, result));`);
+    }
+    const builder = sig.response ? [`${restResponse}.ResponseBuilder.ok(result)`] : [`${restResponse}.ResponseBuilder.<Void>ok()`];
+    if (sig.status !== 200) builder.push(`.status(${sig.status})`);
+    for (const header of sig.headers) {
+      const mapping = outputMappings.find((m) => m.target.field === `res:header.${header.name}`);
+      if (!mapping) {
+        if (header.required) lines.push(`        // TODO: o header obrigatório ${header.name} não tem origem`);
+        continue;
+      }
+      const value = x.source(mapping.source, scope, `res:header.${header.name}`);
+      const expr = typeof value === 'string' ? value : x.convert(value, { kind: 'primitive', type: 'string' }, ctx.principal, `res:header.${header.name}`);
+      builder.push(`.header(${stringLiteral(header.name)}, ${expr})`);
+    }
+    builder.push('.build()');
+    lines.push(`        return ${builder[0]}${builder.slice(1).map((b) => `\n                ${b}`).join('')};`);
+
+    this.serviceMethods.push(`    public ${restResponse}<${body}> ${sig.name}${this.signatureBlock(this.parameters(sig, this.serviceFile))} {
+${lines.join('\n')}
+    }`);
+  }
+
+  private inputs(sig: EndpointSignature): Map<string, string> {
+    const inputs = new Map<string, string>();
+    for (const p of sig.params) inputs.set(`${p.model.in}.${p.model.name}`, p.java);
+    if (sig.body) inputs.set('body', sig.body.java);
+    return inputs;
+  }
+
+  private clientField(client: ClientInfo): string {
+    const known = this.clients.get(client.apiId);
+    if (known) return known.field;
+    const field = this.fieldNames.reserve(javaIdentifier(client.codeName));
+    this.clients.set(client.apiId, { client, field });
+    return field;
+  }
+
+  /** Uma chamada: expressão que a executa (com condição) e o tipo da resposta. */
+  private callUnit(endpoint: EndpointPlan, call: CallPlan, x: Expressions, scope: Scope, level: number): { id: string; variable: string; type?: string; expr: string } {
+    const found = clientMethod(this.ctx, call.apiId, call.operationId)!;
+    const { client, method } = found;
+    const field = this.clientField(client);
+    const where = (f: string) => `${call.id} ${f}`;
+    const args = method.params.map((p) => {
+      const target = `req:${p.model.in}.${p.model.name}`;
+      const mapping = endpoint.flow.mappings.find((m) => m.target.node === call.id && m.target.field === target);
+      if (!mapping) return p.model.required ? `null /* TODO: ${p.model.name} obrigatório sem origem */` : 'null';
+      const value = x.source(mapping.source, scope, where(target));
+      return typeof value === 'string' ? value : x.convert(value, p.model.type, client, where(target), true);
+    });
+    if (method.body) {
+      const mapped = endpoint.flow.mappings.some((m) => m.target.node === call.id && splitFieldId(m.target.field).path.startsWith('body'));
+      if (mapped) {
+        const bodyMethod = this.bodyMapper(endpoint, call, client, method.operation, method.body.type, scope);
+        args.push(`mapper.${bodyMethod.name}(${bodyMethod.args.join(', ')})`);
+      } else {
+        args.push(method.body.required ? 'null /* TODO: corpo obrigatório sem ligações */' : 'null');
+      }
+    }
+    const constant = constantName(`${endpoint.operationId}_${call.id}`);
+    this.constants.push(
+      `    private static final ${this.shared('CallInfo')} ${constant} = new ${this.shared('CallInfo')}(${stringLiteral(endpoint.operationId)}, ${stringLiteral(call.id)}, ${stringLiteral(client.codeName)}, ${stringLiteral(call.operationId)});`,
+    );
+    const errors = this.use(client.errors.fqn);
+    let invoke = `${field}.${method.name}(${args.join(', ')})`;
+    if (client.plan.settings.validateResponses && method.response) {
+      this.needsResponseValidator = true;
+      invoke = `responseValidator.check(${invoke}, ${errors}.INVALID_RESPONSE_STATUS, ${stringLiteral(client.codeName)})`;
+    }
+    const supplier = method.response ? `() -> ${invoke}` : `() -> {\n${pad(level + 2)}${invoke};\n${pad(level + 2)}return null;\n${pad(level + 1)}}`;
+    let expr = `callSecondary(${constant}, ${errors}::failure, ${supplier})`;
+    if (call.guard) expr = `${x.guard(call.guard, scope, `condição de ${call.id}`)}\n${pad(level + 2)}? ${expr}\n${pad(level + 2)}: null`;
+    const type = method.response ? this.ctx.javaType(client, method.response, this.serviceFile) : undefined;
+    return { id: call.id, variable: variable(call.id), ...(type ? { type } : {}), expr };
+  }
+
+  /** Tipo Java dos itens da lista percorrida por um "Para cada". */
+  private loopItemType(endpoint: EndpointPlan, loop: LoopPlan, file: JavaFile): string {
+    const x = new Expressions(this.ctx, endpoint, file, this.group.mapper, this.helpers);
+    const info = x.node(loop.source.node);
+    const { side, path } = splitFieldId(loop.source.field);
+    const chain = info ? fieldChain(info.api.model, info.operation, side as 'req' | 'res', path) : undefined;
+    const list = chain?.[chain.length - 1]?.type;
+    if (!info || list?.kind !== 'array') return 'Object';
+    return this.ctx.javaType(info.api, list.items, file, info.api === this.ctx.principal && side === 'req' && !path.startsWith('body'));
+  }
+
+  /** Record com o item e as respostas das chamadas de dentro de um "Para cada". */
+  private loopRecord(endpoint: EndpointPlan, sig: EndpointSignature, loop: LoopPlan): string {
+    const name = this.mapperNames.reserve(`${javaTypeName(sig.name)}${javaTypeName(loop.id)}`);
+    const components = [`${this.loopItemType(endpoint, loop, this.mapperFile)} item`];
+    for (const id of loop.stages.flat()) {
+      const call = endpoint.calls.find((c) => c.id === id)!;
+      const found = clientMethod(this.ctx, call.apiId, call.operationId);
+      if (found?.method.response) components.push(`${this.ctx.javaType(found.client, found.method.response, this.mapperFile)} ${variable(id)}`);
+    }
+    this.mapperMembers.push(`    /** Um item do "Para cada" ${loop.id} de ${endpoint.operationId} e as respostas das chamadas feitas para ele. */
+    public record ${name}(${components.join(', ')}) {
+    }`);
+    return name;
+  }
+
+  private loopUnit(
+    endpoint: EndpointPlan,
+    loop: LoopPlan,
+    record: string,
+    x: Expressions,
+    scope: Scope,
+    calls: Map<string, CallPlan>,
+  ): { id: string; variable: string; type?: string; expr: string } {
+    this.needsParallel = true;
+    const nulls = this.shared('Nulls');
+    const list = x.source(loop.source, scope, `lista do ${loop.id}`);
+    const listExpr = typeof list === 'string' ? list : `${nulls}.list(${list.expr})`;
+    const inner: Scope = {
+      calls: new Map(scope.calls),
+      inputs: scope.inputs,
+      frames: [...scope.frames, { node: loop.source.node, list: loop.source.field, item: 'item', key: 'item' }],
+      depth: scope.depth + 1,
+    };
+    const recordType = `${this.use(this.group.mapper.fqn)}.${record}`;
+    const body: string[] = [];
+    const components = ['item'];
+    for (const stage of loop.stages) {
+      for (const id of stage) {
+        const unit = this.callUnit(endpoint, calls.get(id)!, x, inner, 3);
+        body.push(unit.type ? `            ${unit.type} ${unit.variable} = ${unit.expr};` : `            ${unit.expr};`);
+        if (unit.type) {
+          inner.calls.set(id, { expr: unit.variable, key: `call:${id}` });
+          components.push(unit.variable);
+        }
+      }
+    }
+    body.push(`            return new ${recordType}(${components.join(', ')});`);
+    const expr = `parallel.map(${listExpr}, ${loop.concurrency}, item -> {\n${body.join('\n')}\n        })`;
+    return { id: loop.id, variable: variable(loop.id), type: `${this.use('java.util.List')}<${recordType}>`, expr };
+  }
+
+  // ---------------------------------------------------------------- mapper
+
+  /** Parâmetros de um método do mapper, a partir do que as expressões usaram. */
+  private mapperParams(endpoint: EndpointPlan, sig: EndpointSignature, used: Set<string>, records: Map<string, string>, itemLoop?: LoopPlan): { params: string[]; args: string[] } {
+    const params: string[] = [];
+    const args: string[] = [];
+    const file = this.mapperFile;
+    const add = (type: string, name: string) => {
+      params.push(`${type} ${name}`);
+      args.push(name);
+    };
+    if (used.has('context')) add(this.shared('RequestContext', file), 'context');
+    for (const p of sig.params) {
+      if (used.has(`input:${p.model.in}.${p.model.name}`)) add(this.ctx.javaType(this.ctx.principal, p.model.type, file, true), p.java);
+    }
+    if (sig.body && used.has('input:body')) add(this.ctx.javaType(this.ctx.principal, sig.body.type, file), sig.body.java);
+    if (itemLoop && used.has('item')) add(this.loopItemType(endpoint, itemLoop, file), 'item');
+    for (const call of endpoint.calls) {
+      if (!used.has(`call:${call.id}`)) continue;
+      const found = clientMethod(this.ctx, call.apiId, call.operationId);
+      if (found?.method.response) add(this.ctx.javaType(found.client, found.method.response, file), variable(call.id));
+    }
+    for (const loop of endpoint.loops) {
+      if (used.has(`loop:${loop.id}`) && records.has(loop.id)) add(`${file.use('java.util.List')}<${records.get(loop.id)}>`, variable(loop.id));
+    }
+    return { params, args };
+  }
+
+  private outputMapper(endpoint: EndpointPlan, sig: EndpointSignature, records: Map<string, string>): { name: string; args: string[] } {
+    const x = new Expressions(this.ctx, endpoint, this.mapperFile, this.group.mapper, this.helpers);
+    const scope: Scope = { calls: new Map(), inputs: this.inputs(sig), frames: [], depth: 0 };
+    for (const call of endpoint.calls) if (!call.loop) scope.calls.set(call.id, { expr: variable(call.id), key: `call:${call.id}` });
+    const builder = new TargetBuilder(x, this.mapperFile, 'output', this.ctx.principal, endpoint, records);
+    const root: FieldInfo = { label: 'corpo', path: 'body', type: sig.response!, required: true };
+    const expr = builder.value(root, 'res', scope, 2) ?? 'null';
+    const { params, args } = this.mapperParams(endpoint, sig, x.used, records);
+    const name = this.mapperNames.reserve(sig.name);
+    const type = this.ctx.javaType(this.ctx.principal, sig.response!, this.mapperFile);
+    this.mapperMembers.push(`    /** Corpo da resposta de ${endpoint.operationId}. */
+    public ${type} ${name}${this.signatureBlock(params)} {
+        return ${expr};
+    }`);
+    return { name, args };
+  }
+
+  private bodyMapper(
+    endpoint: EndpointPlan,
+    call: CallPlan,
+    client: ClientInfo,
+    operation: OperationModel,
+    bodyType: FieldInfo['type'],
+    serviceScope: Scope,
+  ): { name: string; args: string[] } {
+    const sig = endpointSignature(this.ctx, endpoint.operationId);
+    const x = new Expressions(this.ctx, endpoint, this.mapperFile, this.group.mapper, this.helpers);
+    const loop = call.loop ? endpoint.loops.find((l) => l.id === call.loop) : undefined;
+    const scope: Scope = {
+      calls: new Map([...serviceScope.calls.entries()].map(([id]) => [id, { expr: variable(id), key: `call:${id}` }])),
+      inputs: this.inputs(sig),
+      frames: loop ? [{ node: loop.source.node, list: loop.source.field, item: 'item', key: 'item' }] : [],
+      depth: loop ? 1 : 0,
+    };
+    const builder = new TargetBuilder(x, this.mapperFile, call.id, client, endpoint, new Map());
+    const root: FieldInfo = { label: 'corpo', path: 'body', type: bodyType, required: true };
+    const expr = builder.value(root, 'req', scope, 2) ?? 'null';
+    const { params, args } = this.mapperParams(endpoint, sig, x.used, new Map(), loop);
+    const name = this.mapperNames.reserve(`${sig.name}${javaTypeName(call.id)}Body`);
+    const type = this.ctx.javaType(client, bodyType, this.mapperFile);
+    this.mapperMembers.push(`    /** Corpo da chamada ${call.id} (${operation.operationId}) em ${endpoint.operationId}. */
+    public ${type} ${name}${this.signatureBlock(params)} {
+        return ${expr};
+    }`);
+    return { name, args };
+  }
+
+  // ---------------------------------------------------------------- arquivos
+
+  private serviceSource(): GeneratedFile {
+    const file = this.serviceFile;
+    const group = this.group;
+    const inject = file.use('jakarta.inject.Inject');
+    const fields: string[] = [];
+    for (const { client, field } of this.clients.values()) {
+      fields.push(`    @${inject}\n    @${file.use('org.eclipse.microprofile.rest.client.inject.RestClient')}\n    ${file.use(client.client.fqn)} ${field};`);
+    }
+    fields.push(`    @${inject}\n    ${file.use(group.mapper.fqn)} mapper;`);
+    fields.push(`    @${inject}\n    ${file.use(group.hooks.fqn)} hooks;`);
+    if (this.needsParallel) fields.push(`    @${inject}\n    ${this.shared('Parallel')} parallel;`);
+    if (group.endpoints.some((e) => e.implemented && endpointSignature(this.ctx, e.operationId).response)) {
+      fields.push(`    @${inject}\n    ${this.shared('OutputValidator')} outputValidator;`);
+    }
+    if (this.needsResponseValidator) fields.push(`    @${inject}\n    ${this.shared('ResponseValidator')} responseValidator;`);
+
+    const members = [this.constants.join('\n'), fields.join('\n\n'), ...this.serviceMethods];
+    if (this.constants.length > 0) {
+      const apiException = this.shared('ApiException');
+      members.push(`    /** Executa uma chamada a uma secundária com os hooks antes e depois (D4) e a tradução de erros (D23). */
+    private <T> T callSecondary(${this.shared('CallInfo')} info, ${file.use('java.util.function.Function')}<RuntimeException, ${apiException}> errors, ${file.use('java.util.function.Supplier')}<T> call) {
+        hooks.beforeCall(info);
+        T response = ${this.shared('Calls')}.run(call, errors);
+        return hooks.afterCall(info, response);
+    }`);
+    }
+    const body = `/**
+ * Orquestra as chamadas dos endpoints do grupo ${group.plan.name} (D6, D9, D16). Para mudar o
+ * comportamento sem editar este arquivo, use o ${group.hooks.name}.
+ */
+@${file.use('jakarta.enterprise.context.ApplicationScoped')}
+public class ${group.service.name} {
+
+${members.filter((m) => m.length > 0).join('\n\n')}
+}
+`;
+    return javaSource(group.service.pkg, group.service.name, file, body);
+  }
+
+  private hooksSource(): GeneratedFile {
+    const file = this.hooksFile;
+    const callInfo = this.shared('CallInfo', file);
+    const methods = [
+      `    /** Antes de cada chamada a uma secundária. */
+    default void beforeCall(${callInfo} call) {
+    }`,
+      `    /** Depois de cada chamada a uma secundária; pode trocar a resposta. */
+    default <T> T afterCall(${callInfo} call, T response) {
+        return response;
+    }`,
+      ...this.hookMethods,
+    ];
+    const body = `/**
+ * Pontos de extensão dos endpoints do grupo ${this.group.plan.name} (D4). Para usar, crie em
+ * src/main um bean {@code @ApplicationScoped} que implemente esta interface e sobrescreva só os
+ * métodos que precisar; ele substitui o {@link ${this.group.defaultHooks.name}}.
+ */
+public interface ${this.group.hooks.name} {
+
+${methods.join('\n\n')}
+}
+`;
+    return javaSource(this.group.hooks.pkg, this.group.hooks.name, file, body);
+  }
+
+  private defaultHooksSource(): GeneratedFile {
+    const file = new JavaFile(this.group.defaultHooks.pkg);
+    const body = `/**
+ * Hooks padrão: não mudam nada. Um bean seu que implemente {@link ${this.group.hooks.name}} toma o lugar deste.
+ */
+@${file.use('jakarta.enterprise.context.ApplicationScoped')}
+@${file.use('io.quarkus.arc.DefaultBean')}
+public class ${this.group.defaultHooks.name} implements ${file.use(this.group.hooks.fqn)} {
+}
+`;
+    return javaSource(this.group.defaultHooks.pkg, this.group.defaultHooks.name, file, body);
+  }
+
+  private mapperSource(): GeneratedFile {
+    const file = this.mapperFile;
+    const members = [...this.mapperMembers, ...[...this.helpers.methods.values()].map((m) => m.code)];
+    const body = `/**
+ * Mapeamento entre os campos dos endpoints do grupo ${this.group.plan.name}, como desenhado no canvas.
+ */
+@${file.use('jakarta.enterprise.context.ApplicationScoped')}
+public class ${this.group.mapper.name} {
+${members.length > 0 ? `\n${members.join('\n\n')}\n` : ''}}
+`;
+    return javaSource(this.group.mapper.pkg, this.group.mapper.name, file, body);
+  }
+}
+
+/** Monta o valor de um campo de destino (corpo de uma chamada ou da resposta) a partir das ligações. */
+class TargetBuilder {
+  private readonly x: Expressions;
+  private readonly file: JavaFile;
+  private readonly node: string;
+  private readonly api: ApiInfo;
+  private readonly mappings: Mapping[];
+  private readonly pairings: ArrayPairing[];
+  private readonly loops: Map<string, LoopPlan>;
+  private readonly records: Map<string, string>;
+
+  constructor(x: Expressions, file: JavaFile, node: string, api: ApiInfo, endpoint: EndpointPlan, records: Map<string, string>) {
+    this.x = x;
+    this.file = file;
+    this.node = node;
+    this.api = api;
+    this.mappings = endpoint.flow.mappings.filter((m) => m.target.node === node);
+    this.pairings = endpoint.pairings.filter((p) => p.target.node === node);
+    this.loops = new Map(endpoint.loops.map((l) => [l.id, l]));
+    this.records = records;
+  }
+
+  private hasUnder(id: string): boolean {
+    return (
+      this.mappings.some((m) => m.target.field === id || isAncestorPath(id, m.target.field)) ||
+      this.pairings.some((p) => p.target.field === id || isAncestorPath(id, p.target.field))
+    );
+  }
+
+  value(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string | undefined {
+    const id = `${side}:${field.path}`;
+    const mapping = this.mappings.find((m) => m.target.field === id);
+    if (mapping) {
+      const value = this.x.source(mapping.source, scope, id);
+      return typeof value === 'string' ? value : this.x.convert(value, field.type, this.api, id);
+    }
+    if (!this.hasUnder(id)) return undefined;
+    const type = field.type;
+    if (type.kind === 'array') return this.list(field, side, scope, level);
+    if (type.kind !== 'named') return undefined;
+    const dto = this.api.dtos.get(type.name);
+    if (dto?.form === 'record' || dto?.form === 'class') return this.object(field, side, scope, level);
+    if (dto?.form === 'interface') {
+      const variants = childrenOf(this.api.model, type, field.path).filter((c) => c.path.startsWith(`${field.path}<`) && this.hasUnder(`${side}:${c.path}`));
+      if (variants.length > 1) {
+        this.x.ctx.warnOnce(`variants-${id}`, `${this.x.endpoint.operationId}: ${id} tem campos ligados em mais de uma variante; só a primeira (${variants[0]!.label}) é montada.`);
+      }
+      return variants[0] ? this.value(variants[0], side, scope, level) : undefined;
+    }
+    return undefined;
+  }
+
+  private object(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string {
+    const type = field.type;
+    const dto = type.kind === 'named' ? this.api.dtos.get(type.name) : undefined;
+    if (!dto) return 'null';
+    const children = childrenOf(this.api.model, type, field.path);
+    const args = dto.properties.map((p) => {
+      const child = children.find((c) => c.path === `${field.path}.${p.json}`);
+      const value = child ? this.value(child, side, scope, level + 1) : undefined;
+      return value ?? (p.required ? `null /* TODO: ${p.json} obrigatório sem origem */` : 'null');
+    });
+    const indent = pad(level + 2);
+    return args.length === 0 ? `new ${this.file.use(dto.ref.fqn)}()` : `new ${this.file.use(dto.ref.fqn)}(\n${args.map((a) => `${indent}${a}`).join(',\n')})`;
+  }
+
+  private list(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string | undefined {
+    const id = `${side}:${field.path}`;
+    const pairing = this.pairings.find((p) => p.target.field === id);
+    if (!pairing || field.type.kind !== 'array') return undefined;
+    const nulls = this.file.use(this.x.ctx.shared('Nulls').fqn);
+    const loop = pairing.loop ? this.loops.get(pairing.loop) : undefined;
+    const suffix = scope.depth === 0 ? '' : String(scope.depth + 1);
+    let listExpr: string;
+    let variableName: string;
+    const inner: Scope = { calls: new Map(scope.calls), inputs: scope.inputs, frames: [...scope.frames], depth: scope.depth + 1 };
+    if (loop && loop.stages.length > 0 && this.records.has(loop.id)) {
+      variableName = `e${suffix}`;
+      this.x.used.add(`loop:${loop.id}`);
+      listExpr = variable(loop.id);
+      inner.frames.push({ node: loop.source.node, list: loop.source.field, item: `${variableName}.item()`, key: `loop:${loop.id}` });
+      for (const id of loop.stages.flat()) inner.calls.set(id, { expr: `${variableName}.${variable(id)}()`, key: `loop:${loop.id}` });
+    } else {
+      const source = this.x.source(pairing.source, scope, id);
+      if (typeof source === 'string') return source;
+      variableName = `item${suffix}`;
+      listExpr = `${nulls}.list(${source.expr})`;
+      inner.frames.push({ node: pairing.source.node, list: pairing.source.field, item: variableName, key: '' });
+    }
+    const item: FieldInfo = { label: 'item', path: `${field.path}[]`, type: field.type.items, required: true };
+    const itemDto = item.type.kind === 'named' ? this.api.dtos.get(item.type.name) : undefined;
+    const element =
+      this.value(item, side, inner, level + 1) ?? (itemDto?.form === 'record' || itemDto?.form === 'class' ? this.object(item, side, inner, level + 1) : 'null');
+    const indent = pad(level + 2);
+    return `${listExpr}.stream()\n${indent}.map(${variableName} -> ${element})\n${indent}.toList()`;
+  }
+}

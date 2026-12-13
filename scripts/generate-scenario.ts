@@ -2,7 +2,7 @@
 // Uso: node scripts/generate-scenario.ts <resumo|accounts> <pasta> [--auth=<tipo>] [--layout=feature]
 // --auth troca a autenticação do Core Bancário, para compilar cada tipo do D14.
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildPlan, generateProject, type ApiAuth } from '../packages/core/src/index.ts';
 import { javaQuarkusFactory } from '../packages/java-quarkus/src/index.ts';
@@ -39,7 +39,15 @@ const options = { ...javaQuarkusFactory.defaultOptions(plan), ...(flag('layout')
 const result = generateProject(plan, javaQuarkusFactory, options);
 for (const d of result.diagnostics) console.log(`${d.severity.padEnd(7)} ${d.code} ${d.flow ?? d.api ?? ''} ${d.message}`);
 if (result.blocked) process.exit(1);
+// Só apaga uma pasta criada por este script (com o marcador), nunca uma pasta qualquer.
+const MARKER = '.scaffbuilder-scenario';
+if (existsSync(target) && readdirSync(target).length > 0 && !existsSync(join(target, MARKER))) {
+  console.error(`${target} já existe e não foi criada por este script; escolha outra pasta.`);
+  process.exit(1);
+}
 rmSync(target, { recursive: true, force: true });
+mkdirSync(target, { recursive: true });
+writeFileSync(join(target, MARKER), 'Pasta gerada por scripts/generate-scenario.ts; pode ser apagada.\n');
 for (const file of result.files) {
   const path = join(target, file.path);
   mkdirSync(dirname(path), { recursive: true });
