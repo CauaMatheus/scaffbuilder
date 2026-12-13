@@ -1,0 +1,316 @@
+{
+  "apis": [
+    {
+      "fileName": "resumo-financeiro.yaml",
+      "id": "resumo-financeiro",
+      "text": "openapi: 3.0.3\ninfo:\n  title: Resumo Financeiro - API fictícia\n  version: 1.0.0\n  description: >-\n    API principal fictícia de \"resumo financeiro do cliente\", escrita para os cenários de\n    referência do scaffbuilder (docs/decisions.md, D40). Não representa nenhum sistema real.\nservers:\n  - url: https://resumo.banco.test/api/v1\ntags:\n  - name: Resumo\npaths:\n  /resumos/contas:\n    get:\n      tags: [Resumo]\n      operationId: resumirContas\n      summary: Saldo e limite de cada conta do consentimento\n      parameters:\n        - name: consentimentoId\n          in: query\n          required: true\n          schema:\n            type: string\n            maxLength: 256\n        - name: x-correlation-id\n          in: header\n          required: true\n          schema:\n            type: string\n            format: uuid\n      responses:\n        '200':\n          description: Resumo das contas\n          headers:\n            x-correlation-id:\n              required: true\n              schema:\n                type: string\n                format: uuid\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/ResumoContas'\n        '400':\n          $ref: '#/components/responses/Erro'\n        '404':\n          $ref: '#/components/responses/Erro'\n        '500':\n          $ref: '#/components/responses/Erro'\n        '504':\n          $ref: '#/components/responses/Erro'\n  /resumos/contas/{contaId}/lancamentos:\n    get:\n      tags: [Resumo]\n      operationId: listarLancamentosDaConta\n      parameters:\n        - name: contaId\n          in: path\n          required: true\n          schema:\n            type: string\n      responses:\n        '200':\n          description: Lançamentos\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Lancamentos'\n        '500':\n          $ref: '#/components/responses/Erro'\n  /saude:\n    get:\n      operationId: verificarSaude\n      responses:\n        '200':\n          description: Serviço no ar\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  status:\n                    type: string\n                    enum: [UP, DOWN]\ncomponents:\n  responses:\n    Erro:\n      description: Erro\n      content:\n        application/json:\n          schema:\n            $ref: '#/components/schemas/RespostaErro'\n  schemas:\n    TipoConta:\n      type: string\n      enum: [CONTA_CORRENTE, CONTA_POUPANCA, CONTA_PAGAMENTO]\n    ResumoConta:\n      type: object\n      required: [contaId, tipo, saldoDisponivel, moeda]\n      properties:\n        contaId:\n          type: string\n        tipo:\n          $ref: '#/components/schemas/TipoConta'\n        saldoDisponivel:\n          type: string\n        moeda:\n          type: string\n        limiteDisponivel:\n          type: string\n        atualizadoEm:\n          type: string\n          format: date-time\n    ResumoContas:\n      type: object\n      required: [contas, geradoEm, origem]\n      properties:\n        contas:\n          type: array\n          items:\n            $ref: '#/components/schemas/ResumoConta'\n        geradoEm:\n          type: string\n          format: date-time\n        origem:\n          type: string\n          format: uri\n    Lancamento:\n      type: object\n      required: [id, valor, natureza]\n      properties:\n        id:\n          type: string\n        valor:\n          type: string\n        natureza:\n          type: string\n          enum: [CREDITO, DEBITO]\n        descricao:\n          type: string\n        dataHora:\n          type: string\n          format: date-time\n    Lancamentos:\n      type: object\n      required: [itens]\n      properties:\n        itens:\n          type: array\n          items:\n            $ref: '#/components/schemas/Lancamento'\n    RespostaErro:\n      type: object\n      required: [erros]\n      properties:\n        erros:\n          type: array\n          minItems: 1\n          items:\n            type: object\n            required: [codigo, titulo, detalhe]\n            properties:\n              codigo:\n                type: string\n              titulo:\n                type: string\n              detalhe:\n                type: string\n"
+    },
+    {
+      "fileName": "core-bancario.yaml",
+      "id": "core-bancario",
+      "text": "openapi: 3.0.3\ninfo:\n  title: Core Bancário - API interna fictícia\n  version: 1.0.0\n  description: >-\n    API fictícia de um core bancário, escrita para os cenários de referência do scaffbuilder\n    (docs/decisions.md, D40). Não representa nenhum sistema real.\nservers:\n  - url: https://core.banco.test/v1\n    description: Produção\n  - url: http://localhost:8081/v1\n    description: Local\nsecurity:\n  - CoreAuth: [contas]\ntags:\n  - name: Contas\npaths:\n  /consentimentos/{consentimentoId}/contas:\n    get:\n      tags: [Contas]\n      operationId: listarContas\n      summary: Contas cobertas por um consentimento\n      parameters:\n        - $ref: '#/components/parameters/ConsentimentoId'\n        - name: tipo\n          in: query\n          schema:\n            $ref: '#/components/schemas/TipoConta'\n      responses:\n        '200':\n          description: Contas do consentimento\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/ListaContas'\n        '404':\n          $ref: '#/components/responses/NaoEncontrado'\n  /contas/{contaId}:\n    get:\n      tags: [Contas]\n      operationId: detalharConta\n      parameters:\n        - $ref: '#/components/parameters/ContaId'\n      responses:\n        '200':\n          description: Conta\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Conta'\n        '404':\n          $ref: '#/components/responses/NaoEncontrado'\n  /contas/{contaId}/saldos:\n    get:\n      tags: [Contas]\n      operationId: consultarSaldos\n      parameters:\n        - $ref: '#/components/parameters/ContaId'\n      responses:\n        '200':\n          description: Saldos da conta\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Saldos'\n        '404':\n          $ref: '#/components/responses/NaoEncontrado'\n  /contas/{contaId}/limites:\n    get:\n      tags: [Contas]\n      operationId: consultarLimites\n      summary: Limite de cheque especial (só contas correntes)\n      parameters:\n        - $ref: '#/components/parameters/ContaId'\n      responses:\n        '200':\n          description: Limites da conta\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Limites'\n        '404':\n          $ref: '#/components/responses/NaoEncontrado'\n  /contas/{contaId}/lancamentos:\n    get:\n      tags: [Contas]\n      operationId: listarLancamentos\n      parameters:\n        - $ref: '#/components/parameters/ContaId'\n        - name: de\n          in: query\n          schema:\n            type: string\n            format: date\n        - name: ate\n          in: query\n          schema:\n            type: string\n            format: date\n        - name: pagina\n          in: query\n          schema:\n            type: integer\n            format: int32\n            minimum: 1\n        - name: tamanho\n          in: query\n          schema:\n            type: integer\n            format: int32\n            minimum: 1\n            maximum: 50000\n      responses:\n        '200':\n          description: Lançamentos da conta; pode ter dezenas de milhares de itens\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/ListaLancamentos'\ncomponents:\n  securitySchemes:\n    CoreAuth:\n      type: oauth2\n      flows:\n        clientCredentials:\n          tokenUrl: https://auth.banco.test/oauth/token\n          scopes:\n            contas: Leitura de contas\n  parameters:\n    ConsentimentoId:\n      name: consentimentoId\n      in: path\n      required: true\n      schema:\n        type: string\n        maxLength: 256\n    ContaId:\n      name: contaId\n      in: path\n      required: true\n      schema:\n        type: string\n        pattern: '^[A-Za-z0-9-]{1,100}$'\n  responses:\n    NaoEncontrado:\n      description: Recurso não encontrado\n      content:\n        application/json:\n          schema:\n            $ref: '#/components/schemas/Erro'\n  schemas:\n    TipoConta:\n      type: string\n      enum: [CORRENTE, POUPANCA, PAGAMENTO]\n    Instituicao:\n      type: object\n      required: [nome, cnpj, compe]\n      properties:\n        nome:\n          type: string\n          maxLength: 80\n        cnpj:\n          type: string\n          pattern: '^\\d{14}$'\n        compe:\n          type: string\n          pattern: '^\\d{3}$'\n    Conta:\n      type: object\n      required: [id, agencia, numero, tipo, instituicao]\n      properties:\n        id:\n          type: string\n        agencia:\n          type: string\n          pattern: '^\\d{4}$'\n        numero:\n          type: string\n          maxLength: 20\n        digito:\n          type: string\n          maxLength: 1\n        tipo:\n          $ref: '#/components/schemas/TipoConta'\n        moeda:\n          type: string\n          default: BRL\n        instituicao:\n          $ref: '#/components/schemas/Instituicao'\n        abertaEm:\n          type: string\n          format: date\n        observacoes:\n          type: string\n    ListaContas:\n      type: object\n      required: [contas]\n      properties:\n        contas:\n          type: array\n          items:\n            $ref: '#/components/schemas/Conta'\n        total:\n          type: integer\n          format: int32\n    Valor:\n      type: object\n      required: [valor, moeda]\n      properties:\n        valor:\n          type: string\n          pattern: '^-?\\d{1,15}\\.\\d{2,4}$'\n        moeda:\n          type: string\n          pattern: '^[A-Z]{3}$'\n    Saldos:\n      type: object\n      required: [contaId, disponivel, bloqueado, investido, atualizadoEm]\n      properties:\n        contaId:\n          type: string\n        disponivel:\n          $ref: '#/components/schemas/Valor'\n        bloqueado:\n          $ref: '#/components/schemas/Valor'\n        investido:\n          $ref: '#/components/schemas/Valor'\n        reservado:\n          $ref: '#/components/schemas/Valor'\n        atualizadoEm:\n          type: string\n          format: date-time\n    Limites:\n      type: object\n      required: [contaId, chequeEspecial]\n      properties:\n        contaId:\n          type: string\n        chequeEspecial:\n          $ref: '#/components/schemas/Valor'\n        utilizado:\n          $ref: '#/components/schemas/Valor'\n    Lancamento:\n      type: object\n      required: [id, valor, natureza, dataHora]\n      properties:\n        id:\n          type: string\n        valor:\n          $ref: '#/components/schemas/Valor'\n        natureza:\n          type: string\n          enum: [CREDITO, DEBITO]\n        descricao:\n          type: string\n          maxLength: 200\n        dataHora:\n          type: string\n          format: date-time\n    ListaLancamentos:\n      type: object\n      required: [lancamentos]\n      properties:\n        lancamentos:\n          type: array\n          items:\n            $ref: '#/components/schemas/Lancamento'\n        proximaPagina:\n          type: integer\n          format: int32\n    Erro:\n      type: object\n      required: [codigo, mensagem]\n      properties:\n        codigo:\n          type: string\n        mensagem:\n          type: string\n"
+    }
+  ],
+  "flows": {
+    "listarLancamentosDaConta": {
+      "calls": [
+        {
+          "apiId": "core-bancario",
+          "id": "call-1",
+          "operationId": "listarLancamentos"
+        }
+      ],
+      "layout": {
+        "positions": {
+          "call-1": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "sizes": {},
+        "toggled": {}
+      },
+      "loops": [],
+      "mappings": [
+        {
+          "id": "input|req:path.contaId->call-1|req:path.contaId",
+          "source": {
+            "field": "req:path.contaId",
+            "node": "input"
+          },
+          "target": {
+            "field": "req:path.contaId",
+            "node": "call-1"
+          }
+        },
+        {
+          "id": "call-1|res:body.lancamentos[].id->output|res:body.itens[].id",
+          "source": {
+            "field": "res:body.lancamentos[].id",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.itens[].id",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-1|res:body.lancamentos[].valor.valor->output|res:body.itens[].valor",
+          "source": {
+            "field": "res:body.lancamentos[].valor.valor",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.itens[].valor",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-1|res:body.lancamentos[].natureza->output|res:body.itens[].natureza",
+          "source": {
+            "field": "res:body.lancamentos[].natureza",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.itens[].natureza",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-1|res:body.lancamentos[].descricao->output|res:body.itens[].descricao",
+          "source": {
+            "field": "res:body.lancamentos[].descricao",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.itens[].descricao",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-1|res:body.lancamentos[].dataHora->output|res:body.itens[].dataHora",
+          "source": {
+            "field": "res:body.lancamentos[].dataHora",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.itens[].dataHora",
+            "node": "output"
+          }
+        }
+      ],
+      "nextCall": 2,
+      "nextLoop": 1,
+      "streamingOff": []
+    },
+    "resumirContas": {
+      "calls": [
+        {
+          "apiId": "core-bancario",
+          "id": "call-1",
+          "operationId": "listarContas"
+        },
+        {
+          "apiId": "core-bancario",
+          "id": "call-2",
+          "loop": "loop-1",
+          "operationId": "consultarSaldos"
+        },
+        {
+          "apiId": "core-bancario",
+          "guard": {
+            "field": {
+              "field": "res:body.contas[].tipo",
+              "node": "call-1"
+            },
+            "operator": "equals",
+            "value": "CORRENTE"
+          },
+          "id": "call-3",
+          "loop": "loop-1",
+          "operationId": "consultarLimites"
+        }
+      ],
+      "layout": {
+        "positions": {
+          "call-1": {
+            "x": 0,
+            "y": 0
+          },
+          "call-2": {
+            "x": 0,
+            "y": 0
+          },
+          "call-3": {
+            "x": 0,
+            "y": 0
+          },
+          "loop-1": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "sizes": {
+          "loop-1": {
+            "height": 440,
+            "width": 640
+          }
+        },
+        "toggled": {}
+      },
+      "loops": [
+        {
+          "id": "loop-1",
+          "source": {
+            "field": "res:body.contas",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.contas",
+            "node": "output"
+          }
+        }
+      ],
+      "mappings": [
+        {
+          "id": "input|req:query.consentimentoId->call-1|req:path.consentimentoId",
+          "source": {
+            "field": "req:query.consentimentoId",
+            "node": "input"
+          },
+          "target": {
+            "field": "req:path.consentimentoId",
+            "node": "call-1"
+          }
+        },
+        {
+          "id": "call-1|res:body.contas[].id->call-2|req:path.contaId",
+          "source": {
+            "field": "res:body.contas[].id",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "req:path.contaId",
+            "node": "call-2"
+          }
+        },
+        {
+          "id": "call-1|res:body.contas[].id->call-3|req:path.contaId",
+          "source": {
+            "field": "res:body.contas[].id",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "req:path.contaId",
+            "node": "call-3"
+          }
+        },
+        {
+          "id": "call-1|res:body.contas[].id->output|res:body.contas[].contaId",
+          "source": {
+            "field": "res:body.contas[].id",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.contas[].contaId",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-1|res:body.contas[].tipo->output|res:body.contas[].tipo",
+          "source": {
+            "field": "res:body.contas[].tipo",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "res:body.contas[].tipo",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-2|res:body.disponivel.valor->output|res:body.contas[].saldoDisponivel",
+          "source": {
+            "field": "res:body.disponivel.valor",
+            "node": "call-2"
+          },
+          "target": {
+            "field": "res:body.contas[].saldoDisponivel",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-2|res:body.disponivel.moeda->output|res:body.contas[].moeda",
+          "source": {
+            "field": "res:body.disponivel.moeda",
+            "node": "call-2"
+          },
+          "target": {
+            "field": "res:body.contas[].moeda",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-2|res:body.atualizadoEm->output|res:body.contas[].atualizadoEm",
+          "source": {
+            "field": "res:body.atualizadoEm",
+            "node": "call-2"
+          },
+          "target": {
+            "field": "res:body.contas[].atualizadoEm",
+            "node": "output"
+          }
+        },
+        {
+          "id": "call-3|res:body.chequeEspecial.valor->output|res:body.contas[].limiteDisponivel",
+          "source": {
+            "field": "res:body.chequeEspecial.valor",
+            "node": "call-3"
+          },
+          "target": {
+            "field": "res:body.contas[].limiteDisponivel",
+            "node": "output"
+          }
+        },
+        {
+          "id": "context|ctx:now->output|res:body.geradoEm",
+          "source": {
+            "field": "ctx:now",
+            "node": "context"
+          },
+          "target": {
+            "field": "res:body.geradoEm",
+            "node": "output"
+          }
+        },
+        {
+          "id": "context|ctx:request.uri->output|res:body.origem",
+          "source": {
+            "field": "ctx:request.uri",
+            "node": "context"
+          },
+          "target": {
+            "field": "res:body.origem",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:header.x-correlation-id->output|res:header.x-correlation-id",
+          "source": {
+            "field": "req:header.x-correlation-id",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:header.x-correlation-id",
+            "node": "output"
+          }
+        }
+      ],
+      "nextCall": 4,
+      "nextLoop": 2,
+      "streamingOff": []
+    }
+  },
+  "format": "scaffbuilder-project",
+  "formatVersion": 5,
+  "principalId": "resumo-financeiro"
+}

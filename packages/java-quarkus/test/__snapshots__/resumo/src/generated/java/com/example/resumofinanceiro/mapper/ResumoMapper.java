@@ -1,0 +1,56 @@
+// Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
+package com.example.resumofinanceiro.mapper;
+
+import com.example.resumofinanceiro.dto.clients.corebancario.ContaDTO;
+import com.example.resumofinanceiro.dto.clients.corebancario.LimitesDTO;
+import com.example.resumofinanceiro.dto.clients.corebancario.ListaLancamentosDTO;
+import com.example.resumofinanceiro.dto.clients.corebancario.SaldosDTO;
+import com.example.resumofinanceiro.dto.server.LancamentoDTO;
+import com.example.resumofinanceiro.dto.server.LancamentoNatureza;
+import com.example.resumofinanceiro.dto.server.LancamentosDTO;
+import com.example.resumofinanceiro.dto.server.ResumoContaDTO;
+import com.example.resumofinanceiro.dto.server.ResumoContasDTO;
+import com.example.resumofinanceiro.shared.Nulls;
+import com.example.resumofinanceiro.shared.RequestContext;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.util.List;
+
+/**
+ * Mapeamento entre os campos dos endpoints do grupo Resumo, como desenhado no canvas.
+ */
+@ApplicationScoped
+public class ResumoMapper {
+
+    /** Um item do "Para cada" loop-1 de resumirContas e as respostas das chamadas feitas para ele. */
+    public record ResumirContasLoop1(ContaDTO item, SaldosDTO call2, LimitesDTO call3) {
+    }
+
+    /** Corpo da resposta de resumirContas. */
+    public ResumoContasDTO resumirContas(RequestContext context, List<ResumirContasLoop1> loop1) {
+        return new ResumoContasDTO(
+                loop1.stream()
+                    .map(e -> new ResumoContaDTO(
+                        Nulls.get(e.item(), v -> v.id()),
+                        null /* TODO: os valores de CoreBancarioTipoConta e TipoConta são diferentes e precisam de uma tabela de valores (D42) */,
+                        Nulls.get(Nulls.get(e.call2(), v -> v.disponivel()), v -> v.valor()),
+                        Nulls.get(Nulls.get(e.call2(), v -> v.disponivel()), v -> v.moeda()),
+                        Nulls.get(Nulls.get(e.call3(), v -> v.chequeEspecial()), v -> v.valor()),
+                        Nulls.get(e.call2(), v -> v.atualizadoEm())))
+                    .toList(),
+                context.now(),
+                context.requestUri());
+    }
+
+    /** Corpo da resposta de listarLancamentosDaConta. */
+    public LancamentosDTO listarLancamentosDaConta(ListaLancamentosDTO call1) {
+        return new LancamentosDTO(
+                Nulls.list(Nulls.get(call1, v -> v.lancamentos())).stream()
+                    .map(item -> new LancamentoDTO(
+                        Nulls.get(item, v -> v.id()),
+                        Nulls.get(Nulls.get(item, v -> v.valor()), v -> v.valor()),
+                        Nulls.get(Nulls.get(item, v -> v.natureza()), v -> LancamentoNatureza.fromValue(v.value())),
+                        Nulls.get(item, v -> v.descricao()),
+                        Nulls.get(item, v -> v.dataHora())))
+                    .toList());
+    }
+}

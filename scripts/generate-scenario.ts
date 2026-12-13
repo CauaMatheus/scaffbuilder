@@ -1,12 +1,12 @@
 // Gera o projeto Java de um cenário de referência (D40) numa pasta, para compilar com o Maven.
-// Uso: node scripts/generate-scenario.ts <resumo|accounts> <pasta> [--auth=<tipo>] [--layout=feature]
+// Uso: node scripts/generate-scenario.ts <resumo|accounts|casos> <pasta> [--auth=<tipo>] [--layout=feature]
 // --auth troca a autenticação do Core Bancário, para compilar cada tipo do D14.
 
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildPlan, generateProject, type ApiAuth } from '../packages/core/src/index.ts';
 import { javaQuarkusFactory } from '../packages/java-quarkus/src/index.ts';
-import { accountsScenario, resumoScenario } from '../fixtures/scenarios/index.ts';
+import { accountsScenario, casosScenario, resumoScenario } from '../fixtures/scenarios/index.ts';
 
 const [name, target, ...flags] = process.argv.slice(2);
 const flag = (key: string) => flags.find((f) => f.startsWith(`--${key}=`))?.slice(key.length + 3);
@@ -21,10 +21,10 @@ const AUTH: Record<string, ApiAuth> = {
   custom: { kind: 'custom' },
 };
 if (!name || !target) {
-  console.error('Uso: node scripts/generate-scenario.ts <resumo|accounts> <pasta>');
+  console.error('Uso: node scripts/generate-scenario.ts <resumo|accounts|casos> <pasta>');
   process.exit(2);
 }
-const scenario = name === 'accounts' ? accountsScenario() : resumoScenario();
+const scenario = name === 'accounts' ? accountsScenario() : name === 'casos' ? casosScenario() : resumoScenario();
 const auth = flag('auth');
 if (auth) {
   const core = scenario.project.apis.find((a) => a.id === 'core-bancario')!;

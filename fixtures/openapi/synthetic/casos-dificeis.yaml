@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: Casos difíceis - API fictícia
+  version: 1.0.0
+  description: >-
+    Spec fictícia com os casos de tipos e nomes que a geração Java precisa tratar (palavras
+    reservadas, enum com nome de tipo Java, herança, união com discriminador, restrições).
+servers:
+  - url: https://casos.test
+paths:
+  /casos:
+    post:
+      operationId: criarCaso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Caso'
+      responses:
+        '201':
+          description: Caso criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+components:
+  schemas:
+    Response:
+      type: string
+      enum: [sim, não, 1 dia]
+    Base:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+    Filho:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          properties:
+            nome:
+              type: string
+    Gato:
+      type: object
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+        mia:
+          type: boolean
+    Cao:
+      type: object
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+        late:
+          type: boolean
+    Pet:
+      oneOf:
+        - $ref: '#/components/schemas/Gato'
+        - $ref: '#/components/schemas/Cao'
+      discriminator:
+        propertyName: tipo
+        mapping:
+          gato: '#/components/schemas/Gato'
+          cao: '#/components/schemas/Cao'
+    Caso:
+      type: object
+      required: [class, resposta]
+      properties:
+        class:
+          type: string
+          minLength: 1
+          maxLength: 10
+        default:
+          type: integer
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 10
+        x-valor:
+          type: number
+          minimum: 0.5
+        codigo:
+          type: string
+          pattern: '\d{3}'
+        livre:
+          type: string
+          pattern: '^[^]+$'
+        etiquetas:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 3
+        resposta:
+          $ref: '#/components/schemas/Response'
+        filho:
+          $ref: '#/components/schemas/Filho'
+        pets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pet'
+        quando:
+          type: string
+          format: date-time
+        dia:
+          type: string
+          format: date

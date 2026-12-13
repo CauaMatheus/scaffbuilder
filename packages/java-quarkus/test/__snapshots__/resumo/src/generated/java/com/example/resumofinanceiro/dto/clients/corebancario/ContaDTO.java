@@ -1,0 +1,12 @@
+// Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
+package com.example.resumofinanceiro.dto.clients.corebancario;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.validation.constraints.NotNull;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record ContaDTO(
+    @NotNull String id,
+    @NotNull CoreBancarioTipoConta tipo
+) {
+}

@@ -173,3 +173,12 @@ export function accountsScenario(): Scenario {
     { accountsGetAccounts: list.flow, accountsGetAccountsAccountIdBalances: balances.flow },
   );
 }
+
+/** Tipos e nomes difíceis para a geração Java (D18, D22, D24, D36): só a principal, ecoando o corpo. */
+export function casosScenario(): Scenario {
+  const flow = new FlowBuilder();
+  for (const field of ['class', 'default', 'resposta', 'filho', 'pets', 'quando', 'dia', 'etiquetas']) {
+    flow.link(`input req:body.${field}`, `output res:body.${field}`);
+  }
+  return scenario('casos', [api('casos', 'synthetic/casos-dificeis.yaml')], 'casos', { criarCaso: flow.flow });
+}

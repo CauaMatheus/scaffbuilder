@@ -1,0 +1,23 @@
+// Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
+package com.example.casosdificeis.dto.server;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
+
+public class BaseDTO {
+
+    @JsonProperty("id") @NotNull private final UUID id;
+
+    @JsonCreator
+    public BaseDTO(
+        @JsonProperty("id") UUID id
+    ) {
+        this.id = id;
+    }
+
+    public UUID id() {
+        return id;
+    }
+}

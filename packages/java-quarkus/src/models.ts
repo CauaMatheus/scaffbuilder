@@ -74,7 +74,13 @@ function classBody(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile)
   const own = dto.properties.filter((p) => !inherited.has(p.json));
   const jsonProperty = file.use(`${JACKSON}.JsonProperty`);
   const ownDto: DtoInfo = { ...dto, properties: own };
-  const fieldDecls = components(ctx, api, ownDto, file, true).map((c) => `    private final ${c};`);
+  const fieldDecls = components(ctx, api, ownDto, file, true).map((c) => {
+    // `@A @B Tipo nome` → `@A @B private final Tipo nome`: anotações antes dos modificadores.
+    const parts = c.split(' ');
+    const annotations = parts.filter((p, i) => p.startsWith('@') && parts.slice(0, i).every((q) => q.startsWith('@') || q.endsWith(')')));
+    const rest = c.slice(annotations.join(' ').length).trim();
+    return `    ${annotations.length > 0 ? `${annotations.join(' ')} ` : ''}private final ${rest};`;
+  });
   const params = dto.properties.map((p) => `@${jsonProperty}(${stringLiteral(p.json)}) ${ctx.javaType(api, p.type, file)} ${p.java}`);
   const superCall = parent ? `        super(${parent.properties.map((p) => p.java).join(', ')});\n` : '';
   const assigns = own.map((p) => `        this.${p.java} = ${p.java};`).join('\n');

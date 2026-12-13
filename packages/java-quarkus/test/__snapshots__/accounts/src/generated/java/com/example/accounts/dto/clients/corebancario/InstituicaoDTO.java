@@ -1,0 +1,15 @@
+// Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
+package com.example.accounts.dto.clients.corebancario;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record InstituicaoDTO(
+    @NotNull @Size(max = 80) String nome,
+    @NotNull @Pattern(regexp = "^\\d{14}$") String cnpj,
+    @NotNull @Pattern(regexp = "^\\d{3}$") String compe
+) {
+}

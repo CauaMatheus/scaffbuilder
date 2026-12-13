@@ -1,0 +1,116 @@
+{
+  "apis": [
+    {
+      "fileName": "casos-dificeis.yaml",
+      "id": "casos",
+      "text": "openapi: 3.0.3\ninfo:\n  title: Casos difíceis - API fictícia\n  version: 1.0.0\n  description: >-\n    Spec fictícia com os casos de tipos e nomes que a geração Java precisa tratar (palavras\n    reservadas, enum com nome de tipo Java, herança, união com discriminador, restrições).\nservers:\n  - url: https://casos.test\npaths:\n  /casos:\n    post:\n      operationId: criarCaso\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Caso'\n      responses:\n        '201':\n          description: Caso criado\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Caso'\ncomponents:\n  schemas:\n    Response:\n      type: string\n      enum: [sim, não, 1 dia]\n    Base:\n      type: object\n      required: [id]\n      properties:\n        id:\n          type: string\n          format: uuid\n    Filho:\n      allOf:\n        - $ref: '#/components/schemas/Base'\n        - type: object\n          properties:\n            nome:\n              type: string\n    Gato:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        mia:\n          type: boolean\n    Cao:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        late:\n          type: boolean\n    Pet:\n      oneOf:\n        - $ref: '#/components/schemas/Gato'\n        - $ref: '#/components/schemas/Cao'\n      discriminator:\n        propertyName: tipo\n        mapping:\n          gato: '#/components/schemas/Gato'\n          cao: '#/components/schemas/Cao'\n    Caso:\n      type: object\n      required: [class, resposta]\n      properties:\n        class:\n          type: string\n          minLength: 1\n          maxLength: 10\n        default:\n          type: integer\n          minimum: 0\n          exclusiveMinimum: true\n          maximum: 10\n        x-valor:\n          type: number\n          minimum: 0.5\n        codigo:\n          type: string\n          pattern: '\\d{3}'\n        livre:\n          type: string\n          pattern: '^[^]+$'\n        etiquetas:\n          type: array\n          maxItems: 5\n          items:\n            type: string\n            maxLength: 3\n        resposta:\n          $ref: '#/components/schemas/Response'\n        filho:\n          $ref: '#/components/schemas/Filho'\n        pets:\n          type: array\n          items:\n            $ref: '#/components/schemas/Pet'\n        quando:\n          type: string\n          format: date-time\n        dia:\n          type: string\n          format: date\n"
+    }
+  ],
+  "flows": {
+    "criarCaso": {
+      "calls": [],
+      "layout": {
+        "positions": {},
+        "sizes": {},
+        "toggled": {}
+      },
+      "loops": [],
+      "mappings": [
+        {
+          "id": "input|req:body.class->output|res:body.class",
+          "source": {
+            "field": "req:body.class",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.class",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.default->output|res:body.default",
+          "source": {
+            "field": "req:body.default",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.default",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.resposta->output|res:body.resposta",
+          "source": {
+            "field": "req:body.resposta",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.resposta",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.filho->output|res:body.filho",
+          "source": {
+            "field": "req:body.filho",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.filho",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.pets->output|res:body.pets",
+          "source": {
+            "field": "req:body.pets",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.pets",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.quando->output|res:body.quando",
+          "source": {
+            "field": "req:body.quando",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.quando",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.dia->output|res:body.dia",
+          "source": {
+            "field": "req:body.dia",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.dia",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.etiquetas->output|res:body.etiquetas",
+          "source": {
+            "field": "req:body.etiquetas",
+            "node": "input"
+          },
+          "target": {
+            "field": "res:body.etiquetas",
+            "node": "output"
+          }
+        }
+      ],
+      "nextCall": 1,
+      "nextLoop": 1,
+      "streamingOff": []
+    }
+  },
+  "format": "scaffbuilder-project",
+  "formatVersion": 5,
+  "principalId": "casos"
+}

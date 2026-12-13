@@ -1,0 +1,2 @@
+warning java-generation O pattern de Casos difíceis - API fictícia › Caso.livre foi ignorado: [^] (qualquer caractere) não existe em Java (D36).
+warning java-generation A spec da principal não declara um corpo de erro; a resposta de erro sai como {"code", "message"}.
