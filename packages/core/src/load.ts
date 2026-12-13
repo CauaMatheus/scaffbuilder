@@ -1,7 +1,7 @@
 // Ponto de entrada: texto de uma spec → modelo neutro + diagnósticos.
 
 import { Diagnostics } from './diagnostics.ts';
-import type { ApiModel, LoadResult, SecuritySchemeModel, ServerModel, TagModel } from './model.ts';
+import type { ApiInfo, ApiModel, LoadResult, SecuritySchemeModel, ServerModel, TagModel } from './model.ts';
 import { buildOperations } from './operations.ts';
 import { isObject } from './pointer.ts';
 import { Refs } from './refs.ts';
@@ -66,6 +66,7 @@ export function loadApi(text: string): LoadResult {
       title: scalarToString(info.title) ?? '',
       version: scalarToString(info.version) ?? '',
       ...(typeof info.description === 'string' ? { description: info.description } : {}),
+      ...buildInfoExtras(info),
     },
     servers: buildServers(root.servers),
     tags: buildTags(root.tags, operations.flatMap((o) => o.tags)),
@@ -121,4 +122,25 @@ function buildTags(raw: unknown, used: string[]): TagModel[] {
     tags.push({ name });
   }
   return tags;
+}
+
+/** Termos de uso, contato e licença do `info`, para a documentação gerada (D47). */
+function buildInfoExtras(info: Record<string, unknown>): Pick<ApiInfo, 'termsOfService' | 'contact' | 'license'> {
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  const extras: Pick<ApiInfo, 'termsOfService' | 'contact' | 'license'> = {};
+  const terms = text(info.termsOfService);
+  if (terms !== undefined) extras.termsOfService = terms;
+  if (isObject(info.contact)) {
+    const contact: NonNullable<ApiInfo['contact']> = {};
+    for (const key of ['name', 'url', 'email'] as const) {
+      const value = text(info.contact[key]);
+      if (value !== undefined) contact[key] = value;
+    }
+    if (Object.keys(contact).length > 0) extras.contact = contact;
+  }
+  if (isObject(info.license) && typeof info.license.name === 'string') {
+    const url = text(info.license.url);
+    extras.license = { name: info.license.name, ...(url !== undefined ? { url } : {}) };
+  }
+  return extras;
 }

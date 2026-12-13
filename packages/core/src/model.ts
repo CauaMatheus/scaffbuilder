@@ -30,6 +30,9 @@ export interface ApiInfo {
   title: string;
   version: string;
   description?: string;
+  termsOfService?: string;
+  contact?: { name?: string; url?: string; email?: string };
+  license?: { name: string; url?: string };
 }
 
 export interface ServerModel {
@@ -69,6 +72,8 @@ export type TypeRef = PrimitiveRef | ArrayRef | MapRef | NamedRef | AnyRef;
 
 interface TypeRefBase {
   nullable?: boolean;
+  /** `example` do schema (só em schemas inline; um `$ref` não tem irmãos no OpenAPI 3.0). */
+  example?: unknown;
 }
 
 export interface PrimitiveRef extends TypeRefBase {
@@ -114,6 +119,7 @@ interface NamedTypeBase {
   /** `true` para tipos que não vêm de `components/schemas` (schemas inline). */
   synthetic: boolean;
   description?: string;
+  example?: unknown;
   extensions?: Extensions;
 }
 
@@ -194,6 +200,10 @@ export interface ParameterModel {
   deprecated?: boolean;
   style?: string;
   explode?: boolean;
+  /** `example` do próprio parâmetro (o do schema fica no `type`). */
+  example?: unknown;
+  /** Nome em `components/parameters`, quando a operação usa `$ref`. */
+  component?: string;
   origin: string;
   extensions?: Extensions;
 }
@@ -202,6 +212,8 @@ export interface RequestBodyModel {
   required: boolean;
   description?: string;
   contents: ContentModel[];
+  /** Nome em `components/requestBodies`, quando a operação usa `$ref`. */
+  component?: string;
 }
 
 export interface ResponseModel {
@@ -210,6 +222,8 @@ export interface ResponseModel {
   description?: string;
   headers: HeaderModel[];
   contents: ContentModel[];
+  /** Nome em `components/responses`, quando a operação usa `$ref`. */
+  component?: string;
 }
 
 export interface HeaderModel {
@@ -217,6 +231,9 @@ export interface HeaderModel {
   required: boolean;
   type: TypeRef;
   description?: string;
+  example?: unknown;
+  /** Nome em `components/headers`, quando a resposta usa `$ref`. */
+  component?: string;
 }
 
 /**

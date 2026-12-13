@@ -66,6 +66,11 @@ function withNullable<T extends TypeRef>(ref: T, nullable: boolean): T {
   return nullable ? { ...ref, nullable: true } : ref;
 }
 
+/** `example` do schema, para a documentação gerada (D47). */
+export function exampleOf(node: Record<string, unknown>): { example?: unknown } {
+  return Object.hasOwn(node, 'example') ? { example: node.example } : {};
+}
+
 function extractConstraints(node: Record<string, unknown>): Constraints | undefined {
   const c: Constraints = {};
   const numberKeys = ['minLength', 'maxLength', 'minimum', 'maximum', 'multipleOf', 'minItems', 'maxItems'] as const;
@@ -187,6 +192,7 @@ export class SchemaBuilder {
       origin: pointer,
       synthetic: naming.component === undefined,
       ...(description !== undefined ? { description } : {}),
+      ...exampleOf(node),
       ...(extensions !== undefined ? { extensions } : {}),
     };
   }
@@ -211,6 +217,7 @@ export class SchemaBuilder {
           kind: 'array',
           items: this.typeFor(node.items ?? {}, child(pointer, 'items'), `${naming.name}Item`),
           ...(constraints ? { constraints } : {}),
+          ...exampleOf(node),
         },
         nullable,
       );
@@ -231,6 +238,7 @@ export class SchemaBuilder {
           type: type as PrimitiveKind,
           ...(format !== undefined ? { format } : {}),
           ...(constraints ? { constraints } : {}),
+          ...exampleOf(node),
           ...(extensions ? { extensions } : {}),
         },
         nullable,
@@ -365,7 +373,7 @@ export class SchemaBuilder {
       const values: TypeRef = typedAdditional
         ? this.typeFor(additional, child(pointer, 'additionalProperties'), `${naming.name}Value`)
         : { kind: 'any' };
-      return { kind: 'map', values, ...(constraints ? { constraints } : {}) };
+      return { kind: 'map', values, ...(constraints ? { constraints } : {}), ...exampleOf(node) };
     }
 
     const ref = this.declareNamed(pointer, naming, 'object');

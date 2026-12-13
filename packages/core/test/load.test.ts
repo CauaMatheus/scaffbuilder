@@ -572,3 +572,73 @@ describe('segurança', () => {
     ]);
   });
 });
+
+describe('documentação (D47)', () => {
+  it('guarda contato, licença, termos e exemplos', () => {
+    const { model } = loadApi(
+      JSON.stringify({
+        openapi: '3.0.3',
+        info: {
+          title: 'Teste',
+          version: '1.0.0',
+          termsOfService: 'https://exemplo.test/termos',
+          contact: { name: 'Time', email: 'time@exemplo.test' },
+          license: { name: 'Apache 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' },
+        },
+        paths: {
+          '/a': {
+            get: {
+              operationId: 'a',
+              parameters: [{ name: 'q', in: 'query', example: 'x', schema: { type: 'string', example: 'y' } }],
+              responses: { '200': { description: 'ok', content: { 'application/json': { schema: { $ref: '#/components/schemas/A' } } } } },
+            },
+          },
+        },
+        components: {
+          schemas: {
+            A: { type: 'object', example: { n: 1 }, properties: { n: { type: 'integer', example: 1 }, l: { type: 'array', items: { type: 'string' }, example: ['a'] } } },
+          },
+        },
+      }),
+    );
+    expect(model!.info).toEqual({
+      title: 'Teste',
+      version: '1.0.0',
+      termsOfService: 'https://exemplo.test/termos',
+      contact: { name: 'Time', email: 'time@exemplo.test' },
+      license: { name: 'Apache 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' },
+    });
+    const parameter = operation(model!, 'a').parameters[0]!;
+    expect(parameter.example).toBe('x');
+    expect(parameter.type).toMatchObject({ kind: 'primitive', example: 'y' });
+    const type = typeNamed(model!, 'A');
+    expect(type.example).toEqual({ n: 1 });
+    expect(type.kind === 'object' && type.properties.map((p) => p.type.example)).toEqual([1, ['a']]);
+  });
+
+  it('guarda o nome do componente de parâmetros, corpos, respostas e headers usados por $ref', () => {
+    const model = modelOf({
+      paths: {
+        '/a': {
+          post: {
+            operationId: 'a',
+            parameters: [{ $ref: '#/components/parameters/Id' }, { name: 'q', in: 'query', schema: { type: 'string' } }],
+            requestBody: { $ref: '#/components/requestBodies/Corpo' },
+            responses: { '200': { $ref: '#/components/responses/Ok' }, '400': { description: 'erro' } },
+          },
+        },
+      },
+      components: {
+        parameters: { Id: { name: 'x-id', in: 'header', required: true, schema: { type: 'string' } } },
+        requestBodies: { Corpo: { content: { 'application/json': { schema: { type: 'object', properties: { a: { type: 'string' } } } } } } },
+        headers: { Correlacao: { schema: { type: 'string' } } },
+        responses: { Ok: { description: 'ok', headers: { 'x-id': { $ref: '#/components/headers/Correlacao' } } } },
+      },
+    });
+    const op = operation(model, 'a');
+    expect(op.parameters.map((p) => p.component)).toEqual(['Id', undefined]);
+    expect(op.requestBody?.component).toBe('Corpo');
+    expect(op.responses.map((r) => r.component)).toEqual(['Ok', undefined]);
+    expect(op.responses[0]?.headers[0]?.component).toBe('Correlacao');
+  });
+});

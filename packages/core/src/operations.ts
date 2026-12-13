@@ -16,7 +16,7 @@ import type {
 import { camelCase, NameRegistry, pascalCase, toTypeName } from './naming.ts';
 import { child, isObject, unescapeSegment } from './pointer.ts';
 import type { Refs } from './refs.ts';
-import { extractExtensions, type SchemaBuilder } from './schemas.ts';
+import { exampleOf, extractExtensions, type SchemaBuilder } from './schemas.ts';
 import { buildRequirements } from './security.ts';
 
 const METHODS = new Set<string>(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
@@ -258,6 +258,8 @@ function buildParameter(ctx: Context, raw: unknown, pointer: string, operationHi
     ...(node.deprecated === true ? { deprecated: true } : {}),
     ...optionalString('style', node.style),
     ...(typeof node.explode === 'boolean' ? { explode: node.explode } : {}),
+    ...exampleOf(node),
+    ...(component !== undefined ? { component } : {}),
     origin: resolved.pointer,
     ...(extensions ? { extensions } : {}),
   };
@@ -287,6 +289,7 @@ function buildRequestBody(ctx: Context, raw: unknown, pointer: string, operation
     required: node.required === true,
     ...optionalString('description', node.description),
     contents: buildContents(ctx, node.content, child(resolved.pointer, 'content'), hint),
+    ...(component !== undefined ? { component } : {}),
   };
 }
 
@@ -304,6 +307,7 @@ function buildResponses(ctx: Context, raw: unknown, pointer: string, operationHi
         ...optionalString('description', node.description),
         headers: buildHeaders(ctx, node.headers, child(resolved.pointer, 'headers'), hint),
         contents: buildContents(ctx, node.content, child(resolved.pointer, 'content'), hint),
+        ...(component !== undefined ? { component } : {}),
       },
     ];
   });
@@ -323,6 +327,8 @@ function buildHeaders(ctx: Context, raw: unknown, pointer: string, responseHint:
         required: node.required === true,
         type: ctx.schemas.typeFor(node.schema ?? {}, child(resolved.pointer, 'schema'), hint),
         ...optionalString('description', node.description),
+        ...exampleOf(node),
+        ...(component !== undefined ? { component } : {}),
       },
     ];
   });
