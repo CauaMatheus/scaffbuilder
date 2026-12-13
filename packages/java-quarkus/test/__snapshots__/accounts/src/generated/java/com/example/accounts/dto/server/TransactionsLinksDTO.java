@@ -8,9 +8,17 @@ import jakarta.validation.constraints.Size;
  * Referências para outros recusos da API requisitada.
  */
 public record TransactionsLinksDTO(
-    @NotNull @Size(max = 4048) String self,
-    @Size(max = 4048) String first,
-    @Size(max = 4048) String prev,
-    @Size(max = 4048) String next
+    @NotNull
+    @Size(max = 4048)
+    String self,
+
+    @Size(max = 4048)
+    String first,
+
+    @Size(max = 4048)
+    String prev,
+
+    @Size(max = 4048)
+    String next
 ) {
 }

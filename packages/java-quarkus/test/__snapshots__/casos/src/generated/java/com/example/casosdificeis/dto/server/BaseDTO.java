@@ -8,7 +8,9 @@ import java.util.UUID;
 
 public class BaseDTO {
 
-    @JsonProperty("id") @NotNull private final UUID id;
+    @JsonProperty("id")
+    @NotNull
+    private final UUID id;
 
     @JsonCreator
     public BaseDTO(

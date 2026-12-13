@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
  * Meta informações referente à API requisitada.
  */
 public record MetaOnlyRequestDateTimeDTO(
-    @NotNull @Size(max = 20) LocalDateTime requestDateTime
+    @NotNull
+    @Size(max = 20)
+    LocalDateTime requestDateTime
 ) {
 }

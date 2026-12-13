@@ -11,7 +11,14 @@ import jakarta.validation.constraints.Size;
  * 2 casas e no máximo 4 casas decimais.
  */
 public record AccountBalancesDataAvailableAmountDTO(
-    @NotNull @Size(min = 4, max = 21) @Pattern(regexp = "^-?\\d{1,15}\\.\\d{2,4}$") String amount,
-    @NotNull @Size(max = 3) @Pattern(regexp = "^[A-Z]{3}$") String currency
+    @NotNull
+    @Size(min = 4, max = 21)
+    @Pattern(regexp = "^-?\\d{1,15}\\.\\d{2,4}$")
+    String amount,
+
+    @NotNull
+    @Size(max = 3)
+    @Pattern(regexp = "^[A-Z]{3}$")
+    String currency
 ) {
 }

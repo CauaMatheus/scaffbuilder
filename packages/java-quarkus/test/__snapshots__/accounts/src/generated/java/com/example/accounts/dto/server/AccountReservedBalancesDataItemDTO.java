@@ -9,8 +9,15 @@ import java.util.List;
 import java.util.UUID;
 
 public record AccountReservedBalancesDataItemDTO(
-    @Size(min = 5, max = 248) @Pattern(regexp = "^[^\\s][\\w\\W\\s]*[^\\s]$") String reservedName,
-    @NotNull @Size(min = 1, max = 36) UUID reservedIdentification,
-    @NotNull List<@Valid AccountReservedBalancesDataItemAvailableAmountItemDTO> availableAmount
+    @Size(min = 5, max = 248)
+    @Pattern(regexp = "^[^\\s][\\w\\W\\s]*[^\\s]$")
+    String reservedName,
+
+    @NotNull
+    @Size(min = 1, max = 36)
+    UUID reservedIdentification,
+
+    @NotNull
+    List<@Valid AccountReservedBalancesDataItemAvailableAmountItemDTO> availableAmount
 ) {
 }

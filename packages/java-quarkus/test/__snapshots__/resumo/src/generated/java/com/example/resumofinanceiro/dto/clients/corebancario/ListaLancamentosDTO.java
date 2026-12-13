@@ -8,6 +8,7 @@ import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ListaLancamentosDTO(
-    @NotNull List<@Valid CoreBancarioLancamentoDTO> lancamentos
+    @NotNull
+    List<@Valid CoreBancarioLancamentoDTO> lancamentos
 ) {
 }

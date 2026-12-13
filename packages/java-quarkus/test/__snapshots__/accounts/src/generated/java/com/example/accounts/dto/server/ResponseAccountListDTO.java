@@ -7,8 +7,16 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record ResponseAccountListDTO(
-    @NotNull @Size(min = 0) List<@Valid AccountDataDTO> data,
-    @NotNull @Valid LinksDTO links,
-    @NotNull @Valid MetaDTO meta
+    @NotNull
+    @Size(min = 0)
+    List<@Valid AccountDataDTO> data,
+
+    @NotNull
+    @Valid
+    LinksDTO links,
+
+    @NotNull
+    @Valid
+    MetaDTO meta
 ) {
 }

@@ -9,10 +9,20 @@ import java.time.LocalDateTime;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CoreBancarioLancamentoDTO(
-    @NotNull String id,
-    @NotNull @Valid ValorDTO valor,
-    @NotNull CoreBancarioLancamentoNatureza natureza,
-    @Size(max = 200) String descricao,
-    @NotNull LocalDateTime dataHora
+    @NotNull
+    String id,
+
+    @NotNull
+    @Valid
+    ValorDTO valor,
+
+    @NotNull
+    CoreBancarioLancamentoNatureza natureza,
+
+    @Size(max = 200)
+    String descricao,
+
+    @NotNull
+    LocalDateTime dataHora
 ) {
 }

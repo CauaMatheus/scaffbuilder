@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record LimitesDTO(
-    @NotNull @Valid ValorDTO chequeEspecial
+    @NotNull
+    @Valid
+    ValorDTO chequeEspecial
 ) {
 }

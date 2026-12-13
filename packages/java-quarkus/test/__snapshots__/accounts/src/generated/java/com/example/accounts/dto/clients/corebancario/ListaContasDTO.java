@@ -8,7 +8,9 @@ import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ListaContasDTO(
-    @NotNull List<@Valid ContaDTO> contas,
+    @NotNull
+    List<@Valid ContaDTO> contas,
+
     Integer total
 ) {
 }

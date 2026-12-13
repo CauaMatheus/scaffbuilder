@@ -7,7 +7,8 @@ import java.util.UUID;
 
 public class FilhoDTO extends BaseDTO {
 
-    @JsonProperty("nome") private final String nome;
+    @JsonProperty("nome")
+    private final String nome;
 
     @JsonCreator
     public FilhoDTO(

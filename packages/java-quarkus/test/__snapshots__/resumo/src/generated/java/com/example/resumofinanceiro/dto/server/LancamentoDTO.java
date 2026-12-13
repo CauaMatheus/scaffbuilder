@@ -5,10 +5,17 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record LancamentoDTO(
-    @NotNull String id,
-    @NotNull String valor,
-    @NotNull LancamentoNatureza natureza,
+    @NotNull
+    String id,
+
+    @NotNull
+    String valor,
+
+    @NotNull
+    LancamentoNatureza natureza,
+
     String descricao,
+
     LocalDateTime dataHora
 ) {
 }

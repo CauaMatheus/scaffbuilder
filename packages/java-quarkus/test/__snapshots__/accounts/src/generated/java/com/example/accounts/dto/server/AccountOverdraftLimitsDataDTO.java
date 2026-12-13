@@ -7,8 +7,13 @@ import jakarta.validation.Valid;
  * Conjunto de informações da Conta de: depósito à vista
  */
 public record AccountOverdraftLimitsDataDTO(
-    @Valid AccountOverdraftLimitsDataOverdraftContractedLimitDTO overdraftContractedLimit,
-    @Valid AccountOverdraftLimitsDataOverdraftUsedLimitDTO overdraftUsedLimit,
-    @Valid AccountOverdraftLimitsDataUnarrangedOverdraftAmountDTO unarrangedOverdraftAmount
+    @Valid
+    AccountOverdraftLimitsDataOverdraftContractedLimitDTO overdraftContractedLimit,
+
+    @Valid
+    AccountOverdraftLimitsDataOverdraftUsedLimitDTO overdraftUsedLimit,
+
+    @Valid
+    AccountOverdraftLimitsDataUnarrangedOverdraftAmountDTO unarrangedOverdraftAmount
 ) {
 }

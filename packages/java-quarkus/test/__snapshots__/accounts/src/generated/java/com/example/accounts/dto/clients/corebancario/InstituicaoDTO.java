@@ -8,8 +8,16 @@ import jakarta.validation.constraints.Size;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InstituicaoDTO(
-    @NotNull @Size(max = 80) String nome,
-    @NotNull @Pattern(regexp = "^\\d{14}$") String cnpj,
-    @NotNull @Pattern(regexp = "^\\d{3}$") String compe
+    @NotNull
+    @Size(max = 80)
+    String nome,
+
+    @NotNull
+    @Pattern(regexp = "^\\d{14}$")
+    String cnpj,
+
+    @NotNull
+    @Pattern(regexp = "^\\d{3}$")
+    String compe
 ) {
 }

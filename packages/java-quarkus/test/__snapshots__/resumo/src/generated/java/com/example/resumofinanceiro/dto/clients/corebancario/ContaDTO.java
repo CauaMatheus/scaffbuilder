@@ -6,7 +6,10 @@ import jakarta.validation.constraints.NotNull;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ContaDTO(
-    @NotNull String id,
-    @NotNull CoreBancarioTipoConta tipo
+    @NotNull
+    String id,
+
+    @NotNull
+    CoreBancarioTipoConta tipo
 ) {
 }

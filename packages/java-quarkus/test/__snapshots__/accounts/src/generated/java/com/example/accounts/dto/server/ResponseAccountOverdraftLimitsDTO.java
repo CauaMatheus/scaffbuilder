@@ -5,8 +5,16 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 public record ResponseAccountOverdraftLimitsDTO(
-    @NotNull @Valid AccountOverdraftLimitsDataDTO data,
-    @NotNull @Valid LinksDTO links,
-    @NotNull @Valid MetaDTO meta
+    @NotNull
+    @Valid
+    AccountOverdraftLimitsDataDTO data,
+
+    @NotNull
+    @Valid
+    LinksDTO links,
+
+    @NotNull
+    @Valid
+    MetaDTO meta
 ) {
 }

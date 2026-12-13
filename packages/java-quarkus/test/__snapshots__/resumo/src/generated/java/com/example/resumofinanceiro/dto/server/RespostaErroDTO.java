@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record RespostaErroDTO(
-    @NotNull @Size(min = 1) List<@Valid RespostaErroErrosItemDTO> erros
+    @NotNull
+    @Size(min = 1)
+    List<@Valid RespostaErroErrosItemDTO> erros
 ) {
 }

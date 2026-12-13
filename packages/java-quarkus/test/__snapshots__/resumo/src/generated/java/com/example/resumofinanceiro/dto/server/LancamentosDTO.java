@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record LancamentosDTO(
-    @NotNull List<@Valid LancamentoDTO> itens
+    @NotNull
+    List<@Valid LancamentoDTO> itens
 ) {
 }

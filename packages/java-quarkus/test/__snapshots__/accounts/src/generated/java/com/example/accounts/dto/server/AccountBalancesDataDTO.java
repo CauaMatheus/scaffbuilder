@@ -10,10 +10,22 @@ import java.time.LocalDateTime;
  * Conjunto de informações das Contas de: depósito à vista, poupança e de pagamento pré-paga
  */
 public record AccountBalancesDataDTO(
-    @NotNull @Valid AccountBalancesDataAvailableAmountDTO availableAmount,
-    @NotNull @Valid AccountBalancesDataBlockedAmountDTO blockedAmount,
-    @NotNull @Valid AccountBalancesDataAutomaticallyInvestedAmountDTO automaticallyInvestedAmount,
-    @NotNull @Size(max = 20) LocalDateTime updateDateTime,
+    @NotNull
+    @Valid
+    AccountBalancesDataAvailableAmountDTO availableAmount,
+
+    @NotNull
+    @Valid
+    AccountBalancesDataBlockedAmountDTO blockedAmount,
+
+    @NotNull
+    @Valid
+    AccountBalancesDataAutomaticallyInvestedAmountDTO automaticallyInvestedAmount,
+
+    @NotNull
+    @Size(max = 20)
+    LocalDateTime updateDateTime,
+
     Boolean hasReservedBalance
 ) {
 }

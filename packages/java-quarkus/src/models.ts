@@ -49,15 +49,26 @@ function classAnnotations(api: ApiInfo, file: JavaFile): string {
   return api.role === 'client' ? `@${file.use(`${JACKSON}.JsonIgnoreProperties`)}(ignoreUnknown = true)\n` : '';
 }
 
-function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile, forceJsonProperty: boolean): string[] {
+interface Component {
+  /** Uma anotação por linha (D36, D47). */
+  annotations: string[];
+  /** `Tipo nome`, com as anotações de uso de tipo (`List<@Valid ItemDTO>`). */
+  declaration: string;
+}
+
+function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile, forceJsonProperty: boolean): Component[] {
   return dto.properties.map((p) => {
     const where = `${api.title} › ${dto.type.name}.${p.json}`;
     const annotations: string[] = [];
     if (forceJsonProperty || p.java !== p.json) annotations.push(`@${file.use(`${JACKSON}.JsonProperty`)}(${stringLiteral(p.json)})`);
     annotations.push(...constraintAnnotations(ctx, api.model, p.type, p.required, file, where));
-    const type = annotatedType(ctx, api, p.type, file, where);
-    return `${annotations.length > 0 ? `${annotations.join(' ')} ` : ''}${type} ${p.java}`;
+    return { annotations, declaration: `${annotatedType(ctx, api, p.type, file, where)} ${p.java}` };
   });
+}
+
+/** Propriedades separadas por uma linha em branco, cada anotação na sua linha. */
+function componentLines(parts: Component[], indent: string, declaration: (c: Component) => string, separator: string): string {
+  return parts.map((c) => [...c.annotations, declaration(c)].map((line) => `${indent}${line}`).join('\n')).join(`${separator}\n\n`);
 }
 
 function record(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
@@ -65,7 +76,7 @@ function record(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): s
   const header = `${javadoc(dto.type.description)}${classAnnotations(api, file)}public record ${dto.ref.name}(`;
   const tail = `)${implementsClause(api, dto, file)} {\n}\n`;
   if (parts.length === 0) return `${header}${tail}`;
-  return `${header}\n${parts.map((p) => `    ${p}`).join(',\n')}\n${tail}`;
+  return `${header}\n${componentLines(parts, '    ', (c) => c.declaration, ',')}\n${tail}`;
 }
 
 function classBody(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
@@ -74,13 +85,7 @@ function classBody(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile)
   const own = dto.properties.filter((p) => !inherited.has(p.json));
   const jsonProperty = file.use(`${JACKSON}.JsonProperty`);
   const ownDto: DtoInfo = { ...dto, properties: own };
-  const fieldDecls = components(ctx, api, ownDto, file, true).map((c) => {
-    // `@A @B Tipo nome` → `@A @B private final Tipo nome`: anotações antes dos modificadores.
-    const parts = c.split(' ');
-    const annotations = parts.filter((p, i) => p.startsWith('@') && parts.slice(0, i).every((q) => q.startsWith('@') || q.endsWith(')')));
-    const rest = c.slice(annotations.join(' ').length).trim();
-    return `    ${annotations.length > 0 ? `${annotations.join(' ')} ` : ''}private final ${rest};`;
-  });
+  const fieldDecls = componentLines(components(ctx, api, ownDto, file, true), '    ', (c) => `private final ${c.declaration};`, '');
   const params = dto.properties.map((p) => `@${jsonProperty}(${stringLiteral(p.json)}) ${ctx.javaType(api, p.type, file)} ${p.java}`);
   const superCall = parent ? `        super(${parent.properties.map((p) => p.java).join(', ')});\n` : '';
   const assigns = own.map((p) => `        this.${p.java} = ${p.java};`).join('\n');
@@ -98,7 +103,7 @@ function classBody(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile)
   ]
     .filter((line) => line.length > 0)
     .join('\n');
-  const members = [fieldDecls.join('\n'), constructor, accessors].filter((m) => m.length > 0).join('\n\n');
+  const members = [fieldDecls, constructor, accessors].filter((m) => m.length > 0).join('\n\n');
   return `${javadoc(dto.type.description)}${classAnnotations(api, file)}public ${sealedVariant}class ${dto.ref.name}${extendsClause}${implementsClause(api, dto, file)} {\n\n${members}\n}\n`;
 }
 

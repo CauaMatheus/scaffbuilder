@@ -7,8 +7,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record ResumoContasDTO(
-    @NotNull List<@Valid ResumoContaDTO> contas,
-    @NotNull LocalDateTime geradoEm,
-    @NotNull String origem
+    @NotNull
+    List<@Valid ResumoContaDTO> contas,
+
+    @NotNull
+    LocalDateTime geradoEm,
+
+    @NotNull
+    String origem
 ) {
 }

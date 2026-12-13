@@ -6,8 +6,19 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ResponseErrorMetaSingleErrorsItemDTO(
-    @NotNull @Size(max = 255) @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*") String code,
-    @NotNull @Size(max = 255) @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*") String title,
-    @NotNull @Size(max = 2048) @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*") String detail
+    @NotNull
+    @Size(max = 255)
+    @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
+    String code,
+
+    @NotNull
+    @Size(max = 255)
+    @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
+    String title,
+
+    @NotNull
+    @Size(max = 2048)
+    @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
+    String detail
 ) {
 }

@@ -4,7 +4,9 @@ package com.example.casosdificeis.dto.server;
 import jakarta.validation.constraints.NotNull;
 
 public record GatoDTO(
-    @NotNull String tipo,
+    @NotNull
+    String tipo,
+
     Boolean mia
 ) implements PetDTO {
 }

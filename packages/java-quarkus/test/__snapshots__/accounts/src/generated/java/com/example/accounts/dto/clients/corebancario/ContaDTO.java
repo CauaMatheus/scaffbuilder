@@ -9,11 +9,25 @@ import jakarta.validation.constraints.Size;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ContaDTO(
-    @NotNull String id,
-    @NotNull @Pattern(regexp = "^\\d{4}$") String agencia,
-    @NotNull @Size(max = 20) String numero,
-    @Size(max = 1) String digito,
-    @NotNull TipoConta tipo,
-    @NotNull @Valid InstituicaoDTO instituicao
+    @NotNull
+    String id,
+
+    @NotNull
+    @Pattern(regexp = "^\\d{4}$")
+    String agencia,
+
+    @NotNull
+    @Size(max = 20)
+    String numero,
+
+    @Size(max = 1)
+    String digito,
+
+    @NotNull
+    TipoConta tipo,
+
+    @NotNull
+    @Valid
+    InstituicaoDTO instituicao
 ) {
 }

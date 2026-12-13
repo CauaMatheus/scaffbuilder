@@ -5,8 +5,16 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 public record ResponseAccountIdentificationDTO(
-    @NotNull @Valid AccountIdentificationDataDTO data,
-    @NotNull @Valid LinksAccountIdDTO links,
-    @NotNull @Valid MetaDTO meta
+    @NotNull
+    @Valid
+    AccountIdentificationDataDTO data,
+
+    @NotNull
+    @Valid
+    LinksAccountIdDTO links,
+
+    @NotNull
+    @Valid
+    MetaDTO meta
 ) {
 }

@@ -10,12 +10,33 @@ import jakarta.validation.constraints.Size;
  * pré-paga
  */
 public record AccountIdentificationDataDTO(
-    @NotNull @Size(max = 3) @Pattern(regexp = "^\\d{3}$") String compeCode,
-    @Size(max = 4) @Pattern(regexp = "^\\d{4}$") String branchCode,
-    @NotNull @Size(max = 20) @Pattern(regexp = "^\\d{8,20}$") String number,
-    @Size(max = 1) @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*") String checkDigit,
-    @NotNull EnumAccountType type,
-    @NotNull EnumAccountSubType subtype,
-    @NotNull @Size(max = 3) @Pattern(regexp = "^(\\w{3}){1}$") String currency
+    @NotNull
+    @Size(max = 3)
+    @Pattern(regexp = "^\\d{3}$")
+    String compeCode,
+
+    @Size(max = 4)
+    @Pattern(regexp = "^\\d{4}$")
+    String branchCode,
+
+    @NotNull
+    @Size(max = 20)
+    @Pattern(regexp = "^\\d{8,20}$")
+    String number,
+
+    @Size(max = 1)
+    @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
+    String checkDigit,
+
+    @NotNull
+    EnumAccountType type,
+
+    @NotNull
+    EnumAccountSubType subtype,
+
+    @NotNull
+    @Size(max = 3)
+    @Pattern(regexp = "^(\\w{3}){1}$")
+    String currency
 ) {
 }

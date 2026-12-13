@@ -9,7 +9,14 @@ import jakarta.validation.constraints.Size;
  * Valor do limite contratado do cheque especial.
  */
 public record AccountOverdraftLimitsDataOverdraftContractedLimitDTO(
-    @NotNull @Size(min = 4, max = 20) @Pattern(regexp = "^\\d{1,15}\\.\\d{2,4}$") String amount,
-    @NotNull @Size(max = 3) @Pattern(regexp = "^[A-Z]{3}$") String currency
+    @NotNull
+    @Size(min = 4, max = 20)
+    @Pattern(regexp = "^\\d{1,15}\\.\\d{2,4}$")
+    String amount,
+
+    @NotNull
+    @Size(max = 3)
+    @Pattern(regexp = "^[A-Z]{3}$")
+    String currency
 ) {
 }

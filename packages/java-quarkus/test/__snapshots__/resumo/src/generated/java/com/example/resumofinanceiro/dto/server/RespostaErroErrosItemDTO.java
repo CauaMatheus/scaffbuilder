@@ -4,8 +4,13 @@ package com.example.resumofinanceiro.dto.server;
 import jakarta.validation.constraints.NotNull;
 
 public record RespostaErroErrosItemDTO(
-    @NotNull String codigo,
-    @NotNull String titulo,
-    @NotNull String detalhe
+    @NotNull
+    String codigo,
+
+    @NotNull
+    String titulo,
+
+    @NotNull
+    String detalhe
 ) {
 }

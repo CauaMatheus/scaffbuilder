@@ -8,9 +8,19 @@ import java.time.LocalDateTime;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record SaldosDTO(
-    @NotNull @Valid ValorDTO disponivel,
-    @NotNull @Valid ValorDTO bloqueado,
-    @NotNull @Valid ValorDTO investido,
-    @NotNull LocalDateTime atualizadoEm
+    @NotNull
+    @Valid
+    ValorDTO disponivel,
+
+    @NotNull
+    @Valid
+    ValorDTO bloqueado,
+
+    @NotNull
+    @Valid
+    ValorDTO investido,
+
+    @NotNull
+    LocalDateTime atualizadoEm
 ) {
 }

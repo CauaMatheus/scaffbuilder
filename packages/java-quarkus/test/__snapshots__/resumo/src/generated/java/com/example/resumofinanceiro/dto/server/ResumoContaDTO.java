@@ -5,11 +5,20 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record ResumoContaDTO(
-    @NotNull String contaId,
-    @NotNull TipoConta tipo,
-    @NotNull String saldoDisponivel,
-    @NotNull String moeda,
+    @NotNull
+    String contaId,
+
+    @NotNull
+    TipoConta tipo,
+
+    @NotNull
+    String saldoDisponivel,
+
+    @NotNull
+    String moeda,
+
     String limiteDisponivel,
+
     LocalDateTime atualizadoEm
 ) {
 }

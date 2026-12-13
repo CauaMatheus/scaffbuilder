@@ -7,7 +7,12 @@ import jakarta.validation.constraints.Pattern;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ValorDTO(
-    @NotNull @Pattern(regexp = "^-?\\d{1,15}\\.\\d{2,4}$") String valor,
-    @NotNull @Pattern(regexp = "^[A-Z]{3}$") String moeda
+    @NotNull
+    @Pattern(regexp = "^-?\\d{1,15}\\.\\d{2,4}$")
+    String valor,
+
+    @NotNull
+    @Pattern(regexp = "^[A-Z]{3}$")
+    String moeda
 ) {
 }
