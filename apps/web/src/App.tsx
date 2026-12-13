@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { OperationCanvasView } from './components/OperationCanvasView.tsx';
 import { ApiSettingsPanel } from './components/ApiSettingsPanel.tsx';
+import { GenerationPanel } from './components/GenerationPanel.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { handleFiles, type FileReport } from './files.ts';
 import { useFlows } from './state/flows.ts';
@@ -15,6 +16,8 @@ export function App() {
   const [report, setReport] = useState<FileReport>();
   const storageError = useStorageStatus((s) => s.error);
   const settingsApiId = useUi((s) => s.settingsApiId);
+  const generationOpen = useUi((s) => s.generationOpen);
+  const closeGeneration = useUi((s) => s.closeGeneration);
   const closeSettings = useUi((s) => s.closeSettings);
 
   // Arquivos podem ser soltos em qualquer lugar da tela.
@@ -73,6 +76,7 @@ export function App() {
         <section className="relative min-w-0 flex-1">
           <CanvasArea />
           {settingsApiId && <ApiSettingsPanel apiId={settingsApiId} onClose={closeSettings} />}
+          {generationOpen && <GenerationPanel onClose={closeGeneration} />}
         </section>
       </main>
       {draggingFiles && (

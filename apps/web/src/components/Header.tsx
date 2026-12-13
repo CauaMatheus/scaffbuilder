@@ -3,12 +3,15 @@ import { handleFiles, type FileReport } from '../files.ts';
 import { serializeProject } from '@scaffbuilder/core';
 import { clearProject, currentProject, hasMappings } from '../state/project.ts';
 import { slugify, useSpecs } from '../state/specs.ts';
+import { useUi } from '../state/ui.ts';
 import { modelOf } from '../state/specs.ts';
 
 export function Header({ onReport }: { onReport: (report: FileReport) => void }) {
   const specsInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const apis = useSpecs((s) => s.apis);
+  const principalId = useSpecs((s) => s.principalId);
+  const openGeneration = useUi((s) => s.openGeneration);
 
   const exportProject = () => {
     const project = currentProject();
@@ -54,6 +57,15 @@ export function Header({ onReport }: { onReport: (report: FileReport) => void })
         onChange={(e) => void pick(e.currentTarget)}
       />
       <div className="ml-auto flex gap-2">
+        <button
+          type="button"
+          className="rounded bg-slate-900 px-2.5 py-1 text-xs text-white hover:bg-slate-700 disabled:bg-slate-300"
+          onClick={openGeneration}
+          disabled={!principalId}
+          title={principalId ? 'Gerar o projeto Java/Quarkus' : 'Escolha a API principal antes de gerar'}
+        >
+          Gerar código
+        </button>
         <button type="button" className={button} onClick={() => projectInput.current?.click()}>
           Abrir projeto
         </button>

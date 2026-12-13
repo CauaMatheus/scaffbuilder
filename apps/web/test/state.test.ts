@@ -1,6 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { migratePersistedFlows, useFlows } from '../src/state/flows.ts';
-import { applySpecReplacement, checkSpecReplacement, describeReplacement, removeApi } from '../src/state/project.ts';
+import { PROJECT_FORMAT, PROJECT_FORMAT_VERSION } from '@scaffbuilder/core';
+import { useGeneration } from '../src/state/generation.ts';
+import {
+  applySpecReplacement,
+  checkSpecReplacement,
+  clearProject,
+  currentProject,
+  describeReplacement,
+  loadProject,
+  removeApi,
+} from '../src/state/project.ts';
 import { slugify, useSpecs } from '../src/state/specs.ts';
 
 function specText(title: string, operations: Array<[string, string, string]>, version = '1'): string {
@@ -54,6 +64,18 @@ describe('configurações por API', () => {
 
     useSpecs.getState().updateSettings(api!.id, undefined);
     expect(useSpecs.getState().apis[0]).not.toHaveProperty('settings');
+  });
+});
+
+describe('opções de geração', () => {
+  it('vão e voltam no arquivo de projeto e somem com um projeto novo', () => {
+    const generation = { target: 'java-quarkus', options: { basePackage: 'br.com.exemplo', layout: 'feature' } };
+    loadProject({ format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [], flows: {}, generation });
+    expect(useGeneration.getState().settings).toEqual(generation);
+    expect(currentProject().generation).toEqual(generation);
+    clearProject();
+    expect(useGeneration.getState().settings).toBeUndefined();
+    expect(currentProject()).not.toHaveProperty('generation');
   });
 });
 

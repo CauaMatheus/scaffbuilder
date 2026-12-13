@@ -23,6 +23,9 @@ importers:
       '@scaffbuilder/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@scaffbuilder/java-quarkus':
+        specifier: workspace:*
+        version: link:../../packages/java-quarkus
       '@xyflow/react':
         specifier: ^13.1.0
         version: 13.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

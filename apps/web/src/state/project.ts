@@ -11,27 +11,32 @@ import {
   type ProjectFile,
 } from '@scaffbuilder/core';
 import { useFlows } from './flows.ts';
+import { useGeneration } from './generation.ts';
 import { modelOf, useSpecs } from './specs.ts';
 
 export function currentProject(): Omit<ProjectFile, 'format' | 'formatVersion'> {
   const { apis, principalId } = useSpecs.getState();
   const { flows, selectedOperationId } = useFlows.getState();
+  const generation = useGeneration.getState().settings;
   return {
     apis,
     flows,
     ...(principalId ? { principalId } : {}),
     ...(selectedOperationId ? { selectedOperationId } : {}),
+    ...(generation ? { generation } : {}),
   };
 }
 
 export function loadProject(project: ProjectFile): void {
   useSpecs.getState().replaceAll(project.apis, project.principalId);
   useFlows.getState().replaceAll(project.flows, project.selectedOperationId);
+  useGeneration.getState().replaceAll(project.generation);
 }
 
 export function clearProject(): void {
   useSpecs.getState().replaceAll([], undefined);
   useFlows.getState().replaceAll({}, undefined);
+  useGeneration.getState().replaceAll(undefined);
 }
 
 export function hasMappings(): boolean {
