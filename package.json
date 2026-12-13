@@ -10,12 +10,13 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "pnpm --filter @scaffbuilder/web build",
+    "check:java": "node scripts/check-java.ts",
+    "dev": "pnpm --filter @scaffbuilder/web dev",
     "fixtures": "node scripts/fetch-fixtures.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/core/test --noEmit && tsc -p apps/web --noEmit && tsc -p apps/web/test --noEmit && tsc -p packages/java-quarkus --noEmit && tsc -p packages/java-quarkus/test --noEmit && tsc -p scripts --noEmit",
-    "build": "pnpm --filter @scaffbuilder/web build",
-    "dev": "pnpm --filter @scaffbuilder/web dev"
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p packages/core/test --noEmit && tsc -p apps/web --noEmit && tsc -p apps/web/test --noEmit && tsc -p packages/java-quarkus --noEmit && tsc -p packages/java-quarkus/test --noEmit && tsc -p scripts --noEmit"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -35,3 +35,35 @@ jobs:
       - run: pnpm test
 
       - run: pnpm build
+
+  # O código Java gerado dos cenários de referência (D40) precisa compilar e passar pelo
+  # build do Quarkus: pega o que os snapshots não pegam (tipos, CDI, config).
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Cache das specs do Open Finance
+        uses: actions/cache@v6
+        with:
+          path: fixtures/openapi/open-finance-brasil/**/*.yaml
+          key: ofb-specs-${{ hashFiles('fixtures/openapi/open-finance-brasil/manifest.json') }}
+
+      - run: pnpm fixtures
+
+      - run: pnpm check:java
