@@ -1,15 +1,17 @@
 import { ReactFlowProvider } from '@xyflow/react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { OperationCanvasView } from './components/OperationCanvasView.tsx';
 import { ApiSettingsPanel } from './components/ApiSettingsPanel.tsx';
-import { GenerationPanel } from './components/GenerationPanel.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { handleFiles, type FileReport } from './files.ts';
 import { useFlows } from './state/flows.ts';
 import { modelOf, useSpecs } from './state/specs.ts';
 import { useStorageStatus } from './state/storage.ts';
 import { useUi } from './state/ui.ts';
+
+// O gerador (núcleo + alvo Java) só é carregado quando o painel abre.
+const GenerationPanel = lazy(() => import('./components/GenerationPanel.tsx').then((m) => ({ default: m.GenerationPanel })));
 
 export function App() {
   const [draggingFiles, setDraggingFiles] = useState(false);
@@ -76,7 +78,11 @@ export function App() {
         <section className="relative min-w-0 flex-1">
           <CanvasArea />
           {settingsApiId && <ApiSettingsPanel apiId={settingsApiId} onClose={closeSettings} />}
-          {generationOpen && <GenerationPanel onClose={closeGeneration} />}
+          {generationOpen && (
+            <Suspense fallback={null}>
+              <GenerationPanel onClose={closeGeneration} />
+            </Suspense>
+          )}
         </section>
       </main>
       {draggingFiles && (
