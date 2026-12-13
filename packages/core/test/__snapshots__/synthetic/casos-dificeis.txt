@@ -1,0 +1,21 @@
+Casos difíceis - API fictícia 1.0.0 (openapi 3.0.3)
+servers: https://casos.test
+
+security schemes (0):
+
+operations (1):
+  POST /casos criarCaso
+    security (none): (nenhuma)
+    body!: application/json[json] Caso
+    201 -> application/json[json] Caso
+
+types (7):
+  object Base { id!: string(uuid) }
+  object Cao { tipo!: string, late: boolean }
+  object Caso { class!: string, default: integer, x-valor: number, codigo: string, livre: string, etiquetas: string[], resposta!: Response, filho: Filho, pets: Pet[], quando: string(date-time), dia: string(date) }
+  object Filho extends Base { nome: string }
+  object Gato { tipo!: string, mia: boolean }
+  oneOf Pet by tipo = Gato | Cao
+  enum Response string [sim, não, 1 dia]
+
+diagnostics (0):
