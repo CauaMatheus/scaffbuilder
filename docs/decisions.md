@@ -4,7 +4,7 @@ Registro das decisões tomadas antes da implementação, com o motivo de cada um
 Quando uma decisão mudar, edite o item e anote a data. Não apague o motivo antigo sem substituí-lo.
 Os números (D1, D2, …) são estáveis: decisões novas recebem o próximo número livre, mesmo que fiquem numa seção do meio.
 
-Última atualização: 2026-12-12.
+Última atualização: 2026-12-13.
 
 ## O que o scaffbuilder faz
 
@@ -21,10 +21,12 @@ Motivo: um único deploy estático, o mesmo modelo de tipos no canvas e no gerad
 **D2. A geração de código passa por Factories definidas como interfaces.**
 O núcleo produz um modelo neutro (operações, tipos, segurança, mapeamentos e a ordem das chamadas). Cada linguagem ou framework é uma implementação das Factories; o primeiro alvo é Java 25 + Quarkus 3.40.
 Motivo: suportar outro alvo sem mexer no núcleo.
+Como funciona (2026-12-13): `GeneratorFactory` (`packages/core/src/generation/factory.ts`) cria seis partes, cada uma um `ArtifactGenerator`: DTOs, clients, endpoints, services, mappers e projeto (build, configuração e infraestrutura). `generateProject` só gera quando o plano (D44) não tem erro, junta os arquivos das partes nessa ordem e os ordena pelo caminho. O alvo Java fica em `packages/java-quarkus`. A tela lista os alvos em `apps/web/src/generation/targets.ts`, e as opções de cada alvo vão no arquivo de projeto (formato 5, campo `generation`).
 
 **D3. A geração é determinística.**
 A mesma entrada (specs + projeto) produz os mesmos bytes: coleções ordenadas por chave estável, sem timestamps nem IDs aleatórios. Testes de snapshot garantem isso.
 Motivo: regerar o projeto (D4) precisa produzir um diff limpo.
+O zip não tem compressão, tem data fixa (1980-01-01) e não tem pasta raiz: os mesmos arquivos dão os mesmos bytes, e ele é extraído direto no projeto.
 
 **D4. O código gerado é regenerável e fica separado do código do dev.**
 - `src/generated/java` e `src/generated/resources` pertencem ao scaffbuilder: são apagadas e recriadas a cada geração. O `build-helper-maven-plugin` registra essas pastas no build. Antes de extrair um zip novo, apague `src/generated`; extrair por cima deixaria para trás classes que não são mais geradas.
@@ -33,15 +35,22 @@ Motivo: regerar o projeto (D4) precisa produzir um diff limpo.
 - A config gerada fica em `META-INF/microprofile-config.properties` (prioridade 100). O `application.properties` do dev (prioridade 250) sobrescreve qualquer valor dela.
 - Arquivos iniciais (`pom.xml`, `application.properties`, `.gitignore`, README) só entram no zip quando a opção "incluir arquivos iniciais" está marcada, e ela vem marcada só na primeira geração. Nas seguintes, a tela lista as dependências e os plugins que o `pom.xml` precisa ter e destaca o que mudou desde a geração anterior.
 Motivo: specs e mapeamentos mudam; regerar tem que ser seguro e não pode apagar trabalho manual.
+Como funciona: os hooks de cada grupo da principal são uma interface `<Grupo>Hooks` com métodos `default` (`beforeCall`, `afterCall` e, por operação, um que recebe o corpo antes de ele ser devolvido); `Default<Grupo>Hooks` é o `@DefaultBean`. O projeto do scaffbuilder vai em `src/generated/scaffbuilder.json`. Depois do primeiro download, a tela desmarca "incluir arquivos iniciais".
+Ainda não implementado: a lista das dependências do `pom.xml` que mudaram desde a geração anterior.
 
 **D34. Arquivo de projeto.**
 JSON com versão de formato, contendo as specs embutidas, os mapeamentos, o layout do canvas e as opções de geração. As chaves são gravadas em ordem estável. A tela salva automaticamente no navegador e permite exportar e importar. O zip gerado inclui o arquivo de projeto, para que o projeto Java carregue a própria origem e possa ser regerado a partir dela.
 Motivo: o browser não guarda o caminho dos arquivos arrastados; a ordem estável dá diff limpo no git.
-O formato está em `packages/core/src/project.ts` (versão 4): as specs embutidas, com as configurações de cada secundária (D43), e, para cada operação da principal, um fluxo com as chamadas (e suas condições), os "Para cada", as ligações, as listas com streaming desligado e o layout (posições e tamanhos dos nós, campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, e os "Para cada", `loop-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
+O formato está em `packages/core/src/project.ts` (versão 5): as specs embutidas, com as configurações de cada secundária (D43), o alvo e as opções da geração (D2), e, para cada operação da principal, um fluxo com as chamadas (e suas condições), os "Para cada", as ligações, as listas com streaming desligado e o layout (posições e tamanhos dos nós, campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, e os "Para cada", `loop-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
 
 **D35. Evolução das specs.**
 Quando uma spec já usada é trocada por uma versão nova (ex.: Accounts 2.5.0 → 2.5.1), as operações são casadas por `operationId` (ou método + path) e os campos pelo caminho. Um mapeamento cuja origem ou destino sumiu fica marcado como quebrado e bloqueia a geração até ser resolvido. A tela mostra o que mudou entre as duas versões.
 No casamento por método + path, os nomes dos parâmetros são ignorados (`/accounts/{accountId}` casa com `/accounts/{id}`), e uma operação encontrada assim conta como renomeada: as chamadas a ela e, na principal, a chave do fluxo passam a usar o `operationId` novo. Antes de aplicar, a tela mostra as operações renomeadas, removidas e novas e quantas referências passariam a apontar para algo que não existe. Nada é apagado.
+
+**D44. Plano de geração neutro.** Antes de chamar uma Factory, o núcleo monta um plano (`packages/core/src/generation/plan.ts`) com o que não depende da linguagem: os grupos da principal (D22), os endpoints com e sem fluxo (D11), as chamadas por etapa e os "Para cada" como unidades (D6, D9), as secundárias e operações chamadas com as configurações efetivas (D43), os tipos de cada API e, com projeção, as propriedades usadas (D31), e o tipo do envelope de erro (D23). Erros da validação dos fluxos e das configurações bloqueiam a geração; fluxos vazios são ignorados.
+Projeção: tipos com herança, uniões e objetos com propriedades adicionais tipadas ficam sempre completos; o campo final de uma ligação entra inteiro; a lista de um "Para cada" só garante os tipos, e os campos do item entram pelas ligações deles.
+Na v1, um "Para cada" que percorre uma lista de dentro de outra lista ou de outro "Para cada" bloqueia a geração.
+Motivo: cada alvo novo reaproveita essa análise, e os testes do plano não dependem de Java.
 
 ## Canvas e mapeamento
 
@@ -65,15 +74,20 @@ Como funciona (formato do projeto versão 3):
 - A condição de uma chamada é campo + operador (é igual a, é diferente de, é um destes, é verdadeiro, é falso, existe, não existe) + valor. O campo da condição conta como dependência para as etapas (D6); um campo obrigatório que vem de uma chamada condicional gera aviso, porque pode ficar sem valor.
 O limite de concorrência fica nas configurações de cada API (D43) e vale para as chamadas a ela dentro de um "Para cada"; o padrão é 10.
 Ainda não implementado: a escolha da variante de um `oneOf` por condição.
+Na geração, o limite de um "Para cada" é o menor entre os das APIs chamadas dentro dele.
 
 **D10. Transformações: um catálogo neutro de funções e também código livre.**
 O catálogo (conversão de tipo, formatação de decimal e data, concatenação, constante, default, coalesce) é implementado por cada Factory.
 Cada trecho de código livre fica marcado com a linguagem em que foi escrito; o núcleo o guarda sem interpretar. A assinatura sai das ligações do nó: as entradas ligadas viram parâmetros tipados e a saída ligada vira o tipo de retorno. Em Java, o trecho vira um método privado do mapper (ou um método `default` da interface, com MapStruct; ver D17).
 O browser não compila Java: erros no trecho aparecem ao compilar o projeto gerado. Ao gerar para outra linguagem, esses nós aparecem como pendentes e bloqueiam a geração.
 
+**D45. Conversões automáticas nas ligações, só quando não se perde nada.** Até existirem as transformações (D10), a geração converte sozinha: alargamento numérico, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON, recursivamente. O resto (texto para número, data ou enum; enums com valores diferentes, que pedem a tabela do D42) sai `null` com um TODO e um aviso.
+Motivo: conversões que podem falhar ou perder dado, geradas sem a pessoa pedir, esconderiam erros; as que não perdem nada são o que qualquer dev escreveria.
+
 **D11. Endpoint da principal sem mapeamento responde 501 com um TODO.** Campo obrigatório da saída sem origem gera aviso na tela e TODO no código.
 Um objeto ligado inteiro cobre os campos dele; ligado só em parte, cada campo obrigatório dele precisa de origem. Uma lista ou união com algum campo interno ligado conta como coberta. A mesma regra vale para os campos obrigatórios da requisição de cada chamada a uma secundária.
 A validação (`packages/core/src/validate.ts`) separa o que impede a geração (erro: referência que não existe, ligação na direção errada, destino com duas ligações, ciclo) do que gera com TODO ou com conversão pendente (aviso) e do que só chama atenção (nota).
+Como funciona: uma operação sem fluxo vira um método do hook do grupo cujo padrão lança 501; o dev implementa o endpoint sobrescrevendo esse método em `src/main`, sem editar código gerado.
 
 **D43. Configurações por API.**
 Cada secundária tem um painel com o que a spec não diz e a geração precisa saber. Tudo tem padrão, e o arquivo de projeto guarda só o que a pessoa mudou:
@@ -88,6 +102,8 @@ A principal não tem esse painel: ela é o contrato exposto, e o que é dela (va
 ## Segurança
 
 **D12. O próprio Quarkus valida o token da principal**, com `quarkus-oidc` (JWKS do `openIdConnectUrl`) e checagem de escopo por operação.
+Como funciona: com OpenID Connect ou OAuth2 na principal, a config gerada aponta `quarkus.oidc.auth-server-url` para o `openIdConnectUrl` (sem `/.well-known/openid-configuration`) e lê os papéis da claim `scope`. Cada operação protegida ganha `@Authenticated` e `scopes.require(...)`: basta uma alternativa, e cada alternativa exige todos os seus escopos (D13). Um escopo parametrizado (`consent:consentId`) aceita qualquer valor depois de `consent:`, e esse valor vai para o Contexto (`context.scope("consentId")`).
+Ainda não implementado: conferir a segurança de uma principal que use apiKey ou basic.
 
 **D13. A segurança de cada operação é modelada como alternativas (OU) de esquemas combinados (E).** Um esquema só declarado em `securitySchemes` não é tratado como exigido.
 
@@ -95,6 +111,7 @@ A principal não tem esse painel: ela é o contrato exposto, e o que é dela (va
 Enquanto a pessoa não escolhe, vale a sugestão tirada da spec: o tipo de esquema mais usado entre as operações (na primeira alternativa de cada uma). apiKey, basic e bearer viram o mesmo tipo; OAuth2 só com client credentials vira client credentials, com a URL de token e os escopos fixos (escopos com parâmetro, como `consent:consentId`, ficam de fora); authorization code e OpenID Connect viram `TokenProvider`, e a tela explica que "repassar o token" serve quando o token recebido na principal vale para a secundária. A spec não decide sozinha porque não diz como o serviço gerado obtém o token. Escolher "nenhuma" para uma API cuja spec exige autenticação gera aviso.
 **Segredos nunca ficam no projeto.** Senha, chave de API, token fixo e client secret são lidos de variáveis de ambiente cujos nomes saem do nome no código da API (`CONSENTS_CLIENT_ID`, `CONSENTS_CLIENT_SECRET`); a tela mostra esses nomes.
 Motivo: o arquivo de projeto é exportado, versionado no git e vai dentro do zip gerado (D34).
+Como funciona: cada client é uma interface do REST client com `configKey` igual ao nome no código. apiKey, basic, bearer e TokenProvider viram um `ClientRequestFilter` (`<Api>Auth`) que lê os segredos da config, preenchida com variáveis de ambiente sem valor padrão: se faltar uma, a chamada falha com uma mensagem clara. Client credentials usa `quarkus-oidc-client` com `@OidcClientFilter`; o repasse usa `@AccessToken`. O `TokenProvider` gerado é uma interface com uma implementação `@DefaultBean` que falha até existir a do dev. O header `Authorization` (ou o da apiKey) que a spec declara não vira parâmetro do client, porque a autenticação já o envia.
 
 **D15. `application/jwt` (JWS) é tratado por um filtro que assina o corpo JSON**, fora do núcleo.
 
@@ -104,22 +121,28 @@ Motivo: o arquivo de projeto é exportado, versionado no git e vai dentro do zip
 - Estrutura do projeto: o que o `quarkus create app` (code.quarkus.io) gera — `pom.xml` com o BOM da plataforma, Maven Wrapper, Dockerfiles, perfis de build.
 - Clients e modelos: as convenções do Quarkus OpenAPI Generator (Quarkiverse) — mapeamento de tipos, chaves de config dos clients, provedores de autenticação.
 Onde uma decisão deste documento diverge do que esses geradores fazem, vale a decisão.
+Como funciona: o `pom.xml` segue o do `quarkus create app` da 3.40.2 (compiler 3.15.0, surefire 3.5.6, `quarkus-junit`, perfil `native`), mais o `build-helper-maven-plugin` 3.9.0 para `src/generated/java` e `src/generated/resources`. As extensões entram conforme o projeto precisa (OIDC, OIDC client, repasse de token, OpenTelemetry).
+Ainda não implementado: o Maven Wrapper, porque o zip ainda não marca arquivos como executáveis.
 
 **D16. Modelo de execução bloqueante, com virtual threads (`@RunOnVirtualThread`).**
 Chamadas em paralelo usam um helper gerado (`Parallel.map`) que mantém a ordem, respeita o limite de concorrência e cancela o resto no primeiro erro.
 Motivo: o código livre (D10) pode bloquear sem risco; o código gerado é lido e regerado com frequência, e o estilo sequencial é mais legível e mais fácil de depurar que cadeias de `Uni`. Uma variante reativa pode vir depois como outra implementação das Factories, sem mudar o núcleo.
+Como funciona: `Parallel.map` pega a vaga do limite antes de criar cada tarefa, para nunca existirem mais tarefas que o limite (D29). `Tasks` roda cada tarefa numa virtual thread com o contexto da requisição (CDI e segurança) e, na primeira falha, cancela as outras. Dentro de um "Para cada", as chamadas da mesma etapa rodam em sequência: o paralelismo vem dos itens, e assim o limite de concorrência vale de verdade. Fora dele, unidades da mesma etapa rodam em paralelo.
 
 **D17. Mappers em Java puro ou MapStruct, configurável.**
 Com MapStruct, o mapper é uma interface `@Mapper(componentModel = "cdi")` e o código livre vira um método `default` dela.
+Ainda não implementado: só Java puro.
 
 **D18. DTOs são `record` por padrão.**
 Variantes de `oneOf` também são records, implementando uma sealed interface com `@JsonTypeInfo(use = DEDUCTION)`. Classe só quando há herança real: `allOf` que acrescenta propriedades próprias a um `$ref`, porque record não pode estender outra classe.
+Como funciona: records, classes e interfaces levam o sufixo `DTO`; enums não. O enum guarda o valor da spec (`@JsonValue`), rejeita valor desconhecido no `@JsonCreator` (D42) e tem `fromString` para parâmetros JAX-RS. A interface de uma união só é `sealed` quando todas as variantes estão no mesmo pacote, como o Java exige fora de módulos; com `discriminator` ela usa o nome da variante, sem ele, `DEDUCTION`. Uma variante que não é objeto deixa o campo como `Object`, com aviso. Classes com herança têm campos `final`, construtor `@JsonCreator` com todas as propriedades e acessores no estilo record (`nome()`), para o mapper tratar record e classe do mesmo jeito. DTOs de secundárias têm `@JsonIgnoreProperties(ignoreUnknown = true)`, por causa da projeção (D31).
 
 **D19. Reaproveitar um DTO entre APIs é opcional e vem desligado por padrão.**
 O scaffbuilder detecta pares de schemas iguais e a pessoa liga o reaproveitamento por par (ou "sempre que possível"). A tela mostra os trade-offs e riscos antes de ligar.
 Critério de igualdade: mesmos nomes de propriedade no JSON, mesmos tipos (recursivamente), mesmos campos obrigatórios e mesmos valores de enum. Descrição, exemplo e restrições (`pattern`, `maxLength`) não entram; valem as anotações da principal.
 Risco: se uma das specs mudar, o reaproveitamento deixa de valer ao regerar; surgem uma classe e um mapper novos, e código manual que usava a classe compartilhada pode precisar de ajuste.
 Motivo do padrão: o mapeamento copia referências, não dados; reaproveitar o DTO economiza só as "cascas" dos objetos (cerca de 3% da memória numa lista grande). O benefício real é gerar menos código, e é assim que a tela apresenta a opção. Para economizar memória, ver D29 a D31.
+Ainda não implementado.
 
 **D20. O pacote de uma classe gerada depende só das specs, nunca dos mapeamentos.**
 Consequência: os clients das secundárias ficam sempre em `client/<api>`, nos dois layouts, mesmo quando só uma funcionalidade os usa.
@@ -130,15 +153,20 @@ Regra comum: todo DTO pertence a exatamente uma API. Nenhum DTO é compartilhado
 Motivo da regra: `Meta`, `Links` e `Error` variam entre APIs. No corpus do Open Finance há 3 formatos de `Meta`, 5 de `Links` e 3 de erro, às vezes com o mesmo nome.
 - **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura: erros, segurança, contexto, transformações, paralelismo, streaming, JWS).
 - **Por funcionalidade:** um pacote por tag da principal (resource, service, hooks, mapper e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura.
+Como funciona: por funcionalidade, um DTO da principal fica no pacote da funcionalidade quando só as operações dela o alcançam pela spec, e em `shared.dto` nos outros casos (D20). Classes por grupo: `<Grupo>Resource`, `<Grupo>Service`, `<Grupo>Hooks` e `<Grupo>Mapper`; por secundária: `<Api>Client`, `<Api>Errors` e `<Api>Auth`.
 
 **D22. Nomes.**
 O `operationId` é o nome do método (renomeável na tela). Há um resource e um service por tag; operações sem tag são agrupadas pelo primeiro segmento do path. Há um DTO por schema, mesmo quando dois schemas são idênticos. Schemas inline recebem nome sintético determinístico.
 Colisão: quando duas classes geradas de APIs diferentes teriam o mesmo nome simples, cada classe de secundária envolvida recebe o prefixo da sua API (`AccountsMetaDTO`, `ConsentsMetaDTO`); a classe da principal nunca recebe prefixo. O prefixo vem do nome no código da API (D43), que também dá nome ao pacote do client e precisa ser único.
 Motivo de não usar o identificador da API no projeto: ele sai do título inteiro (`api-consents-open-finance-brasil`) e daria prefixos como `ApiConsentsOpenFinanceBrasilMetaDTO`. O nome no código sai do mesmo título sem o sufixo depois do traço e sem a palavra "API" (`consents`) e pode ser editado.
 Consequência: adicionar uma API nova pode criar uma colisão e renomear uma classe de uma secundária que já existia. A tela mostra essas renomeações antes de gerar.
+Um enum cujo nome coincidiria com um tipo usado no código gerado (`Response`, `List`, `Path`…) ganha o sufixo `Enum`.
 
 **D23. Erros.** A resposta de sucesso é o primeiro 2xx. Erros viram `ApiException` mais um `ExceptionMapper` que monta o envelope de erro da spec. Cada secundária tem uma tabela editável que traduz os erros dela para os da principal.
 Cada regra vai de um status (`404`), uma faixa (`4XX`), `timeout` ou `default` para um status da principal. A tabela padrão é 404 → 404, 4XX → 500, 5XX → 500 e timeout → 504: um recurso que não existe na secundária continua "não encontrado"; os outros erros dela são falha do serviço, não do cliente. Um status de destino que não está declarado em todas as operações da principal que chamam aquela API gera aviso.
+Como funciona: `<Api>Errors` traduz o status pela tabela na ordem status exato, faixa, `default` e, sem regra, 500. O timeout usa a regra `timeout`, senão `default`, senão 504. Uma resposta que não pode ser lida ou não segue o contrato (inclusive enum desconhecido, D42) usa `default`, senão 500. O cliente da principal recebe código e título do status e um detalhe genérico, sem nomes de sistemas internos; a API e o status originais vão para o log.
+O envelope de erro é o tipo mais usado nas respostas de erro da principal, preenchido nos campos com nome de código, título, detalhe ou mensagem e data/hora; sem tipo reconhecível, sai `{"code", "message"}`. Para mudar o envelope, o dev estende `ErrorResponses` em `src/main`.
+Ainda não implementado: o erro de validação da entrada no envelope da spec (hoje o Quarkus responde 400 no formato dele).
 
 **D24. Tipos.**
 - `integer` com `format: int32` (ou sem formato) → `Integer`; `format: int64` → `Long`. Sempre os tipos wrapper (`Integer`, `Long`, `Boolean`), nunca primitivos.
@@ -147,6 +175,10 @@ Cada regra vai de um status (`404`), uma faixa (`4XX`), `timeout` ou `default` p
 - `format: uuid` → `UUID`.
 - Valores monetários (`x-cds-type: AmountString`, ou `string` com `format: double`) ficam `String`.
 - Formato desconhecido cai no tipo base.
+- `number` sem formato → `BigDecimal`; `format: float` → `Float`; `format: double` → `Double`.
+- Em parâmetros de path, query e header, `date-time` fica `String`, porque o conversor do JAX-RS não aceita o `Z`.
+- A data/hora do Contexto (`now`) não tem fração de segundo: padrões comuns, como os do Open Finance, não a aceitam.
+- O JSON de saída omite campos nulos: no OpenAPI 3.0, `null` só vale com `nullable: true`.
 
 **D36. Bean Validation em todos os DTOs.**
 As anotações saem das restrições da spec (`required`, `minLength`/`maxLength`, `pattern`, `minimum`/`maximum`, `minItems`/`maxItems`). Os `pattern` do OpenAPI seguem a sintaxe de regex do JavaScript; o gerador confere se cada um é válido em Java e avisa quando não é.
@@ -155,6 +187,7 @@ Quando a validação roda:
 - saída da principal: só nos perfis de dev e teste, para pegar erro de mapeamento sem custo em produção;
 - resposta de cada secundária: só quando a opção daquela API estiver ligada; vem desligada.
 Motivo: validar cada resposta (e cada item, com streaming) custa CPU e alocação (D29) e deixa o serviço frágil a pequenas mudanças de contrato das secundárias.
+Como funciona: um `pattern` sem `^...$` vira `(?s).*(?:pattern).*`, porque o `@Pattern` casa a string inteira e o do OpenAPI casa em qualquer posição. Construções que só existem no JavaScript (`[^]`, `\u{...}`, nome de grupo com `_`) e regex inválida são ignoradas, com aviso. Limites exclusivos de inteiros viram ±1. Em listas e mapas, `@Valid` e as restrições dos itens vão no tipo do item (`List<@Valid ItemDTO>`, `List<@Size(max = 3) String>`), como pede o Hibernate Validator 9. Campo `required` com `nullable: true` não ganha `@NotNull`.
 
 **D42. Enums são rígidos dos dois lados.**
 Um valor fora do enum na entrada da principal é rejeitado com 400. Um valor fora do enum na resposta de uma secundária é um erro daquela secundária e segue a tabela de tradução de erros (D23).
@@ -162,6 +195,8 @@ Mapear o enum de uma API para o enum de outra exige uma tabela de valores no nó
 
 **D37. Observabilidade com OpenTelemetry** (`quarkus-opentelemetry`): tracing, métricas e logs. O `x-fapi-interaction-id` é repassado às secundárias e registrado nos spans.
 A escolha fica atrás de uma opção da Factory Java, para que trocar de ferramenta no futuro não mexa no núcleo.
+A observabilidade pode ser desligada nas opções da geração; em dev e teste ela vem desligada, porque não costuma haver coletor.
+Ainda não implementado: o repasse do `x-fapi-interaction-id`.
 
 **D38. JVM como alvo padrão; imagem nativa como opção do usuário.**
 A tela mostra os trade-offs antes de trocar: a imagem nativa usa menos memória e sobe mais rápido, mas o build é lento, o throughput de pico costuma ser menor, o GC no GraalVM CE/Mandrel é o Serial (o que pesa com taxas altas de alocação) e a flag do D32 só vale na JVM.
@@ -182,6 +217,7 @@ Em endpoints com streaming, os hooks recebem um item por vez (retornar `null` de
 Trade-off aceito: depois do primeiro byte o status 200 já foi enviado. Se a secundária falhar no meio da lista, a conexão é abortada e o cliente recebe uma resposta incompleta, sem o envelope de erro da spec. Por isso o código gerado faz antes do primeiro byte tudo o que pode falhar.
 A verificar na implementação: se o REST client do Quarkus entrega o corpo da resposta como stream sem lê-lo inteiro antes. Se não entregar, os endpoints com streaming usam o `java.net.http.HttpClient` do JDK.
 No núcleo, isso é uma análise: para cada lista da resposta da principal montada item a item, ele diz se o streaming é possível e, se não for, por quê. A tela mostra "streaming", "sem streaming" (desligado pela pessoa) ou "em memória" (com o motivo). O streaming vem ligado quando é possível e pode ser desligado lista a lista; a escolha fica no arquivo de projeto.
+Ainda não implementado na geração: a lista é montada em memória, e a tela mostra uma nota nas listas que poderiam usar streaming.
 
 **D31. Projeção ligada por padrão, configurável por API.** O DTO de uma secundária só tem os campos que algum mapeamento usa; o parser pula os outros sem criar objetos. Um campo pode ser marcado como "manter no DTO" para uso em hooks.
 A escolha por API ("só os campos usados" ou "todos os campos da spec") está nas configurações (D43); a marcação "manter no DTO" por campo ainda não foi implementada.
@@ -210,9 +246,13 @@ Na v1, os corpos de requisição e resposta são só JSON (`application/json` e 
 **D40. Cenários de referência** para os testes de snapshot e o teste de carga (D33):
 - (A) Principal: Accounts 2.5.1. Secundária: um Core Banking fictício em JSON (spec sintética).
 - (B) Principal: uma API fictícia de "resumo financeiro do cliente" (spec sintética). Secundárias: Consents 3.4.0, Accounts 2.5.1, Credit Cards Accounts 2.4.0 e Customers 2.3.0, do Open Finance.
+- (C) Casos difíceis: uma spec sintética com palavras reservadas, enum com nome de tipo Java, herança, união com discriminador e restrições, para a geração Java.
 
 **D41. O repositório do scaffbuilder fica no GitHub, público, sob a licença Apache-2.0.** CI no GitHub Actions.
 Motivo da licença: é a mesma do Quarkus e inclui concessão de patentes.
+
+**D46. O código gerado é verificado em três níveis.** Snapshots do projeto gerado dos cenários de referência (D40); `pnpm check:java`, que gera esses projetos e roda `mvn package` (compilação e build do Quarkus), também no CI; e, ao mudar a geração, o serviço gerado rodando contra uma secundária simulada.
+Motivo: os snapshots mostram o que mudou, mas só o Maven e a execução mostram se o código funciona. O teste em execução já pegou dois erros que compilavam: o módulo de datas do Quarkus sobrepondo o nosso e o `@Valid` em listas, descontinuado no Hibernate Validator 9.
 
 **D28. Front:** React, Vite, TypeScript, React Flow (`@xyflow/react`), Zustand e Tailwind. A interface fica em português.
 
