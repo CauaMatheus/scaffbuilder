@@ -1,14 +1,14 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.accounts.api;
 
-import com.example.accounts.dto.server.EnumAccountType;
-import com.example.accounts.dto.server.EnumCreditDebitIndicator;
-import com.example.accounts.dto.server.ResponseAccountBalancesDTO;
-import com.example.accounts.dto.server.ResponseAccountIdentificationDTO;
-import com.example.accounts.dto.server.ResponseAccountListDTO;
-import com.example.accounts.dto.server.ResponseAccountOverdraftLimitsDTO;
-import com.example.accounts.dto.server.ResponseAccountTransactionsDTO;
-import com.example.accounts.dto.server.ResponseReservedBalancesDTO;
+import com.example.accounts.dto.server.accounts.EnumAccountType;
+import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
+import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
+import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
+import com.example.accounts.dto.server.common.transactions_transactionscurrent.EnumCreditDebitIndicator;
+import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
+import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
+import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
 import com.example.accounts.service.AccountsService;
 import com.example.accounts.shared.RequestContext;
 import com.example.accounts.shared.RequestContexts;

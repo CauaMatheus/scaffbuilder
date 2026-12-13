@@ -1,9 +1,9 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.accounts.shared;
 
-import com.example.accounts.dto.server.MetaOnlyRequestDateTimeDTO;
-import com.example.accounts.dto.server.ResponseErrorMetaSingleDTO;
-import com.example.accounts.dto.server.ResponseErrorMetaSingleErrorsItemDTO;
+import com.example.accounts.dto.server.common.MetaOnlyRequestDateTimeDTO;
+import com.example.accounts.dto.server.error.ResponseErrorMetaSingleDTO;
+import com.example.accounts.dto.server.error.ResponseErrorMetaSingleErrorsItemDTO;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDateTime;

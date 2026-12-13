@@ -1,8 +1,8 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.resumofinanceiro.service;
 
-import com.example.resumofinanceiro.dto.server.LancamentosDTO;
-import com.example.resumofinanceiro.dto.server.ResumoContasDTO;
+import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
+import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
 import com.example.resumofinanceiro.shared.CallInfo;
 import com.example.resumofinanceiro.shared.RequestContext;
 

@@ -20,7 +20,7 @@
 )
 package com.example.resumofinanceiro.shared;
 
-import com.example.resumofinanceiro.dto.server.RespostaErroDTO;
+import com.example.resumofinanceiro.dto.server.error.RespostaErroDTO;
 import org.eclipse.microprofile.openapi.annotations.Components;
 import org.eclipse.microprofile.openapi.annotations.OpenAPIDefinition;
 import org.eclipse.microprofile.openapi.annotations.info.Info;

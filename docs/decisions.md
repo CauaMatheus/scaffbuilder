@@ -152,9 +152,25 @@ Motivo: o código do dev (D4) importa classes geradas. Se um mapeamento novo pud
 **D21. A organização de pacotes é configurável: por camada ou por funcionalidade.** A tela mostra a árvore real do projeto aberto nos dois formatos.
 Regra comum: todo DTO pertence a exatamente uma API. Nenhum DTO é compartilhado entre APIs, a não ser pelo reaproveitamento opcional (D19). `shared` nunca recebe DTO de secundária.
 Motivo da regra: `Meta`, `Links` e `Error` variam entre APIs. No corpus do Open Finance há 3 formatos de `Meta`, 5 de `Links` e 3 de erro, às vezes com o mesmo nome.
-- **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura: erros, segurança, contexto, transformações, paralelismo, streaming, JWS).
+- **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal, numa pasta por recurso, D48), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura: erros, segurança, contexto, transformações, paralelismo, streaming, JWS).
 - **Por funcionalidade:** um pacote por tag da principal (resource, service, hooks, mapper e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura.
-Como funciona: por funcionalidade, um DTO da principal fica no pacote da funcionalidade quando só as operações dela o alcançam pela spec, e em `shared.dto` nos outros casos (D20). Classes por grupo: `<Grupo>Resource`, `<Grupo>Service`, `<Grupo>Hooks` e `<Grupo>Mapper`; por secundária: `<Api>Client`, `<Api>Errors` e `<Api>Auth`.
+Como funciona: por funcionalidade, um DTO da principal fica no pacote da funcionalidade quando só as operações dela o alcançam pela spec, e em `shared.dto` nos outros casos (D20). Nos dois layouts, dentro desse pacote, cada DTO da principal vai para a pasta do recurso (D48). Classes por grupo: `<Grupo>Resource`, `<Grupo>Service`, `<Grupo>Hooks` e `<Grupo>Mapper`; por secundária: `<Api>Client`, `<Api>Errors` e `<Api>Auth`.
+
+**D48. DTOs da principal separados por recurso** (revisão do código gerado, 2026-12-13).
+Dentro do pacote dos DTOs da principal (`dto/server` por camada; o `dto` da funcionalidade ou `shared/dto` por funcionalidade), cada DTO vai para uma pasta conforme os recursos que o usam. O recurso de uma operação é o último segmento fixo do path: `/accounts/{accountId}/balances` → `balances`; `/accounts` e `/accounts/{accountId}` → `accounts`. Um recurso usa um DTO quando o alcança pela spec a partir das suas operações: parâmetros, corpo e respostas, descendo por propriedades, heranças e variantes.
+- usado por um recurso: `<recurso>/`;
+- por dois ou três: `common/<recurso>_<recurso>[_<recurso>]/`, com os nomes em ordem alfabética;
+- por mais de três: `common/`;
+- só em respostas de erro: `error/`.
+Um recurso chamado `common` ou `error` ganha um número (`error2`). As pastas têm nomes em inglês, como os outros pacotes gerados (`shared`, `server`, `clients`).
+No Accounts 2.5.1 ficam `accounts` (7), `balances` (5), `overdraftlimits` (5), `reservedbalances` (8), `common/transactions_transactionscurrent` (8), `common` (3: `Links`, `Meta`, `MetaOnlyRequestDateTime`) e `error` (2), no lugar de 38 arquivos numa pasta só.
+Motivo: pedido na revisão do código gerado. Com dezenas de DTOs numa pasta, é difícil achar os de um endpoint. A regra depende só da spec, como pede o D20. O limite de três recursos para uma pasta própria dentro de `common` foi escolhido na revisão; no corpus do Open Finance, nenhuma spec passa de três dessas pastas.
+Alternativa considerada: agrupar pela raiz, o tipo da resposta de que o DTO faz parte. Manteria juntos os DTOs de endpoints que devolvem o mesmo tipo, mas os nomes das pastas viriam dos nomes dos schemas.
+Riscos aceitos:
+- Uma classe muda de pacote sempre que muda o conjunto de recursos que a usam, enquanto ele tiver até três recursos (1→2, 2→3, 3→4), e não só quando deixa de ser exclusiva. Como no D20, isso só acontece quando a spec muda, mas quebra os `import` do código em `src/main` que usa a classe.
+- O último segmento junta paths diferentes com o mesmo nome. Isso acontece em 4 das 25 specs do Open Finance. Na maioria é a mesma entidade (`/pix/payments` e `/consents/{consentId}/pix/payments`), mas em Customers `/personal/identifications` e `/business/identifications` caem na mesma pasta, e em Enrollments `authorise` junta dois fluxos de consentimento.
+- Specs com poucos recursos continuam com pastas grandes: no Automatic Payments 3.0.0-beta.1, uma pasta fica com 98 DTOs.
+- Uma união só é `sealed` quando todas as variantes ficam no mesmo pacote (D18); com mais pastas, isso fica menos frequente.
 
 **D22. Nomes.**
 O `operationId` é o nome do método (renomeável na tela). Há um resource e um service por tag; operações sem tag são agrupadas pelo primeiro segmento do path. Há um DTO por schema, mesmo quando dois schemas são idênticos. Schemas inline recebem nome sintético determinístico.

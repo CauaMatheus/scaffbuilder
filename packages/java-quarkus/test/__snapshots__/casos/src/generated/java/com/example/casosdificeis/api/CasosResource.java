@@ -1,7 +1,7 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.casosdificeis.api;
 
-import com.example.casosdificeis.dto.server.CasoDTO;
+import com.example.casosdificeis.dto.server.casos.CasoDTO;
 import com.example.casosdificeis.service.CasosService;
 import com.example.casosdificeis.shared.RequestContext;
 import com.example.casosdificeis.shared.RequestContexts;

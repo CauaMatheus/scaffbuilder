@@ -1,7 +1,7 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.resumofinanceiro.api;
 
-import com.example.resumofinanceiro.dto.server.VerificarSaudeResponse200DTO;
+import com.example.resumofinanceiro.dto.server.saude.VerificarSaudeResponse200DTO;
 import com.example.resumofinanceiro.service.SaudeService;
 import com.example.resumofinanceiro.shared.RequestContext;
 import com.example.resumofinanceiro.shared.RequestContexts;

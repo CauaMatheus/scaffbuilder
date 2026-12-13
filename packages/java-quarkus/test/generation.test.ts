@@ -2,7 +2,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { accountsScenario, casosScenario, hasAccountsSpec, resumoScenario, type Scenario } from '../../../fixtures/scenarios/index.ts';
-import { buildPlan, createZip, generateProject, type GenerationResult } from '../../core/src/index.ts';
+import {
+  buildPlan,
+  createZip,
+  generateProject,
+  loadApi,
+  PROJECT_FORMAT,
+  PROJECT_FORMAT_VERSION,
+  type GenerationResult,
+  type ProjectFile,
+} from '../../core/src/index.ts';
 import { javaQuarkusFactory, type JavaOptions } from '../src/index.ts';
 
 const snapshots = join(dirname(fileURLToPath(import.meta.url)), '__snapshots__');
@@ -80,5 +89,77 @@ describe('tipos e nomes difíceis (D18, D22, D24, D36)', () => {
     expect(result.blocked).toBe(false);
     await snapshot('casos', result);
     expect(result.diagnostics.map((d) => d.message)).toContain('O pattern de Casos difíceis - API fictícia › Caso.livre foi ignorado: [^] (qualquer caractere) não existe em Java (D36).');
+  });
+});
+
+describe('pacotes dos DTOs da principal (D48)', () => {
+  const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+  const ok = (schema: string) => ({
+    '200': { description: 'ok', content: { 'application/json': { schema: ref(schema) } } },
+    '400': { description: 'erro', content: { 'application/json': { schema: ref('Erro') } } },
+  });
+  const object = (properties: Record<string, unknown>) => ({ type: 'object', properties });
+  const spec = {
+    openapi: '3.0.3',
+    info: { title: 'Recursos', version: '1.0.0' },
+    paths: {
+      '/a': { get: { operationId: 'listarA', responses: ok('RespostaA') } },
+      '/x/{id}/a': { get: { operationId: 'outroA', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: ok('Solo') } },
+      '/b/{id}/c': { get: { operationId: 'lerC', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: ok('RespostaC') } },
+      '/d': { get: { operationId: 'lerD', responses: ok('Quatro') } },
+      '/e': { get: { operationId: 'lerE', responses: ok('Quatro') } },
+      '/error': { get: { operationId: 'lerErro', responses: ok('Solo2') } },
+    },
+    components: {
+      schemas: {
+        RespostaA: object({ solo: ref('Solo'), par: ref('Par'), quatro: ref('Quatro') }),
+        RespostaC: object({ par: ref('Par'), quatro: ref('Quatro') }),
+        Solo: object({ n: { type: 'string' } }),
+        Solo2: object({ n: { type: 'string' } }),
+        Par: object({ n: { type: 'string' } }),
+        Quatro: object({ n: { type: 'string' } }),
+        Erro: object({ mensagem: { type: 'string' } }),
+      },
+    },
+  };
+
+  function packages(layout: 'layer' | 'feature'): Record<string, string> {
+    const text = JSON.stringify(spec);
+    const project: ProjectFile = { format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [{ id: 'recursos', fileName: 'recursos.json', text }], principalId: 'recursos', flows: {} };
+    const { plan } = buildPlan(project, () => loadApi(text).model);
+    if (!plan) throw new Error('sem plano');
+    const result = generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), layout, includeInitialFiles: false });
+    const found: Record<string, string> = {};
+    for (const f of result.files) {
+      const match = /src\/generated\/java\/com\/example\/recursos\/(.+)\/(\w+)DTO\.java$/.exec(f.path);
+      if (match) found[match[2]!] = match[1]!.replace(/\//g, '.');
+    }
+    return found;
+  }
+
+  it('separa por recurso, com common para os compartilhados e error para os só de erro', () => {
+    expect(packages('layer')).toEqual({
+      // /a e /x/{id}/a são o mesmo recurso: o último segmento fixo do path.
+      RespostaA: 'dto.server.a',
+      Solo: 'dto.server.a',
+      RespostaC: 'dto.server.c',
+      // Dois recursos (até três): pasta com os nomes deles dentro de common.
+      Par: 'dto.server.common.a_c',
+      // Mais de três recursos: direto em common.
+      Quatro: 'dto.server.common',
+      Erro: 'dto.server.error',
+      // Um recurso chamado error não toma o nome da pasta dos erros.
+      Solo2: 'dto.server.error2',
+    });
+  });
+
+  it('aplica a mesma regra dentro do dto de cada funcionalidade', () => {
+    const found = packages('feature');
+    // Sem tags, a funcionalidade é o primeiro segmento do path (D22): /b/{id}/c fica em b.
+    expect(found.RespostaC).toBe('b.dto.c');
+    // /a e /x/{id}/a são funcionalidades diferentes, mas o mesmo recurso.
+    expect(found.Solo).toBe('shared.dto.a');
+    expect(found.Quatro).toBe('shared.dto.common');
+    expect(found.Erro).toBe('shared.dto.error');
   });
 });

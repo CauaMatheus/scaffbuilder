@@ -129,32 +129,68 @@ function typeRefNames(ref: TypeRef | undefined, out: Set<string>): void {
   else if (ref.kind === 'named') out.add(ref.name);
 }
 
-/** Tipos nomeados alcançados a partir das operações (para saber em que funcionalidade cada DTO fica). */
-function reachableTypes(model: ApiModel, operations: OperationModel[]): Set<string> {
+/** Até quantos recursos um DTO compartilhado ganha uma pasta própria dentro de `common` (D48). */
+export const MAX_RESOURCES_PER_SHARED_PACKAGE = 3;
+
+/** Recurso de um path: o último segmento fixo (`/accounts/{accountId}/balances` → `balances`). */
+function resourceSegment(path: string): string {
+  const fixed = path.split('/').filter((s) => s.length > 0 && !s.includes('{'));
+  return fixed[fixed.length - 1] ?? 'root';
+}
+
+interface TypeUsage {
+  /** Recursos (D48) cujas operações alcançam o tipo, inclusive pelas respostas de erro. */
+  resources: Set<string>;
+  /** Pacotes das funcionalidades (D21) cujas operações alcançam o tipo. */
+  features: Set<string>;
+  /** Alcançado por entrada ou resposta de sucesso; `false` quando só aparece em respostas de erro. */
+  outsideErrors: boolean;
+}
+
+/**
+ * Onde cada tipo nomeado da principal é usado, seguindo a spec a partir das operações: parâmetros,
+ * corpo e respostas, descendo por propriedades, heranças e variantes. Depende só da spec (D20).
+ */
+function typeUsages(model: ApiModel, featureOf: (operationId: string) => string, resourceOf: (path: string) => string): Map<string, TypeUsage> {
   const byName = new Map(model.types.map((t) => [t.name, t]));
-  const seen = new Set<string>();
-  const pending = new Set<string>();
-  for (const operation of operations) {
-    for (const parameter of operation.parameters) typeRefNames(parameter.type, pending);
-    typeRefNames(mappableContent(operation.requestBody?.contents)?.type, pending);
-    for (const response of operation.responses) typeRefNames(mappableContent(response.contents)?.type, pending);
-  }
-  while (pending.size > 0) {
-    const name = pending.values().next().value!;
-    pending.delete(name);
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const type = byName.get(name);
-    if (type?.kind === 'object') {
-      for (const parent of type.parents) pending.add(parent);
-      for (const property of type.properties) typeRefNames(property.type, pending);
-      if (type.additionalProperties.kind === 'typed') typeRefNames(type.additionalProperties.type, pending);
-    } else if (type?.kind === 'union') {
-      for (const variant of type.variants) typeRefNames(variant, pending);
-      for (const property of type.commonProperties) typeRefNames(property.type, pending);
+  const reach = (start: Set<string>): Set<string> => {
+    const seen = new Set<string>();
+    const pending = [...start];
+    while (pending.length > 0) {
+      const name = pending.pop()!;
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const type = byName.get(name);
+      const next = new Set<string>();
+      if (type?.kind === 'object') {
+        for (const parent of type.parents) next.add(parent);
+        for (const property of type.properties) typeRefNames(property.type, next);
+        if (type.additionalProperties.kind === 'typed') typeRefNames(type.additionalProperties.type, next);
+      } else if (type?.kind === 'union') {
+        for (const variant of type.variants) typeRefNames(variant, next);
+        for (const property of type.commonProperties) typeRefNames(property.type, next);
+      }
+      pending.push(...next);
+    }
+    return seen;
+  };
+  const usages = new Map<string, TypeUsage>();
+  for (const operation of model.operations) {
+    const regular = new Set<string>();
+    const errors = new Set<string>();
+    for (const parameter of operation.parameters) typeRefNames(parameter.type, regular);
+    typeRefNames(mappableContent(operation.requestBody?.contents)?.type, regular);
+    for (const response of operation.responses) typeRefNames(mappableContent(response.contents)?.type, response.status.startsWith('2') ? regular : errors);
+    const reachedRegular = reach(regular);
+    for (const name of new Set([...reachedRegular, ...reach(errors)])) {
+      if (!usages.has(name)) usages.set(name, { resources: new Set(), features: new Set(), outsideErrors: false });
+      const usage = usages.get(name)!;
+      usage.resources.add(resourceOf(operation.path));
+      usage.features.add(featureOf(operation.operationId));
+      if (reachedRegular.has(name)) usage.outsideErrors = true;
     }
   }
-  return seen;
+  return usages;
 }
 
 export class JavaContext {
@@ -202,20 +238,32 @@ export class JavaContext {
       });
     }
 
-    // Pacote dos DTOs da principal: por camada, `dto.server`; por funcionalidade, o da única
-    // funcionalidade que usa o tipo, ou `shared.dto` (D21). Depende só da spec (D20).
+    // Pacote dos DTOs da principal. A base é `dto.server` por camada; por funcionalidade, o `dto`
+    // da única funcionalidade que usa o tipo, ou `shared.dto` (D21). Dentro dela, o recurso (D48):
+    // usado por um recurso, a pasta dele; por até três, `common.<recursos>`; por mais, `common`;
+    // só em respostas de erro, `error`. Tudo sai da spec, nunca dos mapeamentos (D20).
     const principalModel = plan.principal.model;
-    const usage = new Map<string, string[]>();
-    if (options.layout === 'feature') {
-      for (const group of this.groups) {
-        const operations = principalModel.operations.filter((o) => group.plan.operations.includes(o.operationId));
-        for (const name of reachableTypes(principalModel, operations)) usage.set(name, [...(usage.get(name) ?? []), group.pkg.resource]);
-      }
+    const resourceNames = new Map<string, string>();
+    const resourceRegistry = new NameRegistry();
+    for (const reserved of ['common', 'error']) resourceRegistry.reserve(reserved);
+    for (const raw of [...new Set(principalModel.operations.map((o) => resourceSegment(o.path)))].sort()) {
+      resourceNames.set(raw, resourceRegistry.reserve(packageSegment(raw)));
     }
+    const usages = typeUsages(
+      principalModel,
+      (operationId) => this.groups.find((g) => g.plan.operations.includes(operationId))?.pkg.resource ?? this.base,
+      (path) => resourceNames.get(resourceSegment(path))!,
+    );
     const serverDtoPackage = (name: string) => {
-      if (options.layout === 'layer') return `${this.base}.dto.server`;
-      const users = usage.get(name) ?? [];
-      return users.length === 1 ? `${users[0]}.dto` : `${this.base}.shared.dto`;
+      const usage = usages.get(name);
+      const base =
+        options.layout === 'layer' ? `${this.base}.dto.server` : usage?.features.size === 1 ? `${[...usage.features][0]}.dto` : `${this.base}.shared.dto`;
+      if (!usage) return `${base}.common`;
+      if (!usage.outsideErrors) return `${base}.error`;
+      const resources = [...usage.resources].sort();
+      if (resources.length === 1) return `${base}.${resources[0]}`;
+      if (resources.length <= MAX_RESOURCES_PER_SHARED_PACKAGE) return `${base}.common.${resources.join('_')}`;
+      return `${base}.common`;
     };
 
     // Nomes simples, com prefixo para classes de secundárias que colidem (D22).

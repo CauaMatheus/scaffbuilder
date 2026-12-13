@@ -1,8 +1,8 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.resumofinanceiro.shared;
 
-import com.example.resumofinanceiro.dto.server.RespostaErroDTO;
-import com.example.resumofinanceiro.dto.server.RespostaErroErrosItemDTO;
+import com.example.resumofinanceiro.dto.server.error.RespostaErroDTO;
+import com.example.resumofinanceiro.dto.server.error.RespostaErroErrosItemDTO;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;

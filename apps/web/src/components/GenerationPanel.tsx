@@ -142,7 +142,9 @@ export function GenerationPanel({ onClose }: { onClose: () => void }) {
               {blocked && <Help>A árvore de pacotes aparece quando não houver erros.</Help>}
               <Help>
                 Por camada separa resources, services, mappers e DTOs; por funcionalidade agrupa tudo de cada tag da principal. Em ambos, cada secundária tem o
-                próprio pacote em client e nenhum DTO é compartilhado entre APIs (D21).
+                próprio pacote em client e nenhum DTO é compartilhado entre APIs (D21). Os DTOs da principal ficam numa pasta por recurso (o último trecho fixo
+                do path); os usados por até três recursos ficam em common/&lt;recursos&gt;, os usados por mais, em common, e os que só aparecem em erros, em
+                error (D48).
               </Help>
             </Section>
 

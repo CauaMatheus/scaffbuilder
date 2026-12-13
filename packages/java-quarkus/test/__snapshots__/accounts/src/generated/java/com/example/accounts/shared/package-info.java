@@ -463,15 +463,15 @@
 )
 package com.example.accounts.shared;
 
-import com.example.accounts.dto.server.EnumAccountType;
-import com.example.accounts.dto.server.EnumCreditDebitIndicator;
-import com.example.accounts.dto.server.ResponseAccountBalancesDTO;
-import com.example.accounts.dto.server.ResponseAccountIdentificationDTO;
-import com.example.accounts.dto.server.ResponseAccountListDTO;
-import com.example.accounts.dto.server.ResponseAccountOverdraftLimitsDTO;
-import com.example.accounts.dto.server.ResponseAccountTransactionsDTO;
-import com.example.accounts.dto.server.ResponseErrorMetaSingleDTO;
-import com.example.accounts.dto.server.ResponseReservedBalancesDTO;
+import com.example.accounts.dto.server.accounts.EnumAccountType;
+import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
+import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
+import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
+import com.example.accounts.dto.server.common.transactions_transactionscurrent.EnumCreditDebitIndicator;
+import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
+import com.example.accounts.dto.server.error.ResponseErrorMetaSingleDTO;
+import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
+import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
 import org.eclipse.microprofile.openapi.annotations.Components;
 import org.eclipse.microprofile.openapi.annotations.OpenAPIDefinition;
 import org.eclipse.microprofile.openapi.annotations.enums.ParameterIn;
