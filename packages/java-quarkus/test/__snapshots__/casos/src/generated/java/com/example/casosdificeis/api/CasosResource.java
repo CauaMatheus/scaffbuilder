@@ -49,20 +49,11 @@ public class CasosResource {
         description = "Caso criado",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = CasoDTO.class))
     )
-    public RestResponse<CasoDTO> criarCaso(
-            @RequestBody(
-                required = true,
-                content = @Content(
-                    mediaType = "application/json",
-                    schema = @Schema(implementation = CasoDTO.class)
-                )
-            )
-            @NotNull
-            @Valid
-            CasoDTO body,
-
-            @Context
-            UriInfo uriInfo) {
+    @RequestBody(
+        required = true,
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = CasoDTO.class))
+    )
+    public RestResponse<CasoDTO> criarCaso(@NotNull @Valid CasoDTO body, @Context UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
         return service.criarCaso(context, body);
     }

@@ -47,9 +47,7 @@ public class SaudeResource {
             schema = @Schema(implementation = VerificarSaudeResponse200DTO.class)
         )
     )
-    public RestResponse<VerificarSaudeResponse200DTO> verificarSaude(
-            @Context
-            UriInfo uriInfo) {
+    public RestResponse<VerificarSaudeResponse200DTO> verificarSaude(@Context UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
         return service.verificarSaude(context);
     }

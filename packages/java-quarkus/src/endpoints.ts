@@ -1,16 +1,17 @@
 // Resources da principal (D11, D12, D16, D36): um por grupo, só recebem a requisição, validam a
 // entrada, conferem os escopos e chamam o service.
 
-import { contextFields, type ArtifactGenerator, type GeneratedFile, type OperationModel } from '@scaffbuilder/core';
+import { contextFields, NameRegistry, type ArtifactGenerator, type GeneratedFile, type OperationModel } from '@scaffbuilder/core';
 import { annotatedType, constraintAnnotations } from './constraints.ts';
-import type { GroupInfo, JavaContext } from './context.ts';
+import { classRef, type ClassRef, type GroupInfo, type JavaContext } from './context.ts';
 import { groupCode } from './flows.ts';
 import { render, renderLines } from './annotations.ts';
-import { javaSource, JavaFile, stringLiteral } from './java.ts';
+import { javaSource, JavaFile, javaTypeName, RECORD_FORBIDDEN_COMPONENTS, stringLiteral } from './java.ts';
 import { operationAnnotations, parameterAnnotation, requestBodyAnnotation } from './openapi.ts';
-import { endpointSignature } from './operations.ts';
+import { endpointSignature, type EndpointSignature, type ParamInfo } from './operations.ts';
 
 const RS = 'jakarta.ws.rs';
+const MAX_LINE = 110;
 const HTTP_METHODS: Record<string, string> = { get: 'GET', post: 'POST', put: 'PUT', delete: 'DELETE', patch: 'PATCH', head: 'HEAD', options: 'OPTIONS' };
 const PARAM_ANNOTATION = { path: 'PathParam', query: 'QueryParam', header: 'HeaderParam' } as const;
 
@@ -21,7 +22,54 @@ function scopeAlternatives(ctx: JavaContext, operation: OperationModel): string[
   return operation.security.map((r) => r.schemes.flatMap((s) => s.scopes.map((scope) => (scope.parameter ? `${scope.base}:*` : scope.raw))));
 }
 
-function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile {
+/**
+ * Record com os parâmetros de path, query e header de uma operação, que o Quarkus preenche de
+ * cada lugar (`@BeanParam`). Leva a validação (D36) e a documentação (D47) de cada parâmetro,
+ * para o método do resource ficar curto. Devolve também o nome de cada componente.
+ */
+function paramsRecord(
+  ctx: JavaContext,
+  group: GroupInfo,
+  sig: EndpointSignature,
+  registries: Map<string, NameRegistry>,
+): { ref: ClassRef; file: GeneratedFile; components: Map<ParamInfo, string> } | undefined {
+  if (sig.params.length === 0) return undefined;
+  const pkg = `${group.pkg.resource}.params`;
+  if (!registries.has(pkg)) registries.set(pkg, new NameRegistry());
+  const ref = classRef(pkg, registries.get(pkg)!.reserve(`${javaTypeName(sig.name)}Params`));
+  const file = new JavaFile(pkg);
+  file.reserveName(ref.name);
+  const names = new NameRegistry();
+  for (const forbidden of RECORD_FORBIDDEN_COMPONENTS) names.reserve(forbidden);
+  const components = new Map<ParamInfo, string>();
+  const parts = sig.params.map((p) => {
+    const name = names.reserve(p.java);
+    components.set(p, name);
+    const where = `${sig.operation.operationId} › ${p.model.name}`;
+    const annotation = file.use(`${RS}.${PARAM_ANNOTATION[p.model.in as 'path' | 'query' | 'header']}`);
+    return [
+      `@${annotation}(${stringLiteral(p.model.name)})`,
+      render(parameterAnnotation(ctx, p.model, file), '    '),
+      ...constraintAnnotations(ctx, ctx.principal.model, p.model.type, p.model.required, file, where),
+      `${annotatedType(ctx, ctx.principal, p.model.type, file, where, true)} ${name}`,
+    ]
+      .map((line) => `    ${line}`)
+      .join('\n');
+  });
+  const body = `/**
+ * Parâmetros de path, query e header de ${sig.operation.operationId}, lidos pelo Quarkus (@BeanParam)
+ * e validados antes de chegar ao ${group.service.name} (D36).
+ */
+public record ${ref.name}(
+${parts.join(',\n\n')}
+) {
+}
+`;
+  return { ref, file: javaSource(pkg, ref.name, file, body), components };
+}
+
+function resource(ctx: JavaContext, group: GroupInfo, registries: Map<string, NameRegistry>): GeneratedFile[] {
+  const extra: GeneratedFile[] = [];
   const file = new JavaFile(group.resource.pkg);
   file.reserveName(group.resource.name);
   const principal = ctx.principal;
@@ -43,28 +91,24 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile {
     if (alternatives) lines.push(`    @${file.use('io.quarkus.security.Authenticated')}`);
     if (operation.deprecated) lines.push('    @Deprecated');
     lines.push(...renderLines(operationAnnotations(ctx, operation, file), '    '));
+    // A documentação do corpo fica no método, para a assinatura só ter o que o Java usa (D47).
+    if (sig.body) lines.push(`    ${render(requestBodyAnnotation(ctx, operation.requestBody!, file), '    ')}`);
 
-    // Um parâmetro por bloco, cada anotação na sua linha, como nos DTOs.
-    const indent = '            ';
-    const params = sig.params.map((p) => {
-      const annotation = file.use(`${RS}.${PARAM_ANNOTATION[p.model.in as 'path' | 'query' | 'header']}`);
-      const where = `${operation.operationId} › ${p.model.name}`;
-      return [
-        `@${annotation}(${stringLiteral(p.model.name)})`,
-        render(parameterAnnotation(ctx, p.model, file), indent),
-        ...constraintAnnotations(ctx, principal.model, p.model.type, p.model.required, file, where),
-        `${annotatedType(ctx, principal, p.model.type, file, where, true)} ${p.java}`,
-      ];
-    });
+    // Path, query e header chegam num record (@BeanParam); o corpo e o UriInfo, à parte.
+    const record = paramsRecord(ctx, group, sig, registries);
+    if (record) extra.push(record.file);
+    const params: string[] = [];
+    if (record) params.push(`@${file.use('jakarta.validation.Valid')} @${file.use(`${RS}.BeanParam`)} ${file.use(record.ref.fqn)} params`);
     if (sig.body) {
       const where = `${operation.operationId} › corpo`;
-      params.push([
-        render(requestBodyAnnotation(ctx, operation.requestBody!, file), indent),
-        ...constraintAnnotations(ctx, principal.model, sig.body.type, sig.body.required, file, where),
-        `${annotatedType(ctx, principal, sig.body.type, file, where)} ${sig.body.java}`,
-      ]);
+      params.push(
+        [
+          ...constraintAnnotations(ctx, principal.model, sig.body.type, sig.body.required, file, where),
+          `${annotatedType(ctx, principal, sig.body.type, file, where)} ${sig.body.java}`,
+        ].join(' '),
+      );
     }
-    params.push([`@${file.use(`${RS}.core.Context`)}`, `${file.use(`${RS}.core.UriInfo`)} uriInfo`]);
+    params.push(`@${file.use(`${RS}.core.Context`)} ${file.use(`${RS}.core.UriInfo`)} uriInfo`);
 
     const body: string[] = [];
     if (alternatives && alternatives.some((a) => a.length > 0)) {
@@ -80,11 +124,16 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile {
     });
     const map = file.use('java.util.Map');
     body.push(`        ${file.use(ctx.shared('RequestContext').fqn)} context = requestContexts.create(uriInfo, ${map}.of(${bases.join(', ')}));`);
-    const args = ['context', ...sig.params.map((p) => p.java), ...(sig.body ? [sig.body.java] : [])];
-    body.push(`        return service.${sig.name}(${args.join(', ')});`);
+    const args = ['context', ...sig.params.map((p) => `params.${record!.components.get(p)}()`), ...(sig.body ? [sig.body.java] : [])];
+    const call = `        return service.${sig.name}(${args.join(', ')});`;
+    body.push(call.length <= MAX_LINE ? call : `        return service.${sig.name}(\n${args.map((a) => `                ${a}`).join(',\n')});`);
     const response = sig.response ? ctx.javaType(principal, sig.response, file) : 'Void';
-    const paramBlock = params.map((p) => p.map((line) => `${indent}${line}`).join('\n')).join(',\n\n');
-    lines.push(`    public ${restResponse}<${response}> ${sig.name}(\n${paramBlock}) {\n${body.join('\n')}\n    }`);
+    const header = `    public ${restResponse}<${response}> ${sig.name}(`;
+    const signature =
+      header.length + params.join(', ').length + 3 <= MAX_LINE
+        ? `${header}${params.join(', ')}) {`
+        : `${header}\n${params.map((p) => `            ${p}`).join(',\n')}) {`;
+    lines.push(`${signature}\n${body.join('\n')}\n    }`);
     return lines.join('\n');
   });
 
@@ -108,12 +157,13 @@ ${fields.join('\n\n')}
 ${methods.join('\n\n')}
 }
 `;
-  return javaSource(group.resource.pkg, group.resource.name, file, body);
+  return [javaSource(group.resource.pkg, group.resource.name, file, body), ...extra];
 }
 
 export class EndpointGenerator implements ArtifactGenerator<JavaContext> {
   generate(ctx: JavaContext): GeneratedFile[] {
-    return ctx.groups.map((group) => resource(ctx, group));
+    const registries = new Map<string, NameRegistry>();
+    return ctx.groups.flatMap((group) => resource(ctx, group, registries));
   }
 }
 

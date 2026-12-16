@@ -4,6 +4,8 @@ README.md
 pom.xml
 src/generated/java/com/example/resumofinanceiro/api/ResumoResource.java
 src/generated/java/com/example/resumofinanceiro/api/SaudeResource.java
+src/generated/java/com/example/resumofinanceiro/api/params/ListarLancamentosDaContaParams.java
+src/generated/java/com/example/resumofinanceiro/api/params/ResumirContasParams.java
 src/generated/java/com/example/resumofinanceiro/client/corebancario/CoreBancarioClient.java
 src/generated/java/com/example/resumofinanceiro/client/corebancario/CoreBancarioErrors.java
 src/generated/java/com/example/resumofinanceiro/dto/clients/corebancario/ContaDTO.java

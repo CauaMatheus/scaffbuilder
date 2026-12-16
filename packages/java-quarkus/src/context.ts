@@ -17,7 +17,7 @@ import {
   type TypeRef,
   type TypeUse,
 } from '@scaffbuilder/core';
-import { javaIdentifier, javaTypeName, packageSegment, type JavaFile } from './java.ts';
+import { javaIdentifier, javaTypeName, packageSegment, RECORD_FORBIDDEN_COMPONENTS, type JavaFile } from './java.ts';
 import { optionProblems, type JavaOptions } from './options.ts';
 
 export interface ClassRef {
@@ -370,6 +370,7 @@ export class JavaContext {
         const all = objectProperties(model, type.name);
         const keep = use.properties === 'all' ? undefined : new Set(use.properties);
         const names = new NameRegistry();
+        for (const forbidden of RECORD_FORBIDDEN_COMPONENTS) names.reserve(forbidden);
         properties = all
           .filter((p) => !keep || keep.has(p.name))
           .map((p) => ({

@@ -4,7 +4,7 @@ Registro das decisões tomadas antes da implementação, com o motivo de cada um
 Quando uma decisão mudar, edite o item e anote a data. Não apague o motivo antigo sem substituí-lo.
 Os números (D1, D2, …) são estáveis: decisões novas recebem o próximo número livre, mesmo que fiquem numa seção do meio.
 
-Última atualização: 2026-12-13.
+Última atualização: 2026-12-16.
 
 ## O que o scaffbuilder faz
 
@@ -212,7 +212,7 @@ Mapear o enum de uma API para o enum de outra exige uma tabela de valores no nó
 
 **D47. O serviço gerado publica a própria documentação OpenAPI, montada das anotações** (revisão do código gerado, 2026-12-13).
 O projeto usa `quarkus-smallrye-openapi`, e o código gerado leva as anotações do MicroProfile OpenAPI para que o Quarkus monte em `/q/openapi` um documento equivalente à spec da principal.
-- Resources: `@Operation` (operationId, resumo, descrição), `@Tag`, `@SecurityRequirementsSet` por alternativa de segurança, um `@APIResponse` por resposta declarada, `@Parameter` em cada parâmetro e `@RequestBody` no corpo. O resumo e a descrição ficam no `@Operation`; o Javadoc do método saiu, para não repetir o texto. Os parâmetros seguem o formato dos DTOs: cada anotação na sua linha e uma linha em branco entre eles.
+- Resources: `@Operation` (operationId, resumo, descrição), `@Tag`, `@SecurityRequirementsSet` por alternativa de segurança, um `@APIResponse` por resposta declarada e o `@RequestBody` do corpo, todos no método; o `@Parameter` de cada parâmetro fica no record de parâmetros (D49). O resumo e a descrição ficam no `@Operation`; o Javadoc do método saiu, para não repetir o texto.
 - `shared/package-info.java` tem o `@OpenAPIDefinition`: info (com contato, licença e termos), servidores, tags, esquemas de segurança e os componentes que a spec reaproveita. Parâmetros, headers, corpos e respostas usados por `$ref` na spec viram `ref` para esses componentes, e o documento gerado mantém os mesmos `$ref`. Exceção: um parâmetro cujo componente tem nome diferente do parâmetro (no Open Finance, `xFapiInteractionId` para o header `x-fapi-interaction-id`) é escrito inteiro em cada operação, porque na anotação `name` é ao mesmo tempo a chave do componente e o nome do parâmetro.
 - DTOs da principal: `@Schema(name = "<nome na spec>")`, sem o sufixo `DTO`, com a descrição, o exemplo, os valores do enum e as variantes da união. Nas propriedades, o `@Schema` traz só o que o smallrye não deduz do tipo Java e do Bean Validation: descrição, exemplo, formato que o tipo Java não carrega, o `pattern` original quando o `@Pattern` precisou ajustá-lo ou ignorá-lo (D36), `nullable`, `readOnly` etc. Datas e UUID levam `implementation = String.class` com o formato; sem isso o smallrye descreve `LocalDateTime`, `LocalDate` e `UUID` como schemas à parte. A descrição de um tipo da principal vai no `@Schema`, não no Javadoc.
 - DTOs das secundárias não levam anotação de documentação: não fazem parte do contrato exposto.
@@ -221,6 +221,12 @@ Motivo: pedido na revisão do código gerado. O serviço passa a publicar o pró
 Alternativa considerada: servir a spec original como arquivo estático (`META-INF/openapi.yaml`). Seria idêntica por construção e não precisaria de anotações, mas a documentação não sairia do código.
 Trade-offs: o código gerado cresce (no Accounts, o resource tem cerca de 930 linhas e o `package-info` cerca de 490, por causa das descrições longas da spec); as descrições com várias linhas viram text blocks. O documento fica em `/q/openapi` também em produção, que é o padrão do Quarkus; para escondê-lo, `quarkus.smallrye-openapi.enabled=false` no `application.properties`. O Swagger UI só existe em dev.
 Como é verificado: `pnpm check:java` grava o documento no build e o compara com a spec (`scripts/openapi-diff.ts`, também em `node scripts/compare-openapi.ts`). A comparação é semântica: segue `$ref`, junta `allOf` e ignora a ordem. Diferenças aceitas, cada uma com o motivo no script: `integer` sem formato sai `int32` (D24); um schema inline pode virar schema nomeado; uma união de objetos pode ganhar `type: object`; headers `Accept`, `Content-Type` e `Authorization` declarados como parâmetro somem, como manda o OpenAPI 3.0.
+
+**D49. Parâmetros de path, query e header chegam num record por operação** (revisão do código gerado, 2026-12-16).
+O método do resource recebe `@Valid @BeanParam <Operação>Params params`. O record fica em `api/params/` (por funcionalidade, em `<funcionalidade>/params/`) e tem um componente por parâmetro, com a anotação JAX-RS do lugar de onde ele vem (`@PathParam`, `@QueryParam`, `@HeaderParam`), o `@Parameter` da documentação (D47) e o Bean Validation (D36). Cada anotação fica na sua linha, como nos DTOs. O corpo continua como parâmetro do método (`@NotNull @Valid CorpoDTO body`), e o `@RequestBody` da documentação vai para o método. O resource repassa os valores ao service um a um; a assinatura do service e dos hooks não mudou.
+Motivo: pedido na revisão do código gerado, porque o resource ficou poluído. Com um bloco por parâmetro, o resource do Accounts tinha cerca de 930 linhas; com o record, tem 375.
+Como funciona: um erro de validação aponta o campo como `<operação>.params.<parâmetro>`. Um componente de record não pode ter o nome de um método de `Object` (`hashCode`, `toString`…, JLS 8.10.1); esses nomes ganham um número (`hashCode2`), nos records de parâmetros e nos DTOs.
+Verificado: compila nos quatro cenários, a documentação continua equivalente à spec e, em execução, o parâmetro de path chega à secundária, um header obrigatório ausente dá 400 e um valor além do `maxLength` dá 400.
 
 **D37. Observabilidade com OpenTelemetry** (`quarkus-opentelemetry`): tracing, métricas e logs. O `x-fapi-interaction-id` é repassado às secundárias e registrado nos spans.
 A escolha fica atrás de uma opção da Factory Java, para que trocar de ferramenta no futuro não mexa no núcleo.

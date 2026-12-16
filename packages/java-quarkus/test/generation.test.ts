@@ -92,6 +92,51 @@ describe('tipos e nomes difíceis (D18, D22, D24, D36)', () => {
   });
 });
 
+function generateSpec(spec: Record<string, unknown>): GenerationResult {
+  const text = JSON.stringify(spec);
+  const project: ProjectFile = { format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [{ id: 'spec', fileName: 'spec.json', text }], principalId: 'spec', flows: {} };
+  const { plan } = buildPlan(project, () => loadApi(text).model);
+  if (!plan) throw new Error('sem plano');
+  return generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), includeInitialFiles: false });
+}
+
+describe('parâmetros do resource (D49)', () => {
+  const spec = {
+    openapi: '3.0.3',
+    info: { title: 'Nomes', version: '1.0.0' },
+    paths: {
+      '/itens/{id}': {
+        get: {
+          operationId: 'lerItem',
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'hashCode', in: 'query', schema: { type: 'string' } },
+          ],
+          responses: { '200': { description: 'ok', content: { 'application/json': { schema: { $ref: '#/components/schemas/Item' } } } } },
+        },
+      },
+    },
+    components: { schemas: { Item: { type: 'object', properties: { toString: { type: 'string' } } } } },
+  };
+
+  it('junta path, query e header num record lido com @BeanParam', () => {
+    const result = generateSpec(spec);
+    const params = file(result, '/api/params/LerItemParams.java');
+    expect(params).toContain('public record LerItemParams(');
+    expect(params).toContain('@PathParam("id")');
+    expect(file(result, '/api/ItensResource.java')).toContain('public RestResponse<ItemDTO> lerItem(@Valid @BeanParam LerItemParams params, @Context UriInfo uriInfo) {');
+  });
+
+  it('não dá a um componente de record o nome de um método de Object', () => {
+    const result = generateSpec(spec);
+    expect(file(result, '/api/params/LerItemParams.java')).toContain('String hashCode2');
+    expect(file(result, '/api/ItensResource.java')).toContain('params.hashCode2()');
+    const item = file(result, '/ItemDTO.java');
+    expect(item).toContain('@JsonProperty("toString")');
+    expect(item).toContain('String toString2');
+  });
+});
+
 describe('pacotes dos DTOs da principal (D48)', () => {
   const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
   const ok = (schema: string) => ({

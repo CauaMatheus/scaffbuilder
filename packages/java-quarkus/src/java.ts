@@ -10,6 +10,9 @@ const RESERVED = new Set([
   'void', 'volatile', 'while', 'true', 'false', 'null', 'var', 'yield', 'record', 'sealed', 'permits', 'when', '_',
 ]);
 
+/** Nomes que um componente de record não pode ter (JLS 8.10.1): colidem com métodos de Object. */
+export const RECORD_FORBIDDEN_COMPONENTS = ['clone', 'finalize', 'getClass', 'hashCode', 'notify', 'notifyAll', 'toString', 'wait'];
+
 export function isReserved(word: string): boolean {
   return RESERVED.has(word);
 }

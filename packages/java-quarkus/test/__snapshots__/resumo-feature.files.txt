@@ -26,6 +26,8 @@ src/generated/java/com/example/resumofinanceiro/resumo/dto/error/RespostaErroErr
 src/generated/java/com/example/resumofinanceiro/resumo/dto/lancamentos/LancamentoDTO.java
 src/generated/java/com/example/resumofinanceiro/resumo/dto/lancamentos/LancamentoNatureza.java
 src/generated/java/com/example/resumofinanceiro/resumo/dto/lancamentos/LancamentosDTO.java
+src/generated/java/com/example/resumofinanceiro/resumo/params/ListarLancamentosDaContaParams.java
+src/generated/java/com/example/resumofinanceiro/resumo/params/ResumirContasParams.java
 src/generated/java/com/example/resumofinanceiro/saude/DefaultSaudeHooks.java
 src/generated/java/com/example/resumofinanceiro/saude/SaudeHooks.java
 src/generated/java/com/example/resumofinanceiro/saude/SaudeMapper.java

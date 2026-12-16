@@ -3,6 +3,13 @@
 README.md
 pom.xml
 src/generated/java/com/example/accounts/api/AccountsResource.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdBalancesParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdOverdraftLimitsParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdReservedBalancesParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdTransactionsCurrentParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsAccountIdTransactionsParams.java
+src/generated/java/com/example/accounts/api/params/AccountsGetAccountsParams.java
 src/generated/java/com/example/accounts/client/corebancario/CoreBancarioClient.java
 src/generated/java/com/example/accounts/client/corebancario/CoreBancarioErrors.java
 src/generated/java/com/example/accounts/dto/clients/corebancario/ContaDTO.java
