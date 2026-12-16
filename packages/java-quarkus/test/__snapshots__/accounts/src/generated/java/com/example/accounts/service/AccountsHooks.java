@@ -1,18 +1,22 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.accounts.service;
 
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdBalancesParams;
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdOverdraftLimitsParams;
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdParams;
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdReservedBalancesParams;
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsCurrentParams;
+import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsParams;
+import com.example.accounts.api.params.AccountsGetAccountsParams;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
-import com.example.accounts.dto.server.common.transactions_transactionscurrent.EnumCreditDebitIndicator;
 import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
 import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
 import com.example.accounts.shared.ApiException;
 import com.example.accounts.shared.CallInfo;
 import com.example.accounts.shared.RequestContext;
-import java.time.LocalDate;
-import java.util.UUID;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**
@@ -32,7 +36,10 @@ public interface AccountsHooks {
     }
 
     /** Antes de devolver a resposta de accountsGetAccounts; pode trocar o corpo. */
-    default ResponseAccountListDTO accountsGetAccounts(RequestContext context, ResponseAccountListDTO response) {
+    default ResponseAccountListDTO accountsGetAccounts(
+            RequestContext context,
+            AccountsGetAccountsParams params,
+            ResponseAccountListDTO response) {
         return response;
     }
 
@@ -40,18 +47,15 @@ public interface AccountsHooks {
      * accountsGetAccountsAccountId não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
      * num bean em src/main, ou desenhe o fluxo e gere de novo.
      */
-    default RestResponse<ResponseAccountIdentificationDTO> accountsGetAccountsAccountId(
-            RequestContext context,
-            String xFapiAuthDate,
-            String xFapiCustomerIpAddress,
-            UUID xFapiInteractionId,
-            String xCustomerUserAgent,
-            String accountId) {
+    default RestResponse<ResponseAccountIdentificationDTO> accountsGetAccountsAccountId(RequestContext context, AccountsGetAccountsAccountIdParams params) {
         throw ApiException.notImplemented("accountsGetAccountsAccountId");
     }
 
     /** Antes de devolver a resposta de accountsGetAccountsAccountIdBalances; pode trocar o corpo. */
-    default ResponseAccountBalancesDTO accountsGetAccountsAccountIdBalances(RequestContext context, ResponseAccountBalancesDTO response) {
+    default ResponseAccountBalancesDTO accountsGetAccountsAccountIdBalances(
+            RequestContext context,
+            AccountsGetAccountsAccountIdBalancesParams params,
+            ResponseAccountBalancesDTO response) {
         return response;
     }
 
@@ -59,19 +63,7 @@ public interface AccountsHooks {
      * accountsGetAccountsAccountIdTransactions não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
      * num bean em src/main, ou desenhe o fluxo e gere de novo.
      */
-    default RestResponse<ResponseAccountTransactionsDTO> accountsGetAccountsAccountIdTransactions(
-            RequestContext context,
-            String xFapiAuthDate,
-            String xFapiCustomerIpAddress,
-            UUID xFapiInteractionId,
-            String xCustomerUserAgent,
-            String accountId,
-            Integer page,
-            Integer pageSize,
-            LocalDate fromBookingDate,
-            LocalDate toBookingDate,
-            EnumCreditDebitIndicator creditDebitIndicator,
-            String paginationKey) {
+    default RestResponse<ResponseAccountTransactionsDTO> accountsGetAccountsAccountIdTransactions(RequestContext context, AccountsGetAccountsAccountIdTransactionsParams params) {
         throw ApiException.notImplemented("accountsGetAccountsAccountIdTransactions");
     }
 
@@ -79,19 +71,7 @@ public interface AccountsHooks {
      * accountsGetAccountsAccountIdTransactionsCurrent não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
      * num bean em src/main, ou desenhe o fluxo e gere de novo.
      */
-    default RestResponse<ResponseAccountTransactionsDTO> accountsGetAccountsAccountIdTransactionsCurrent(
-            RequestContext context,
-            String xFapiAuthDate,
-            String xFapiCustomerIpAddress,
-            UUID xFapiInteractionId,
-            String xCustomerUserAgent,
-            String accountId,
-            Integer page,
-            Integer pageSize,
-            LocalDate fromBookingDate,
-            LocalDate toBookingDate,
-            EnumCreditDebitIndicator creditDebitIndicator,
-            String paginationKey) {
+    default RestResponse<ResponseAccountTransactionsDTO> accountsGetAccountsAccountIdTransactionsCurrent(RequestContext context, AccountsGetAccountsAccountIdTransactionsCurrentParams params) {
         throw ApiException.notImplemented("accountsGetAccountsAccountIdTransactionsCurrent");
     }
 
@@ -99,13 +79,7 @@ public interface AccountsHooks {
      * accountsGetAccountsAccountIdOverdraftLimits não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
      * num bean em src/main, ou desenhe o fluxo e gere de novo.
      */
-    default RestResponse<ResponseAccountOverdraftLimitsDTO> accountsGetAccountsAccountIdOverdraftLimits(
-            RequestContext context,
-            String xFapiAuthDate,
-            String xFapiCustomerIpAddress,
-            UUID xFapiInteractionId,
-            String xCustomerUserAgent,
-            String accountId) {
+    default RestResponse<ResponseAccountOverdraftLimitsDTO> accountsGetAccountsAccountIdOverdraftLimits(RequestContext context, AccountsGetAccountsAccountIdOverdraftLimitsParams params) {
         throw ApiException.notImplemented("accountsGetAccountsAccountIdOverdraftLimits");
     }
 
@@ -113,15 +87,7 @@ public interface AccountsHooks {
      * accountsGetAccountsAccountIdReservedBalances não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
      * num bean em src/main, ou desenhe o fluxo e gere de novo.
      */
-    default RestResponse<ResponseReservedBalancesDTO> accountsGetAccountsAccountIdReservedBalances(
-            RequestContext context,
-            String xFapiAuthDate,
-            String xFapiCustomerIpAddress,
-            UUID xFapiInteractionId,
-            String xCustomerUserAgent,
-            String accountId,
-            Integer page,
-            Integer pageSize) {
+    default RestResponse<ResponseReservedBalancesDTO> accountsGetAccountsAccountIdReservedBalances(RequestContext context, AccountsGetAccountsAccountIdReservedBalancesParams params) {
         throw ApiException.notImplemented("accountsGetAccountsAccountIdReservedBalances");
     }
 }

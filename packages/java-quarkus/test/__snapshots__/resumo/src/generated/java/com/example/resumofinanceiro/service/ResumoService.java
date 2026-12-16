@@ -1,6 +1,8 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.resumofinanceiro.service;
 
+import com.example.resumofinanceiro.api.params.ListarLancamentosDaContaParams;
+import com.example.resumofinanceiro.api.params.ResumirContasParams;
 import com.example.resumofinanceiro.client.corebancario.CoreBancarioClient;
 import com.example.resumofinanceiro.client.corebancario.CoreBancarioErrors;
 import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioTipoConta;
@@ -22,7 +24,6 @@ import com.example.resumofinanceiro.shared.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -56,12 +57,9 @@ public class ResumoService {
     @Inject
     OutputValidator outputValidator;
 
-    public RestResponse<ResumoContasDTO> resumirContas(
-            RequestContext context,
-            String consentimentoId,
-            UUID xCorrelationId) {
+    public RestResponse<ResumoContasDTO> resumirContas(RequestContext context, ResumirContasParams params) {
         // Etapa 1
-        ListaContasDTO call1 = callSecondary(RESUMIR_CONTAS_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarContas(consentimentoId, null));
+        ListaContasDTO call1 = callSecondary(RESUMIR_CONTAS_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarContas(params.consentimentoId(), null));
 
         // Etapa 2
         List<ResumoMapper.ResumirContasLoop1> loop1 = parallel.map(Nulls.list(Nulls.get(call1, v -> v.contas())), 10, item -> {
@@ -73,18 +71,18 @@ public class ResumoService {
         });
 
         ResumoContasDTO result = mapper.resumirContas(context, loop1);
-        result = outputValidator.check(hooks.resumirContas(context, result));
+        result = outputValidator.check(hooks.resumirContas(context, params, result));
         return RestResponse.ResponseBuilder.ok(result)
-                .header("x-correlation-id", Nulls.get(xCorrelationId, v -> v.toString()))
+                .header("x-correlation-id", Nulls.get(params.xCorrelationId(), v -> v.toString()))
                 .build();
     }
 
-    public RestResponse<LancamentosDTO> listarLancamentosDaConta(RequestContext context, String contaId) {
+    public RestResponse<LancamentosDTO> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {
         // Etapa 1
-        ListaLancamentosDTO call1 = callSecondary(LISTAR_LANCAMENTOS_DA_CONTA_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarLancamentos(contaId, null, null, null, null));
+        ListaLancamentosDTO call1 = callSecondary(LISTAR_LANCAMENTOS_DA_CONTA_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarLancamentos(params.contaId(), null, null, null, null));
 
         LancamentosDTO result = mapper.listarLancamentosDaConta(call1);
-        result = outputValidator.check(hooks.listarLancamentosDaConta(context, result));
+        result = outputValidator.check(hooks.listarLancamentosDaConta(context, params, result));
         return RestResponse.ResponseBuilder.ok(result)
                 .build();
     }

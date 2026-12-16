@@ -10,8 +10,8 @@ import {
   type ParameterModel,
   type TypeRef,
 } from '@scaffbuilder/core';
-import type { ClientInfo, JavaContext } from './context.ts';
-import { javaIdentifier } from './java.ts';
+import { classRef, type ClassRef, type ClientInfo, type JavaContext } from './context.ts';
+import { javaIdentifier, javaTypeName, RECORD_FORBIDDEN_COMPONENTS } from './java.ts';
 
 export interface ParamInfo {
   model: ParameterModel;
@@ -27,7 +27,7 @@ export interface ClientMethod {
 }
 
 /** Nomes de variáveis que o código gerado usa e que um parâmetro não pode ter. */
-export const RESERVED_VARIABLES = ['context', 'body', 'result', 'item', 'e', 'v', 'uriInfo', 'service', 'mapper', 'hooks', 'parallel', 'tasks', 'scopes', 'requestContexts'];
+export const RESERVED_VARIABLES = ['context', 'params', 'body', 'result', 'item', 'e', 'v', 'uriInfo', 'service', 'mapper', 'hooks', 'parallel', 'tasks', 'scopes', 'requestContexts'];
 
 function isAuthHeader(client: ClientInfo, parameter: ParameterModel): boolean {
   const auth = client.plan.settings.auth;
@@ -124,4 +124,46 @@ export function endpointSignature(ctx: JavaContext, operationId: string): Endpoi
   };
   cache.set(operationId, signature);
   return signature;
+}
+
+/** Record com os parâmetros de path, query e header de uma operação da principal (D49). */
+export interface ParamsRecord {
+  ref: ClassRef;
+  /** Nome do componente de cada parâmetro, pela chave `<lugar>.<nome>` (`header.x-fapi-interaction-id`). */
+  components: Map<string, string>;
+}
+
+const recordCache = new WeakMap<JavaContext, Map<string, ParamsRecord>>();
+
+/**
+ * Record de parâmetros de uma operação, ou `undefined` se ela não tem parâmetros. Os records de
+ * todas as operações são calculados juntos, na ordem dos grupos, para os nomes não dependerem
+ * de quem pergunta primeiro (resource, service ou mapper).
+ */
+export function paramsRecord(ctx: JavaContext, operationId: string): ParamsRecord | undefined {
+  let records = recordCache.get(ctx);
+  if (!records) {
+    records = new Map();
+    const registries = new Map<string, NameRegistry>();
+    for (const group of ctx.groups) {
+      for (const endpoint of group.endpoints) {
+        const sig = endpointSignature(ctx, endpoint.operationId);
+        if (sig.params.length === 0) continue;
+        const pkg = `${group.pkg.resource}.params`;
+        if (!registries.has(pkg)) registries.set(pkg, new NameRegistry());
+        const names = new NameRegistry();
+        for (const forbidden of RECORD_FORBIDDEN_COMPONENTS) names.reserve(forbidden);
+        records.set(endpoint.operationId, {
+          ref: classRef(pkg, registries.get(pkg)!.reserve(`${javaTypeName(sig.name)}Params`)),
+          components: new Map(sig.params.map((p) => [paramKey(p), names.reserve(p.java)])),
+        });
+      }
+    }
+    recordCache.set(ctx, records);
+  }
+  return records.get(operationId);
+}
+
+export function paramKey(param: ParamInfo): string {
+  return `${param.model.in}.${param.model.name}`;
 }

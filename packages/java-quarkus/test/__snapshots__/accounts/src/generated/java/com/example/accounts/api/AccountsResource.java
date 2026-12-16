@@ -87,16 +87,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccounts(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.page(),
-                params.pageSize(),
-                params.accountType(),
-                params.paginationKey());
+        return service.accountsGetAccounts(context, params);
     }
 
     @GET
@@ -132,13 +123,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountId(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId());
+        return service.accountsGetAccountsAccountId(context, params);
     }
 
     @GET
@@ -174,13 +159,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountIdBalances(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId());
+        return service.accountsGetAccountsAccountIdBalances(context, params);
     }
 
     @GET
@@ -216,19 +195,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountIdTransactions(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId(),
-                params.page(),
-                params.pageSize(),
-                params.fromBookingDate(),
-                params.toBookingDate(),
-                params.creditDebitIndicator(),
-                params.paginationKey());
+        return service.accountsGetAccountsAccountIdTransactions(context, params);
     }
 
     @GET
@@ -264,19 +231,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountIdTransactionsCurrent(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId(),
-                params.page(),
-                params.pageSize(),
-                params.fromBookingDate(),
-                params.toBookingDate(),
-                params.creditDebitIndicator(),
-                params.paginationKey());
+        return service.accountsGetAccountsAccountIdTransactionsCurrent(context, params);
     }
 
     @GET
@@ -312,13 +267,7 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountIdOverdraftLimits(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId());
+        return service.accountsGetAccountsAccountIdOverdraftLimits(context, params);
     }
 
     @GET
@@ -362,14 +311,6 @@ public class AccountsResource {
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});
         RequestContext context = requestContexts.create(uriInfo, Map.of("consentId", "consent"));
-        return service.accountsGetAccountsAccountIdReservedBalances(
-                context,
-                params.xFapiAuthDate(),
-                params.xFapiCustomerIpAddress(),
-                params.xFapiInteractionId(),
-                params.xCustomerUserAgent(),
-                params.accountId(),
-                params.page(),
-                params.pageSize());
+        return service.accountsGetAccountsAccountIdReservedBalances(context, params);
     }
 }

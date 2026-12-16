@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { accountsScenario, casosScenario, hasAccountsSpec, resumoScenario, type Scenario } from '../../../fixtures/scenarios/index.ts';
 import {
   buildPlan,
+  connect,
   createZip,
   generateProject,
   loadApi,
@@ -127,10 +128,26 @@ describe('parâmetros do resource (D49)', () => {
     expect(file(result, '/api/ItensResource.java')).toContain('public RestResponse<ItemDTO> lerItem(@Valid @BeanParam LerItemParams params, @Context UriInfo uriInfo) {');
   });
 
+  it('passa o record ao service, aos hooks e ao mapper que usa um parâmetro', () => {
+    const scenario = resumoScenario();
+    const flows = scenario.project.flows;
+    flows.listarLancamentosDaConta = connect(flows.listarLancamentosDaConta!, { node: 'input', field: 'req:path.contaId' }, { node: 'output', field: 'res:body.itens[].descricao' });
+    const result = generate(scenario);
+    expect(result.blocked).toBe(false);
+    const service = file(result, '/service/ResumoService.java');
+    expect(service).toContain('public RestResponse<LancamentosDTO> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {');
+    expect(service).toContain('mapper.listarLancamentosDaConta(params, call1)');
+    const mapper = file(result, '/mapper/ResumoMapper.java');
+    expect(mapper).toContain('ListarLancamentosDaContaParams params');
+    expect(mapper).toContain('params.contaId()');
+    expect(file(result, '/service/ResumoHooks.java')).toContain('ResumirContasParams params,');
+    expect(file(result, '/api/ResumoResource.java')).toContain('return service.listarLancamentosDaConta(context, params);');
+  });
+
   it('não dá a um componente de record o nome de um método de Object', () => {
     const result = generateSpec(spec);
     expect(file(result, '/api/params/LerItemParams.java')).toContain('String hashCode2');
-    expect(file(result, '/api/ItensResource.java')).toContain('params.hashCode2()');
+    expect(file(result, '/service/ItensHooks.java')).toContain('LerItemParams params');
     const item = file(result, '/ItemDTO.java');
     expect(item).toContain('@JsonProperty("toString")');
     expect(item).toContain('String toString2');

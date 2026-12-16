@@ -1,6 +1,8 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.resumofinanceiro.service;
 
+import com.example.resumofinanceiro.api.params.ListarLancamentosDaContaParams;
+import com.example.resumofinanceiro.api.params.ResumirContasParams;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
 import com.example.resumofinanceiro.shared.CallInfo;
@@ -23,12 +25,18 @@ public interface ResumoHooks {
     }
 
     /** Antes de devolver a resposta de resumirContas; pode trocar o corpo. */
-    default ResumoContasDTO resumirContas(RequestContext context, ResumoContasDTO response) {
+    default ResumoContasDTO resumirContas(
+            RequestContext context,
+            ResumirContasParams params,
+            ResumoContasDTO response) {
         return response;
     }
 
     /** Antes de devolver a resposta de listarLancamentosDaConta; pode trocar o corpo. */
-    default LancamentosDTO listarLancamentosDaConta(RequestContext context, LancamentosDTO response) {
+    default LancamentosDTO listarLancamentosDaConta(
+            RequestContext context,
+            ListarLancamentosDaContaParams params,
+            LancamentosDTO response) {
         return response;
     }
 }

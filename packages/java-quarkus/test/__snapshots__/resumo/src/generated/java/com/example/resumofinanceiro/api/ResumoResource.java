@@ -69,7 +69,7 @@ public class ResumoResource {
             @Valid @BeanParam ResumirContasParams params,
             @Context UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
-        return service.resumirContas(context, params.consentimentoId(), params.xCorrelationId());
+        return service.resumirContas(context, params);
     }
 
     @GET
@@ -90,6 +90,6 @@ public class ResumoResource {
             @Valid @BeanParam ListarLancamentosDaContaParams params,
             @Context UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());
-        return service.listarLancamentosDaConta(context, params.contaId());
+        return service.listarLancamentosDaConta(context, params);
     }
 }

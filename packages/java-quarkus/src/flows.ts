@@ -19,7 +19,7 @@ import {
 import type { ApiInfo, ClientInfo, GroupInfo, JavaContext } from './context.ts';
 import { Expressions, fieldChain, Helpers, type Scope } from './expressions.ts';
 import { constantName, javaIdentifier, javaSource, javaTypeName, JavaFile, stringLiteral } from './java.ts';
-import { clientMethod, endpointSignature, type EndpointSignature } from './operations.ts';
+import { clientMethod, endpointSignature, paramKey, paramsRecord, type EndpointSignature } from './operations.ts';
 
 export interface GroupCode {
   service: GeneratedFile;
@@ -109,15 +109,18 @@ class GroupWriter {
     return sig.response ? this.ctx.javaType(this.ctx.principal, sig.response, file) : 'Void';
   }
 
+  /** Contexto, o record de parâmetros (D49) e o corpo: a mesma assinatura no resource, no service e nos hooks. */
   private parameters(sig: EndpointSignature, file: JavaFile): string[] {
     const params = [`${this.shared('RequestContext', file)} context`];
-    for (const p of sig.params) params.push(`${this.ctx.javaType(this.ctx.principal, p.model.type, file, true)} ${p.java}`);
+    const record = paramsRecord(this.ctx, sig.operation.operationId);
+    if (record) params.push(`${file.use(record.ref.fqn)} params`);
     if (sig.body) params.push(`${this.ctx.javaType(this.ctx.principal, sig.body.type, file)} ${sig.body.java}`);
     return params;
   }
 
   private arguments(sig: EndpointSignature): string[] {
-    return ['context', ...sig.params.map((p) => p.java), ...(sig.body ? [sig.body.java] : [])];
+    const record = paramsRecord(this.ctx, sig.operation.operationId);
+    return ['context', ...(record ? ['params'] : []), ...(sig.body ? [sig.body.java] : [])];
   }
 
   private signatureBlock(params: string[]): string {
@@ -205,11 +208,17 @@ class GroupWriter {
       }
       const hook = this.hookNames.reserve(sig.name);
       const hooksBody = this.responseType(sig, this.hooksFile);
+      const record = paramsRecord(ctx, endpoint.operationId);
+      const hookParams = [
+        `${this.shared('RequestContext', this.hooksFile)} context`,
+        ...(record ? [`${this.hooksFile.use(record.ref.fqn)} params`] : []),
+        `${hooksBody} response`,
+      ];
       this.hookMethods.push(`    /** Antes de devolver a resposta de ${endpoint.operationId}; pode trocar o corpo. */
-    default ${hooksBody} ${hook}(${this.shared('RequestContext', this.hooksFile)} context, ${hooksBody} response) {
+    default ${hooksBody} ${hook}${this.signatureBlock(hookParams)} {
         return response;
     }`);
-      lines.push(`        result = outputValidator.check(hooks.${hook}(context, result));`);
+      lines.push(`        result = outputValidator.check(hooks.${hook}(${['context', ...(record ? ['params'] : []), 'result'].join(', ')}));`);
     }
     const builder = sig.response ? [`${restResponse}.ResponseBuilder.ok(result)`] : [`${restResponse}.ResponseBuilder.<Void>ok()`];
     if (sig.status !== 200) builder.push(`.status(${sig.status})`);
@@ -231,9 +240,11 @@ ${lines.join('\n')}
     }`);
   }
 
+  /** Expressão de cada entrada: os parâmetros saem do record (`params.page()`), o corpo de `body`. */
   private inputs(sig: EndpointSignature): Map<string, string> {
     const inputs = new Map<string, string>();
-    for (const p of sig.params) inputs.set(`${p.model.in}.${p.model.name}`, p.java);
+    const record = paramsRecord(this.ctx, sig.operation.operationId);
+    if (record) for (const p of sig.params) inputs.set(paramKey(p), `params.${record.components.get(paramKey(p))}()`);
     if (sig.body) inputs.set('body', sig.body.java);
     return inputs;
   }
@@ -359,9 +370,8 @@ ${lines.join('\n')}
       args.push(name);
     };
     if (used.has('context')) add(this.shared('RequestContext', file), 'context');
-    for (const p of sig.params) {
-      if (used.has(`input:${p.model.in}.${p.model.name}`)) add(this.ctx.javaType(this.ctx.principal, p.model.type, file, true), p.java);
-    }
+    const record = paramsRecord(this.ctx, sig.operation.operationId);
+    if (record && sig.params.some((p) => used.has(`input:${paramKey(p)}`))) add(file.use(record.ref.fqn), 'params');
     if (sig.body && used.has('input:body')) add(this.ctx.javaType(this.ctx.principal, sig.body.type, file), sig.body.java);
     if (itemLoop && used.has('item')) add(this.loopItemType(endpoint, itemLoop, file), 'item');
     for (const call of endpoint.calls) {
