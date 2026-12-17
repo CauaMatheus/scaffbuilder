@@ -25,6 +25,8 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   funções do catálogo rodaram no cenário Casos difíceis;
 - a ligação converte sozinha entre tipos diferentes (D45), inclusive lendo números, datas e
   enums de texto; um valor que não serve vira erro de quem mandou o dado.
+- o código gerado e o fonte do scaffbuilder estão em inglês; a tela, os problemas e os
+  documentos continuam em português, e o texto das specs sai como veio (D50).
 
 ## Mapa do código
 

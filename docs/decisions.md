@@ -348,7 +348,20 @@ Motivo da licença: é a mesma do Quarkus e inclui concessão de patentes.
 **D46. O código gerado é verificado em três níveis.** Snapshots do projeto gerado dos cenários de referência (D40); `pnpm check:java`, que gera esses projetos, roda `mvn package` (compilação e build do Quarkus) e compara a documentação OpenAPI gerada com a spec da principal (D47), também no CI; e, ao mudar a geração, o serviço gerado rodando contra uma secundária simulada.
 Motivo: os snapshots mostram o que mudou, mas só o Maven e a execução mostram se o código funciona. O teste em execução já pegou dois erros que compilavam: o módulo de datas do Quarkus sobrepondo o nosso e o `@Valid` em listas, descontinuado no Hibernate Validator 9.
 
-**D28. Front:** React, Vite, TypeScript, React Flow (`@xyflow/react`), Zustand e Tailwind. A interface fica em português.
+**D28. Front:** React, Vite, TypeScript, React Flow (`@xyflow/react`), Zustand e Tailwind. A interface fica em português (o código, em inglês: D50).
+
+**D50. O código fica em inglês; a tela, os problemas e os documentos, em português** (revisão do código gerado, 2026-12-17).
+- Código gerado: comentários, Javadoc, README, `pom.xml`, `.properties`, Dockerfile, mensagens de log e as mensagens de erro que o serviço devolve (por exemplo, 501 "Operation X is not implemented yet." e 400 "A request value could not be converted.") ficam em inglês.
+- O que vem da spec fica como veio: títulos das APIs, nomes de operações, schemas, propriedades e valores de enum, descrições e exemplos (no `@Schema`, no `@Operation` e no Javadoc dos DTOs das secundárias). O que a pessoa escreveu no projeto também: nomes das entradas de transformação, valores de tabela, constantes e código livre.
+- Fonte do scaffbuilder: comentários, títulos de testes e saídas dos scripts ficam em inglês. A tela, os problemas e avisos mostrados ao usuário, a documentação em `docs/` e as mensagens de commit continuam em português (D28).
+- Um TODO que o gerador escreve no código também vira aviso na tela, por isso o gerador recebe os dois textos (`{ code, ui }`): o primeiro, em inglês, vai para o código; o segundo, em português, para a tela.
+
+Motivo: pedido na revisão do código gerado, porque muitas partes misturavam português e inglês. Os nomes do código já eram em inglês (identificadores, anotações, APIs do Quarkus), e os comentários em português no meio deles atrapalhavam a leitura.
+O que ficou em português, de propósito:
+- identificadores que fazem parte do formato do projeto salvo: a porta `valor` das transformações (`in:valor`, `out:valor`), o rótulo `variante<N>` nos caminhos de campo e os ids da migração da versão 1. Trocá-los mudaria o formato do arquivo e exigiria migrar os projetos salvos (D34);
+- os padrões que reconhecem campos do envelope de erro (`codigo`, `titulo`, `mensagem`…), porque casam com os nomes das specs (D23).
+
+Risco: um cliente da API gerada que dependesse do texto em português das mensagens de erro passa a receber inglês. Para mudar o corpo do erro, `ErrorResponses` pode ser estendido em `src/main` (D23).
 
 ## Em discussão
 
