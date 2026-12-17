@@ -1,7 +1,7 @@
-// Código Java das transformações (D10) e da tabela de valores de enum (D42). Cada nó é uma função
-// pura: a expressão sai onde a saída é usada, no escopo de quem usa. Ler um número de um texto
-// (em "Formatar número") pode falhar, e a falha vira erro de quem mandou o dado, como nas
-// conversões das ligações (D45).
+// Java code of the transforms (D10) and of the enum value table (D42). Each node is a pure
+// function: the expression is emitted where the output is used, in the user's scope. Reading a
+// number from a text (in formatNumber) may fail, and the failure becomes an error of whoever sent
+// the data, as in the links' conversions (D45).
 
 import {
   analyzeTransforms,
@@ -13,13 +13,16 @@ import {
   type TypeRef,
 } from '@scaffbuilder/core';
 import type { ApiInfo } from './context.ts';
-import type { Expressions, Scope, Value } from './expressions.ts';
+import type { Expressions, Scope, TodoReason, Value } from './expressions.ts';
 import { javaIdentifier, javaTypeName, stringLiteral } from './java.ts';
 import { enumConstants } from './models.ts';
 
 const cache = new WeakMap<Flow, Map<string, TransformAnalysis>>();
 
-/** Análise do núcleo para as transformações do fluxo do endpoint (tipos, origens, destinos). */
+const noInput = (id: string): TodoReason => ({ code: `${id} has no input`, ui: `${id} sem entrada` });
+const noInputs = (id: string): TodoReason => ({ code: `${id} has no inputs`, ui: `${id} sem entradas` });
+
+/** The core's analysis of the transforms in the endpoint's flow (types, sources, targets). */
 export function transformAnalysis(x: Expressions): Map<string, TransformAnalysis> {
   const flow = x.endpoint.flow;
   let analysis = cache.get(flow);
@@ -38,13 +41,13 @@ export function transformAnalysis(x: Expressions): Map<string, TransformAnalysis
   return analysis;
 }
 
-/** Valor da spec (texto) como literal Java do tipo do destino. */
+/** Value from the project (text) as a Java literal of the target's type. */
 function literal(x: Expressions, raw: string, type: TypeRef, api: ApiInfo): string {
   const f = x.file;
   const dto = type.kind === 'named' ? api.dtos.get(type.name) : undefined;
   if (dto?.form === 'enum') {
     const constant = enumConstants(dto.type as EnumType).find((c) => String(c.value) === raw);
-    return constant ? `${f.use(dto.ref.fqn)}.${constant.name}` : `null /* TODO: ${raw} não é valor de ${dto.ref.name} */`;
+    return constant ? `${f.use(dto.ref.fqn)}.${constant.name}` : `null /* TODO: ${raw} is not a value of ${dto.ref.name} */`;
   }
   switch (x.typeKey(api, type)) {
     case 'Integer':
@@ -69,7 +72,7 @@ function literal(x: Expressions, raw: string, type: TypeRef, api: ApiInfo): stri
   }
 }
 
-/** Método estático no mapper do grupo, para tabelas de valores e código livre. */
+/** Static method in the group's mapper, for value tables and free code. */
 function helperMethod(x: Expressions, id: string, build: (name: string) => string): string {
   const key = `${x.endpoint.operationId}:${id}`;
   let entry = x.helpers.methods.get(key);
@@ -82,10 +85,10 @@ function helperMethod(x: Expressions, id: string, build: (name: string) => strin
   return `${x.file.use(x.mapper.fqn)}.${entry.name}`;
 }
 
-/** Valor da saída de uma transformação, a partir das entradas no escopo atual. */
+/** Value of a transform's output, from the inputs in the current scope. */
 export function transformValue(x: Expressions, id: string, scope: Scope, where: string): Value | string {
   const analysis = transformAnalysis(x).get(id);
-  if (!analysis) return x.todo(`a transformação ${id} não existe`, where);
+  if (!analysis) return x.todo({ code: `transform ${id} does not exist`, ui: `a transformação ${id} não existe` }, where);
   const t = analysis.transform;
   const out = analysis.output;
   const outApi = out ? x.ctx.api(out.apiId) : undefined;
@@ -102,14 +105,14 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
   const asString = (v: Value) => x.convert(v, { kind: 'primitive', type: 'string' }, x.ctx.principal, at);
   const origin = analysis.effectiveSources[0]?.node;
   const result = (expr: string, typed: TypedValue | undefined, api: ApiInfo | undefined): Value | string =>
-    typed && api ? { expr, type: typed.type, api, ...(origin ? { origin } : {}) } : x.todo(`a saída de ${id} não tem tipo`, where);
+    typed && api ? { expr, type: typed.type, api, ...(origin ? { origin } : {}) } : x.todo({ code: `the output of ${id} has no type`, ui: `a saída de ${id} não tem tipo` }, where);
   const string: TypedValue = { apiId: x.ctx.principal.apiId, model: x.ctx.principal.model, type: { kind: 'primitive', type: 'string' } };
   const value = input('valor');
 
   switch (t.fn) {
     case 'formatNumber': {
-      if (!value) return x.todo(`${id} sem entrada`, where);
-      // O import de BigDecimal só entra quando a entrada ainda não é BigDecimal.
+      if (!value) return x.todo(noInput(id), where);
+      // The BigDecimal import is only added when the input is not a BigDecimal yet.
       const big = () => f.use('java.math.BigDecimal');
       const from = key(value);
       const decimal =
@@ -122,36 +125,36 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
       return result(`${transforms()}.formatNumber(${decimal}, ${t.decimals ?? 2}, ${rounding})`, string, x.ctx.principal);
     }
     case 'formatDate': {
-      if (!value) return x.todo(`${id} sem entrada`, where);
-      // Data/hora de parâmetro chega como texto (D24): é lida antes de formatar.
+      if (!value) return x.todo(noInput(id), where);
+      // A parameter's date-time arrives as text (D24): it is parsed before formatting.
       const temporal =
         key(value) === 'String' ? x.fallible(value, `${f.use(x.ctx.shared('UtcDateTime').fqn)}.parse(t.trim())`) : value.expr;
       return result(`${transforms()}.formatDate(${temporal}, ${stringLiteral(t.pattern ?? 'dd/MM/yyyy')})`, string, x.ctx.principal);
     }
     case 'concat': {
       const parts = (t.inputs ?? []).map((port) => input(port)).filter((v): v is Value => !!v).map(asString);
-      if (parts.length === 0) return x.todo(`${id} sem entradas`, where);
+      if (parts.length === 0) return x.todo(noInputs(id), where);
       return result(`${transforms()}.concat(${stringLiteral(t.separator ?? '')}, ${parts.join(', ')})`, string, x.ctx.principal);
     }
     case 'constant':
-      if (!out || !outApi || t.value === undefined) return x.todo(`${id} sem valor ou sem tipo`, where);
+      if (!out || !outApi || t.value === undefined) return x.todo({ code: `${id} has no value or no type`, ui: `${id} sem valor ou sem tipo` }, where);
       return result(literal(x, t.value, out.type, outApi), out, outApi);
     case 'default': {
-      if (!value || t.value === undefined) return x.todo(`${id} sem entrada ou sem valor padrão`, where);
+      if (!value || t.value === undefined) return x.todo({ code: `${id} has no input or no default value`, ui: `${id} sem entrada ou sem valor padrão` }, where);
       const fallback = literal(x, t.value, value.type, value.api);
       return { ...value, expr: `${f.use('java.util.Objects')}.requireNonNullElse(${value.expr}, ${fallback})` };
     }
     case 'coalesce': {
       const values = (t.inputs ?? []).map((port) => input(port)).filter((v): v is Value => !!v);
       const first = values[0];
-      if (!first) return x.todo(`${id} sem entradas`, where);
+      if (!first) return x.todo(noInputs(id), where);
       const exprs = values.map((v) => x.convert(v, first.type, first.api, at, first.param ?? false));
       return { ...first, expr: exprs.length === 1 ? exprs[0]! : `${transforms()}.firstNonNull(${exprs.join(', ')})` };
     }
     case 'enumTable': {
       const from = value?.type.kind === 'named' ? value.api.dtos.get(value.type.name) : undefined;
       const to = out?.type.kind === 'named' && outApi ? outApi.dtos.get(out.type.name) : undefined;
-      if (!value || from?.form !== 'enum' || to?.form !== 'enum') return x.todo(`${id} precisa de um enum na entrada e na saída (D42)`, where);
+      if (!value || from?.form !== 'enum' || to?.form !== 'enum') return x.todo({ code: `${id} needs an enum on the input and on the output (D42)`, ui: `${id} precisa de um enum na entrada e na saída (D42)` }, where);
       const method = helperMethod(x, id, (name) => {
         const h = x.helpers.file;
         const source = h.use(from.ref.fqn);
@@ -160,9 +163,9 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
         const cases = enumConstants(from.type as EnumType).map((c) => {
           const mapped = t.table?.[String(c.value)];
           const constant = targets.find((d) => String(d.value) === mapped);
-          return `            case ${c.name} -> ${constant ? `${target}.${constant.name}` : `null; // TODO: ${String(c.value)} sem valor na tabela`}`;
+          return `            case ${c.name} -> ${constant ? `${target}.${constant.name}` : `null; // TODO: ${String(c.value)} has no value in the table`}`;
         });
-        return `    /** Tabela de valores de ${id} em ${x.endpoint.operationId} (D42). */
+        return `    /** Value table of ${id} in ${x.endpoint.operationId} (D42). */
     public static ${target} ${name}(${source} value) {
         if (value == null) {
             return null;
@@ -175,7 +178,7 @@ ${cases.map((c) => (c.endsWith(';') || c.includes('// TODO') ? c : `${c};`)).joi
       return result(`${method}(${value.expr})`, out, outApi);
     }
     case 'code': {
-      if (!out || !outApi) return x.todo(`${id} sem tipo de saída`, where);
+      if (!out || !outApi) return x.todo({ code: `${id} has no output type`, ui: `${id} sem tipo de saída` }, where);
       if (t.language && t.language !== 'java') {
         x.ctx.report.add({ severity: 'error', code: 'java-transform-language', message: `${x.endpoint.operationId}: o código livre de ${id} está em ${t.language}; este alvo gera Java (D10).` });
         return 'null';
@@ -192,7 +195,7 @@ ${cases.map((c) => (c.endsWith(';') || c.includes('// TODO') ? c : `${c};`)).joi
         let body: string;
         if (code.length === 0) {
           x.ctx.warnOnce(`code-${x.endpoint.operationId}-${id}`, `${x.endpoint.operationId}: o código livre de ${id} está vazio; o método devolve null com TODO (D10).`);
-          body = `        return null; // TODO: escreva o código livre de ${id} (D10)`;
+          body = `        return null; // TODO: write the free code of ${id} (D10)`;
         } else {
           const statements = /\breturn\b/.test(code) || code.includes(';') ? code : `return ${code};`;
           body = statements
@@ -200,7 +203,7 @@ ${cases.map((c) => (c.endsWith(';') || c.includes('// TODO') ? c : `${c};`)).joi
             .map((line) => (line.trim().length > 0 ? `        ${line}` : ''))
             .join('\n');
         }
-        return `    /** Código livre de ${id} em ${x.endpoint.operationId} (D10). Erros aparecem ao compilar o projeto. */
+        return `    /** Free code of ${id} in ${x.endpoint.operationId} (D10). Errors show up when the project compiles. */
     public static ${x.ctx.javaType(outApi, out.type, h)} ${name}(${params.join(', ')}) {
 ${body}
     }`;

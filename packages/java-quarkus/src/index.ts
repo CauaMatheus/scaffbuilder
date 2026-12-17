@@ -1,4 +1,4 @@
-// Alvo Java 25 + Quarkus 3.40 (D2): implementação das Factories do núcleo.
+// Java 25 + Quarkus 3.40 target (D2): implementation of the core's Factories.
 
 import type { GenerationPlan, GenerationReport, GeneratorFactory } from '@scaffbuilder/core';
 import { ClientGenerator } from './clients.ts';

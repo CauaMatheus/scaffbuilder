@@ -1,6 +1,6 @@
-// Código dos fluxos de um grupo da principal: service (ordem das chamadas, "Para cada",
-// condições), hooks e mapper. Os três saem juntos porque o service chama os métodos do mapper
-// com os mesmos nomes de variável que o mapper recebe.
+// Code of the flows of a main API group: service (call order, for-each loops, guards), hooks and
+// mapper. The three come out together because the service calls the mapper's methods with the
+// same variable names the mapper receives.
 
 import {
   childrenOf,
@@ -97,7 +97,7 @@ class GroupWriter {
     };
   }
 
-  // ---------------------------------------------------------------- assinaturas
+  // ---------------------------------------------------------------- signatures
 
   private use(fqn: string, file = this.serviceFile): string {
     return file.use(fqn);
@@ -111,7 +111,7 @@ class GroupWriter {
     return sig.response ? this.ctx.javaType(this.ctx.principal, sig.response, file) : 'Void';
   }
 
-  /** Contexto, o record de parâmetros (D49) e o corpo: a mesma assinatura no resource, no service e nos hooks. */
+  /** Context, the parameters record (D49) and the body: the same signature in the resource, the service and the hooks. */
   private parameters(sig: EndpointSignature, file: JavaFile): string[] {
     const params = [`${this.shared('RequestContext', file)} context`];
     const record = paramsRecord(this.ctx, sig.operation.operationId);
@@ -129,7 +129,7 @@ class GroupWriter {
     return params.length > 2 ? `(\n${params.map((p) => `            ${p}`).join(',\n')})` : `(${params.join(', ')})`;
   }
 
-  // ---------------------------------------------------------------- sem fluxo (D11)
+  // ---------------------------------------------------------------- without a flow (D11)
 
   private notImplemented(endpoint: EndpointPlan): void {
     const sig = endpointSignature(this.ctx, endpoint.operationId);
@@ -137,8 +137,8 @@ class GroupWriter {
     const restResponse = this.use(RS);
     const hooksResponse = this.use(RS, this.hooksFile);
     this.hookMethods.push(`    /**
-     * ${endpoint.operationId} não tem fluxo no scaffbuilder e responde 501 (D11). Implemente aqui,
-     * num bean em src/main, ou desenhe o fluxo e gere de novo.
+     * ${endpoint.operationId} has no flow in scaffbuilder and answers 501 (D11). Implement it here,
+     * in a bean in src/main, or draw the flow and generate again.
      */
     default ${hooksResponse}<${this.responseType(sig, this.hooksFile)}> ${hook}${this.signatureBlock(this.parameters(sig, this.hooksFile))} {
         throw ${this.shared('ApiException', this.hooksFile)}.notImplemented(${stringLiteral(endpoint.operationId)});
@@ -148,7 +148,7 @@ class GroupWriter {
     }`);
   }
 
-  // ---------------------------------------------------------------- com fluxo
+  // ---------------------------------------------------------------- with a flow
 
   private implemented(endpoint: EndpointPlan): void {
     const ctx = this.ctx;
@@ -164,7 +164,7 @@ class GroupWriter {
     const streaming = streamingPlan(ctx, endpoint);
 
     endpoint.stages.forEach((units, index) => {
-      lines.push(`        // Etapa ${index + 1}${units.length > 1 ? ': em paralelo' : ''}`);
+      lines.push(`        // Stage ${index + 1}${units.length > 1 ? ': in parallel' : ''}`);
       const emitted = units.map((unit) =>
         unit.kind === 'call'
           ? this.callUnit(endpoint, calls.get(unit.id)!, x, scope, 2, unit.id === streaming?.call.id)
@@ -187,13 +187,13 @@ class GroupWriter {
         lines.push('        }');
       }
       for (const unit of emitted) {
-        // A resposta lida em streaming só existe dentro da escrita da resposta.
+        // The response read by streaming only exists while the response is being written.
         if (unit.type && unit.id !== streaming?.call.id) scope.calls.set(unit.id, { expr: unit.variable, key: `call:${unit.id}` });
       }
       lines.push('');
     });
 
-    // Resposta.
+    // Response.
     const restResponse = this.use(RS);
     const body = this.responseType(sig, this.serviceFile);
     const outputMappings = endpoint.flow.mappings.filter((m) => m.target.node === 'output');
@@ -206,7 +206,7 @@ class GroupWriter {
         const method = this.outputMapper(endpoint, sig, records);
         lines.push(`        ${body} result = mapper.${method.name}(${method.args.join(', ')});`);
       } else {
-        lines.push(`        ${body} result = null; // TODO: nada está ligado ao corpo da resposta`);
+        lines.push(`        ${body} result = null; // TODO: nothing is linked to the response body`);
       }
       const hook = this.hookNames.reserve(sig.name);
       const hooksBody = this.responseType(sig, this.hooksFile);
@@ -216,7 +216,7 @@ class GroupWriter {
         ...(record ? [`${this.hooksFile.use(record.ref.fqn)} params`] : []),
         `${hooksBody} response`,
       ];
-      this.hookMethods.push(`    /** Antes de devolver a resposta de ${endpoint.operationId}; pode trocar o corpo. */
+      this.hookMethods.push(`    /** Before returning the response of ${endpoint.operationId}; may replace the body. */
     default ${hooksBody} ${hook}${this.signatureBlock(hookParams)} {
         return response;
     }`);
@@ -227,7 +227,7 @@ class GroupWriter {
     for (const header of sig.headers) {
       const mapping = outputMappings.find((m) => m.target.field === `res:header.${header.name}`);
       if (!mapping) {
-        if (header.required) lines.push(`        // TODO: o header obrigatório ${header.name} não tem origem`);
+        if (header.required) lines.push(`        // TODO: the required header ${header.name} has no source`);
         continue;
       }
       const value = x.source(mapping.source, scope, `res:header.${header.name}`);
@@ -243,8 +243,9 @@ ${lines.join('\n')}
   }
 
   /**
-   * Resposta com streaming (D30): um `StreamingOutput` que lê os itens da secundária, mapeia, passa
-   * pelo hook do item e escreve cada um; o resto do corpo é montado e escrito depois da lista.
+   * Streamed response (D30): a `StreamingOutput` that reads the secondary API's items, maps each one,
+   * passes it through the item hook and writes it; the rest of the body is built and written after
+   * the list.
    */
   private streamingResponse(endpoint: EndpointPlan, sig: EndpointSignature, plan: StreamingPlan, records: Map<string, string>): string[] {
     this.needsJsonStreams = true;
@@ -263,14 +264,14 @@ ${lines.join('\n')}
     const body = this.responseType(sig, s);
 
     const itemHook = this.hookNames.reserve(`${sig.name}Item`);
-    this.hookMethods.push(`    /** Cada item de ${target} na resposta de ${endpoint.operationId}, antes de ser escrito (streaming, D30); devolva null para descartar o item. */
+    this.hookMethods.push(`    /** Each item of ${target} in the response of ${endpoint.operationId}, before it is written (streaming, D30); return null to drop the item. */
     default ${this.ctx.javaType(this.ctx.principal, plan.targetItem, h)} ${itemHook}${this.signatureBlock(hookParams(this.ctx.javaType(this.ctx.principal, plan.targetItem, h), 'item'))} {
         return item;
     }`);
     const hook = this.hookNames.reserve(sig.name);
     this.hookMethods.push(`    /**
-     * Antes de escrever o resto da resposta de ${endpoint.operationId}; pode trocar o corpo. Com streaming
-     * (D30), a lista ${target} chega vazia: cada item já passou por ${itemHook}.
+     * Before writing the rest of the response of ${endpoint.operationId}; may replace the body. With
+     * streaming (D30), the list ${target} arrives empty: each item already went through ${itemHook}.
      */
     default ${this.responseType(sig, h)} ${hook}${this.signatureBlock(hookParams(this.responseType(sig, h), 'response'))} {
         return response;
@@ -287,8 +288,8 @@ ${lines.join('\n')}
       ? `responseValidator.check(item, ${errors}.INVALID_RESPONSE_STATUS, ${stringLiteral(plan.client.codeName)})`
       : 'item';
     const lines = [
-      `        // Resposta com streaming (D30): os itens de ${source} (${plan.call.id}) são lidos, mapeados e escritos`,
-      '        // um a um, sem montar a lista em memória. Depois do primeiro byte, uma falha interrompe a resposta.',
+      `        // Streamed response (D30): the items of ${source} (${plan.call.id}) are read, mapped and written`,
+      '        // one by one, without building the list in memory. After the first byte, a failure cuts the response.',
       `        ${s.use('jakarta.ws.rs.core.StreamingOutput')} streamed = output -> {`,
       `            try (${this.shared('JsonStreams')}.Reader reader = jsonStreams.reader(${callVariable}Stream, ${errors}::failure, ${plan.sourcePath.map(stringLiteral).join(', ')});`,
       `                    ${this.shared('JsonStreams')}.Writer writer = jsonStreams.writer(output, ${plan.targetPath.map(stringLiteral).join(', ')})) {`,
@@ -315,7 +316,7 @@ ${lines.join('\n')}
     return lines;
   }
 
-  /** Mapper de um item da lista com streaming: recebe o item da secundária e o que mais ele usar. */
+  /** Mapper of one item of the streamed list: receives the secondary API's item and whatever else it uses. */
   private itemMapper(endpoint: EndpointPlan, sig: EndpointSignature, plan: StreamingPlan, records: Map<string, string>): { name: string; args: string[] } {
     const x = new Expressions(this.ctx, endpoint, this.mapperFile, this.group.mapper, this.helpers);
     const scope: Scope = {
@@ -334,14 +335,14 @@ ${lines.join('\n')}
     params.unshift(`${this.ctx.javaType(plan.client, plan.sourceItem, this.mapperFile)} item`);
     args.unshift('item');
     const name = this.mapperNames.reserve(`${sig.name}Item`);
-    this.mapperMembers.push(`    /** Um item de ${plan.targetPath.join('.')} na resposta de ${endpoint.operationId}, escrito com streaming (D30). */
+    this.mapperMembers.push(`    /** One item of ${plan.targetPath.join('.')} in the response of ${endpoint.operationId}, written by streaming (D30). */
     public ${this.ctx.javaType(this.ctx.principal, plan.targetItem, this.mapperFile)} ${name}${this.signatureBlock(params)} {
         return ${expr};
     }`);
     return { name, args };
   }
 
-  /** Expressão de cada entrada: os parâmetros saem do record (`params.page()`), o corpo de `body`. */
+  /** Expression of each input: the parameters come from the record (`params.page()`), the body from `body`. */
   private inputs(sig: EndpointSignature): Map<string, string> {
     const inputs = new Map<string, string>();
     const record = paramsRecord(this.ctx, sig.operation.operationId);
@@ -358,7 +359,7 @@ ${lines.join('\n')}
     return field;
   }
 
-  /** Uma chamada: expressão que a executa (com condição) e o tipo da resposta. */
+  /** One call: the expression that runs it (with its guard) and the response type. */
   private callUnit(endpoint: EndpointPlan, call: CallPlan, x: Expressions, scope: Scope, level: number, stream = false): { id: string; variable: string; type?: string; expr: string } {
     const found = clientMethod(this.ctx, call.apiId, call.operationId)!;
     const { client, method } = found;
@@ -367,7 +368,7 @@ ${lines.join('\n')}
     const args = method.params.map((p) => {
       const target = `req:${p.model.in}.${p.model.name}`;
       const mapping = endpoint.flow.mappings.find((m) => m.target.node === call.id && m.target.field === target);
-      if (!mapping) return p.model.required ? `null /* TODO: ${p.model.name} obrigatório sem origem */` : 'null';
+      if (!mapping) return p.model.required ? `null /* TODO: required ${p.model.name} has no source */` : 'null';
       const value = x.source(mapping.source, scope, where(target));
       return typeof value === 'string' ? value : x.convert(value, p.model.type, client, where(target), true);
     });
@@ -377,7 +378,7 @@ ${lines.join('\n')}
         const bodyMethod = this.bodyMapper(endpoint, call, client, method.operation, method.body.type, scope);
         args.push(`mapper.${bodyMethod.name}(${bodyMethod.args.join(', ')})`);
       } else {
-        args.push(method.body.required ? 'null /* TODO: corpo obrigatório sem ligações */' : 'null');
+        args.push(method.body.required ? 'null /* TODO: required body has no links */' : 'null');
       }
     }
     const constant = constantName(`${endpoint.operationId}_${call.id}`);
@@ -386,7 +387,7 @@ ${lines.join('\n')}
     );
     const errors = this.use(client.errors.fqn);
     if (stream) {
-      // O corpo chega em stream e é lido item a item na escrita da resposta (D30).
+      // The body arrives as a stream and is read item by item while the response is written (D30).
       let expr = `callSecondary(${constant}, ${errors}::failure, () -> ${field}.${streamMethodName(this.ctx, client, method)}(${args.join(', ')}))`;
       if (call.guard) expr = `${x.guard(call.guard, scope, `condição de ${call.id}`)}\n${pad(level + 2)}? ${expr}\n${pad(level + 2)}: null`;
       return { id: call.id, variable: `${variable(call.id)}Stream`, type: this.use('java.io.InputStream'), expr };
@@ -403,7 +404,7 @@ ${lines.join('\n')}
     return { id: call.id, variable: variable(call.id), ...(type ? { type } : {}), expr };
   }
 
-  /** Tipo Java dos itens da lista percorrida por um "Para cada". */
+  /** Java type of the items of the list a for-each iterates. */
   private loopItemType(endpoint: EndpointPlan, loop: LoopPlan, file: JavaFile): string {
     const x = new Expressions(this.ctx, endpoint, file, this.group.mapper, this.helpers);
     const info = x.node(loop.source.node);
@@ -414,7 +415,7 @@ ${lines.join('\n')}
     return this.ctx.javaType(info.api, list.items, file, info.api === this.ctx.principal && side === 'req' && !path.startsWith('body'));
   }
 
-  /** Record com o item e as respostas das chamadas de dentro de um "Para cada". */
+  /** Record with the item and the responses of the calls inside a for-each. */
   private loopRecord(endpoint: EndpointPlan, sig: EndpointSignature, loop: LoopPlan): string {
     const name = this.mapperNames.reserve(`${javaTypeName(sig.name)}${javaTypeName(loop.id)}`);
     const components = [`${this.loopItemType(endpoint, loop, this.mapperFile)} item`];
@@ -423,7 +424,7 @@ ${lines.join('\n')}
       const found = clientMethod(this.ctx, call.apiId, call.operationId);
       if (found?.method.response) components.push(`${this.ctx.javaType(found.client, found.method.response, this.mapperFile)} ${variable(id)}`);
     }
-    this.mapperMembers.push(`    /** Um item do "Para cada" ${loop.id} de ${endpoint.operationId} e as respostas das chamadas feitas para ele. */
+    this.mapperMembers.push(`    /** One item of the for-each ${loop.id} of ${endpoint.operationId} and the responses of the calls made for it. */
     public record ${name}(${components.join(', ')}) {
     }`);
     return name;
@@ -467,7 +468,7 @@ ${lines.join('\n')}
 
   // ---------------------------------------------------------------- mapper
 
-  /** Parâmetros de um método do mapper, a partir do que as expressões usaram. */
+  /** Parameters of a mapper method, from what the expressions used. */
   private mapperParams(endpoint: EndpointPlan, sig: EndpointSignature, used: Set<string>, records: Map<string, string>, itemLoop?: LoopPlan): { params: string[]; args: string[] } {
     const params: string[] = [];
     const args: string[] = [];
@@ -503,8 +504,8 @@ ${lines.join('\n')}
     const name = this.mapperNames.reserve(sig.name);
     const type = this.ctx.javaType(this.ctx.principal, sig.response!, this.mapperFile);
     const doc = streamed
-      ? `Corpo da resposta de ${endpoint.operationId} sem a lista ${splitFieldId(streamed).path.slice('body.'.length)}, que é escrita com streaming (D30).`
-      : `Corpo da resposta de ${endpoint.operationId}.`;
+      ? `Body of the response of ${endpoint.operationId} without the list ${splitFieldId(streamed).path.slice('body.'.length)}, which is written by streaming (D30).`
+      : `Body of the response of ${endpoint.operationId}.`;
     this.mapperMembers.push(`    /** ${doc} */
     public ${type} ${name}${this.signatureBlock(params)} {
         return ${expr};
@@ -535,14 +536,14 @@ ${lines.join('\n')}
     const { params, args } = this.mapperParams(endpoint, sig, x.used, new Map(), loop);
     const name = this.mapperNames.reserve(`${sig.name}${javaTypeName(call.id)}Body`);
     const type = this.ctx.javaType(client, bodyType, this.mapperFile);
-    this.mapperMembers.push(`    /** Corpo da chamada ${call.id} (${operation.operationId}) em ${endpoint.operationId}. */
+    this.mapperMembers.push(`    /** Body of the call ${call.id} (${operation.operationId}) in ${endpoint.operationId}. */
     public ${type} ${name}${this.signatureBlock(params)} {
         return ${expr};
     }`);
     return { name, args };
   }
 
-  // ---------------------------------------------------------------- arquivos
+  // ---------------------------------------------------------------- files
 
   private serviceSource(): GeneratedFile {
     const file = this.serviceFile;
@@ -564,7 +565,7 @@ ${lines.join('\n')}
     const members = [this.constants.join('\n'), fields.join('\n\n'), ...this.serviceMethods];
     if (this.constants.length > 0) {
       const apiException = this.shared('ApiException');
-      members.push(`    /** Executa uma chamada a uma secundária com os hooks antes e depois (D4) e a tradução de erros (D23). */
+      members.push(`    /** Runs a call to a secondary API with the hooks before and after it (D4) and the error translation (D23). */
     private <T> T callSecondary(${this.shared('CallInfo')} info, ${file.use('java.util.function.Function')}<RuntimeException, ${apiException}> errors, ${file.use('java.util.function.Supplier')}<T> call) {
         hooks.beforeCall(info);
         T response = ${this.shared('Calls')}.run(call, errors);
@@ -572,8 +573,8 @@ ${lines.join('\n')}
     }`);
     }
     const body = `/**
- * Orquestra as chamadas dos endpoints do grupo ${group.plan.name} (D6, D9, D16). Para mudar o
- * comportamento sem editar este arquivo, use o ${group.hooks.name}.
+ * Orchestrates the calls of the endpoints of the ${group.plan.name} group (D6, D9, D16). To change
+ * the behavior without editing this file, use ${group.hooks.name}.
  */
 @${file.use('jakarta.enterprise.context.ApplicationScoped')}
 public class ${group.service.name} {
@@ -588,19 +589,19 @@ ${members.filter((m) => m.length > 0).join('\n\n')}
     const file = this.hooksFile;
     const callInfo = this.shared('CallInfo', file);
     const methods = [
-      `    /** Antes de cada chamada a uma secundária. */
+      `    /** Before each call to a secondary API. */
     default void beforeCall(${callInfo} call) {
     }`,
-      `    /** Depois de cada chamada a uma secundária; pode trocar a resposta. */
+      `    /** After each call to a secondary API; may replace the response. */
     default <T> T afterCall(${callInfo} call, T response) {
         return response;
     }`,
       ...this.hookMethods,
     ];
     const body = `/**
- * Pontos de extensão dos endpoints do grupo ${this.group.plan.name} (D4). Para usar, crie em
- * src/main um bean {@code @ApplicationScoped} que implemente esta interface e sobrescreva só os
- * métodos que precisar; ele substitui o {@link ${this.group.defaultHooks.name}}.
+ * Extension points of the endpoints of the ${this.group.plan.name} group (D4). To use them, create
+ * an {@code @ApplicationScoped} bean in src/main that implements this interface and overrides only
+ * the methods you need; it replaces {@link ${this.group.defaultHooks.name}}.
  */
 public interface ${this.group.hooks.name} {
 
@@ -613,7 +614,7 @@ ${methods.join('\n\n')}
   private defaultHooksSource(): GeneratedFile {
     const file = new JavaFile(this.group.defaultHooks.pkg);
     const body = `/**
- * Hooks padrão: não mudam nada. Um bean seu que implemente {@link ${this.group.hooks.name}} toma o lugar deste.
+ * Default hooks: they change nothing. A bean of yours that implements {@link ${this.group.hooks.name}} takes their place.
  */
 @${file.use('jakarta.enterprise.context.ApplicationScoped')}
 @${file.use('io.quarkus.arc.DefaultBean')}
@@ -627,7 +628,7 @@ public class ${this.group.defaultHooks.name} implements ${file.use(this.group.ho
     const file = this.mapperFile;
     const members = [...this.mapperMembers, ...[...this.helpers.methods.values()].map((m) => m.code)];
     const body = `/**
- * Mapeamento entre os campos dos endpoints do grupo ${this.group.plan.name}, como desenhado no canvas.
+ * Mapping between the fields of the endpoints of the ${this.group.plan.name} group, as drawn on the canvas.
  */
 @${file.use('jakarta.enterprise.context.ApplicationScoped')}
 public class ${this.group.mapper.name} {
@@ -637,7 +638,7 @@ ${members.length > 0 ? `\n${members.join('\n\n')}\n` : ''}}
   }
 }
 
-/** Monta o valor de um campo de destino (corpo de uma chamada ou da resposta) a partir das ligações. */
+/** Builds the value of a target field (body of a call or of the response) from the links. */
 class TargetBuilder {
   private readonly x: Expressions;
   private readonly file: JavaFile;
@@ -647,7 +648,7 @@ class TargetBuilder {
   private readonly pairings: ArrayPairing[];
   private readonly loops: Map<string, LoopPlan>;
   private readonly records: Map<string, string>;
-  /** Lista escrita com streaming (D30): no corpo montado aqui ela fica vazia. */
+  /** List written by streaming (D30): in the body built here it stays empty. */
   private readonly streamed: string | undefined;
 
   constructor(x: Expressions, file: JavaFile, node: string, api: ApiInfo, endpoint: EndpointPlan, records: Map<string, string>, streamed?: string) {
@@ -662,7 +663,7 @@ class TargetBuilder {
     this.streamed = streamed;
   }
 
-  /** Um item de uma lista de destino, com o item de origem já no escopo. */
+  /** One item of a target list, with the source item already in scope. */
   item(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string {
     const dto = field.type.kind === 'named' ? this.api.dtos.get(field.type.name) : undefined;
     return this.value(field, side, scope, level) ?? (dto?.form === 'record' || dto?.form === 'class' ? this.object(field, side, scope, level) : 'null');
@@ -706,7 +707,7 @@ class TargetBuilder {
     const args = dto.properties.map((p) => {
       const child = children.find((c) => c.path === `${field.path}.${p.json}`);
       const value = child ? this.value(child, side, scope, level + 1) : undefined;
-      return value ?? (p.required ? `null /* TODO: ${p.json} obrigatório sem origem */` : 'null');
+      return value ?? (p.required ? `null /* TODO: required ${p.json} has no source */` : 'null');
     });
     const indent = pad(level + 2);
     return args.length === 0 ? `new ${this.file.use(dto.ref.fqn)}()` : `new ${this.file.use(dto.ref.fqn)}(\n${args.map((a) => `${indent}${a}`).join(',\n')})`;

@@ -1,7 +1,7 @@
-// Documentação OpenAPI pelas anotações do MicroProfile OpenAPI (D47): com elas o Quarkus monta em
-// /q/openapi um documento equivalente à spec da principal. Parâmetros, headers e corpos levam o
-// schema completo; nos DTOs, o smallrye deduz tipo e restrições do tipo Java e do Bean Validation,
-// e as anotações acrescentam só o que ele não deduz ou deduz diferente da spec.
+// OpenAPI documentation through MicroProfile OpenAPI annotations (D47): with them Quarkus builds,
+// at /q/openapi, a document equivalent to the main API's spec. Parameters, headers and bodies carry
+// the full schema; in the DTOs, smallrye infers type and constraints from the Java type and Bean
+// Validation, and the annotations add only what it does not infer or infers differently from the spec.
 
 import type {
   ContentModel,
@@ -34,7 +34,7 @@ const flag = (value: boolean | undefined): JValue | undefined => (value ? lit('t
 const integer = (value: number | undefined): JValue | undefined => (value === undefined ? undefined : lit(String(value)));
 const numberText = (value: number | undefined): JValue | undefined => (value === undefined ? undefined : str(String(value)));
 
-/** Exemplos e valores padrão vão como texto; o smallrye os converte pelo tipo do schema. */
+/** Examples and default values go as text; smallrye converts them by the schema's type. */
 function valueText(value: unknown): JValue | undefined {
   if (value === undefined) return undefined;
   return str(typeof value === 'string' ? value : JSON.stringify(value));
@@ -53,7 +53,7 @@ function extensions(file: JavaFile, values: Extensions | undefined): JValue | un
   );
 }
 
-/** Classe Java de um valor simples, para `implementation` em listas. */
+/** Java class of a simple value, for `implementation` in lists. */
 function primitiveClass(ctx: JavaContext, ref: TypeRef, file: JavaFile): string | undefined {
   if (ref.kind === 'named') {
     const dto = ctx.principal.dtos.get(ref.name);
@@ -64,7 +64,7 @@ function primitiveClass(ctx: JavaContext, ref: TypeRef, file: JavaFile): string 
   return `${ctx.javaType(ctx.principal, ref, file, true)}.class`;
 }
 
-/** Schema completo de um valor (parâmetro, header ou corpo), sem depender do tipo Java. */
+/** Full schema of a value (parameter, header or body), independent of the Java type. */
 export function valueSchema(ctx: JavaContext, ref: TypeRef, file: JavaFile): JValue | undefined {
   const Schema = use(file, 'media.Schema');
   switch (ref.kind) {
@@ -122,7 +122,7 @@ export function valueSchema(ctx: JavaContext, ref: TypeRef, file: JavaFile): JVa
   }
 }
 
-/** Formatos que o smallrye já deduz do tipo Java gerado (D24). */
+/** Formats smallrye already infers from the generated Java type (D24). */
 function formatInferred(ref: TypeRef & { kind: 'primitive' }): boolean {
   if (ref.format === undefined) return true;
   if (ref.type === 'integer') return ref.format === 'int32' || ref.format === 'int64';
@@ -131,19 +131,19 @@ function formatInferred(ref: TypeRef & { kind: 'primitive' }): boolean {
 }
 
 /**
- * `@Schema` de uma propriedade de DTO da principal: só o que o smallrye não deduz do tipo Java e
- * do Bean Validation (descrição, exemplo, formatos, `pattern` ajustado ou ignorado…).
+ * `@Schema` of a main API DTO property: only what smallrye does not infer from the Java type and
+ * Bean Validation (description, example, formats, adjusted or ignored `pattern`…).
  */
 export function propertySchema(ctx: JavaContext, property: PropertyInfo, file: JavaFile): JValue | undefined {
   const model = property.model;
   const ref = property.type;
-  // A descrição da propriedade, ou a do schema reaproveitado por `$ref` (primitivo ou lista).
+  // The property's description, or that of the schema reused through `$ref` (primitive or list).
   const description = model.description ?? (ref.kind === 'named' ? undefined : ref.description);
   const attrs: Array<[string, JValue | undefined]> = [['description', optStr(description)]];
   if (ref.kind === 'primitive') {
     const c = ref.constraints ?? {};
     if (ref.type === 'string' && (ref.format === 'date-time' || ref.format === 'date' || ref.format === 'uuid')) {
-      // Sem isso, o smallrye descreve LocalDateTime, LocalDate e UUID como schemas à parte.
+      // Without this, smallrye describes LocalDateTime, LocalDate and UUID as separate schemas.
       attrs.push(['implementation', lit('String.class')], ['format', str(ref.format)]);
     } else if (!formatInferred(ref)) {
       attrs.push(['format', str(ref.format!)]);
@@ -152,14 +152,14 @@ export function propertySchema(ctx: JavaContext, property: PropertyInfo, file: J
     attrs.push(['multipleOf', integer(c.multipleOf)], ['defaultValue', valueText(c.default)], ['extensions', extensions(file, ref.extensions)]);
   } else if (ref.kind === 'array' || ref.kind === 'map') {
     const c = ref.constraints ?? {};
-    // minLength/maxLength numa lista não validam nada, mas estão na spec; a documentação os repete.
+    // minLength/maxLength on a list validate nothing, but they are in the spec; the documentation repeats them.
     attrs.push(['minLength', integer(c.minLength)], ['maxLength', integer(c.maxLength)]);
     attrs.push(['uniqueItems', flag(c.uniqueItems)], ['defaultValue', valueText(c.default)]);
   }
   attrs.push(
     ['example', valueText(ref.example)],
     ['nullable', flag(ref.nullable)],
-    // Obrigatória e nullable não ganha @NotNull (D36), então o smallrye não a marca como obrigatória.
+    // Required and nullable gets no @NotNull (D36), so smallrye does not mark it as required.
     ['required', flag(model.required && ref.nullable === true)],
     ['deprecated', flag(model.deprecated)],
     ['readOnly', flag(model.readOnly)],
@@ -169,7 +169,7 @@ export function propertySchema(ctx: JavaContext, property: PropertyInfo, file: J
   return present.length > 0 ? ann(use(file, 'media.Schema'), present) : undefined;
 }
 
-/** `@Schema` de um DTO da principal: o nome da spec (sem o sufixo DTO) e o que o tipo Java não diz. */
+/** `@Schema` of a main API DTO: the spec's name (without the DTO suffix) and what the Java type doesn't say. */
 export function typeSchema(ctx: JavaContext, dto: DtoInfo, file: JavaFile): JValue | undefined {
   const type = dto.type;
   const Schema = use(file, 'media.Schema');
@@ -228,10 +228,10 @@ const STYLE: Record<string, string> = {
 };
 
 /**
- * `@Parameter` de um parâmetro. Usa `ref` quando a spec reaproveita um componente cujo nome é
- * igual ao do parâmetro: na anotação, `name` é ao mesmo tempo a chave do componente e o nome do
- * parâmetro, então um componente `xFapiInteractionId` para o header `x-fapi-interaction-id` é
- * escrito inteiro em cada operação.
+ * `@Parameter` of a parameter. Uses `ref` when the spec reuses a component whose name equals the
+ * parameter's: in the annotation, `name` is both the component's key and the parameter's name, so
+ * a component `xFapiInteractionId` for the header `x-fapi-interaction-id` is written in full in
+ * each operation.
  */
 export function parameterAnnotation(ctx: JavaContext, parameter: ParameterModel, file: JavaFile, component = false): JValue {
   const Parameter = use(file, 'parameters.Parameter');
@@ -287,7 +287,7 @@ function responseAnnotation(ctx: JavaContext, response: ResponseModel, file: Jav
   ]);
 }
 
-/** Anotações de documentação de um método de resource: operação, tags, segurança e respostas. */
+/** Documentation annotations of a resource method: operation, tags, security and responses. */
 export function operationAnnotations(ctx: JavaContext, operation: OperationModel, file: JavaFile): JValue[] {
   const out: JValue[] = [
     ann(use(file, 'Operation'), [
@@ -341,7 +341,7 @@ function securityScheme(file: JavaFile, scheme: SecuritySchemeModel): JValue {
   }
 }
 
-/** `@OpenAPIDefinition`: info, servidores, tags e os componentes que as operações reaproveitam. */
+/** `@OpenAPIDefinition`: info, servers, tags and the components the operations reuse. */
 export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
   const model = ctx.plan.principal.model;
   const info = model.info;
@@ -367,7 +367,7 @@ export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
   );
   const tags = model.tags.map((t) => ann(use(file, 'tags.Tag'), [['name', str(t.name)], ['description', optStr(t.description)]]));
 
-  // Componentes reaproveitados pelas operações, em ordem alfabética.
+  // Components reused by the operations, in alphabetical order.
   const parameters = new Map<string, ParameterModel>();
   const bodies = new Map<string, RequestBodyModel>();
   const responses = new Map<string, ResponseModel>();
@@ -389,7 +389,7 @@ export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
     ['requestBodies', list(sorted(bodies).map(([name, b]) => requestBodyAnnotation(ctx, b, file, name)))],
     ['responses', list(sorted(responses).map(([name, r]) => responseAnnotation(ctx, r, file, name)))],
   ];
-  // Só importa Components quando há algum componente.
+  // Only imports Components when there is some component.
   const components = componentAttrs.some(([, v]) => v !== undefined) ? ann(use(file, 'Components'), componentAttrs) : undefined;
   return ann(use(file, 'OpenAPIDefinition'), [
     ['info', Info],
@@ -401,8 +401,9 @@ export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
 }
 
 /**
- * Arquivos da documentação: o `package-info.java` do pacote `shared` com o `@OpenAPIDefinition`
- * e, quando a principal tem caminho base, o filtro que o tira dos paths.
+ * Documentation files: the `package-info.java` of the `shared` package with the
+ * `@OpenAPIDefinition` and, when the main API has a base path, the filter that strips it from the
+ * paths.
  */
 export function openApiFiles(ctx: JavaContext, basePath: string | undefined): GeneratedFile[] {
   const pkg = ctx.sharedPkg;
@@ -426,9 +427,9 @@ import org.eclipse.microprofile.openapi.models.PathItem;
 import org.eclipse.microprofile.openapi.models.Paths;
 
 /**
- * Tira dos paths da documentação o caminho base do serviço (quarkus.http.root-path e
- * quarkus.rest.path), que o Quarkus acrescenta. Na spec, esse caminho faz parte da URL do
- * servidor; sem o filtro, ele apareceria duas vezes (D47).
+ * Strips from the documentation's paths the service's base path (quarkus.http.root-path and
+ * quarkus.rest.path), which Quarkus adds. In the spec, that path is part of the server URL; without
+ * the filter, it would show up twice (D47).
  */
 public class OpenApiPaths implements OASFilter {
 
@@ -452,10 +453,10 @@ public class OpenApiPaths implements OASFilter {
 }
 `;
 
-/** Configuração da documentação: mesma versão da spec e nada acrescentado automaticamente. */
+/** Documentation configuration: the same version as the spec and nothing added automatically. */
 export function openApiConfig(ctx: JavaContext, basePath: string | undefined): string[] {
   return [
-    '# Documentação OpenAPI em /q/openapi, gerada das anotações e equivalente à spec da principal (D47)',
+    '# OpenAPI document at /q/openapi, generated from the annotations and equivalent to the main API spec (D47)',
     `quarkus.smallrye-openapi.open-api-version=${ctx.plan.principal.model.openapiVersion}`,
     ...(basePath ? [`mp.openapi.filter=${ctx.sharedPkg}.OpenApiPaths`] : []),
     'quarkus.smallrye-openapi.auto-add-tags=false',

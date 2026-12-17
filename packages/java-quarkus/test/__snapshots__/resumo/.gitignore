@@ -16,9 +16,9 @@ bin/
 .vscode
 .factorypath
 
-# Sistema
+# System
 .DS_Store
 *.swp
 
-# Ambiente local
+# Local environment
 .env

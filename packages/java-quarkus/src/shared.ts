@@ -1,5 +1,5 @@
-// Infraestrutura compartilhada do projeto gerado (pacote `shared`, D21): só código fixo,
-// que não depende das specs. O envelope de erro, que depende da spec, fica em errors.ts.
+// Shared infrastructure of the generated project (`shared` package, D21): fixed code only,
+// independent of the specs. The error envelope, which depends on the spec, lives in errors.ts.
 
 import type { GeneratedFile } from '@scaffbuilder/core';
 import type { JavaContext } from './context.ts';
@@ -19,7 +19,7 @@ export function sharedFiles(ctx: JavaContext): GeneratedFile[] {
       ['jakarta.ws.rs.core.Response'],
       `
 /**
- * Erro que vira uma resposta de erro da API principal, no envelope da spec (D23).
+ * Error that becomes an error response of the main API, in the spec's envelope (D23).
  */
 public class ApiException extends RuntimeException {
 
@@ -40,7 +40,7 @@ public class ApiException extends RuntimeException {
         this.detail = detail;
     }
 
-    /** Erro com código e título tirados do status HTTP. */
+    /** Error whose code and title come from the HTTP status. */
     public static ApiException of(int status, String detail, Throwable cause) {
         Response.Status known = Response.Status.fromStatusCode(status);
         String title = known != null ? known.getReasonPhrase() : "HTTP " + status;
@@ -48,14 +48,14 @@ public class ApiException extends RuntimeException {
         return new ApiException(status, code, title, detail, cause);
     }
 
-    /** Operação sem fluxo no scaffbuilder (D11). */
+    /** Operation without a flow in scaffbuilder (D11). */
     public static ApiException notImplemented(String operation) {
-        return of(501, "A operação " + operation + " ainda não foi implementada.", null);
+        return of(501, "Operation " + operation + " is not implemented yet.", null);
     }
 
-    /** Valor da requisição que uma transformação não conseguiu converter (D10). */
+    /** Request value that a transform could not convert (D10). */
     public static ApiException invalidInput(RuntimeException error) {
-        return of(400, "Um valor da requisição não pôde ser convertido.", error);
+        return of(400, "A request value could not be converted.", error);
     }
 
     public int status() {
@@ -82,7 +82,7 @@ public class ApiException extends RuntimeException {
       ['jakarta.inject.Inject', 'jakarta.ws.rs.core.MediaType', 'jakarta.ws.rs.core.Response', 'jakarta.ws.rs.ext.ExceptionMapper', 'jakarta.ws.rs.ext.Provider', 'org.jboss.logging.Logger'],
       `
 /**
- * Transforma {@link ApiException} na resposta de erro da spec da principal (D23).
+ * Turns {@link ApiException} into the error response of the main API's spec (D23).
  */
 @Provider
 public class ApiExceptionMapper implements ExceptionMapper<ApiException> {
@@ -111,12 +111,12 @@ public class ApiExceptionMapper implements ExceptionMapper<ApiException> {
       [],
       `
 /**
- * Uma chamada a uma API secundária, para os hooks (D4).
+ * A call to a secondary API, for the hooks (D4).
  *
- * @param operation operação da principal em que a chamada acontece
- * @param call id da chamada no fluxo (call-1, call-2…)
- * @param api nome no código da API chamada
- * @param apiOperation operação chamada
+ * @param operation operation of the main API where the call happens
+ * @param call id of the call in the flow (call-1, call-2…)
+ * @param api code name of the called API
+ * @param apiOperation called operation
  */
 public record CallInfo(String operation, String call, String api, String apiOperation) {
 }
@@ -128,7 +128,7 @@ public record CallInfo(String operation, String call, String api, String apiOper
       ['java.util.function.Function', 'java.util.function.Supplier'],
       `
 /**
- * Execução das chamadas às secundárias.
+ * Runs the calls to the secondary APIs.
  */
 public final class Calls {
 
@@ -136,8 +136,8 @@ public final class Calls {
     }
 
     /**
-     * Executa a chamada. Erros HTTP já chegam como {@link ApiException}, traduzidos pela tabela da
-     * API (D23); falhas de conexão, timeout e respostas que não podem ser lidas passam por {@code translate}.
+     * Runs the call. HTTP errors already arrive as {@link ApiException}, translated by the API's
+     * table (D23); connection failures, timeouts and unreadable responses go through {@code translate}.
      */
     public static <T> T run(Supplier<T> call, Function<RuntimeException, ApiException> translate) {
         try {
@@ -149,7 +149,7 @@ public final class Calls {
         }
     }
 
-    /** A falha foi um timeout? */
+    /** Was the failure a timeout? */
     public static boolean isTimeout(Throwable error) {
         for (Throwable t = error; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof java.net.SocketTimeoutException
@@ -169,7 +169,7 @@ public final class Calls {
       ['java.util.List', 'java.util.function.Function'],
       `
 /**
- * Navegação segura: um campo ausente no meio do caminho vira {@code null}, não uma exceção.
+ * Safe navigation: a field missing along the path yields {@code null}, not an exception.
  */
 public final class Nulls {
 
@@ -196,7 +196,7 @@ public final class Nulls {
       ['java.math.BigDecimal', 'java.util.Objects'],
       `
 /**
- * Operadores das condições das chamadas (D9).
+ * Operators of the call guards (D9).
  */
 public final class Guards {
 
@@ -250,9 +250,9 @@ public final class Guards {
       ],
       `
 /**
- * Tarefas em virtual threads que terminam juntas: {@link #join()} espera todas e, na primeira
- * falha, cancela as outras e relança o erro (D16). O contexto da requisição (CDI, segurança)
- * vai junto para cada tarefa.
+ * Tasks on virtual threads that finish together: {@link #join()} waits for all of them and, on
+ * the first failure, cancels the others and rethrows the error (D16). The request context (CDI,
+ * security) goes along with each task.
  */
 public final class Tasks implements AutoCloseable {
 
@@ -281,7 +281,7 @@ public final class Tasks implements AutoCloseable {
         return (Future<T>) future;
     }
 
-    /** Alguma tarefa já falhou. */
+    /** Whether some task has already failed. */
     public boolean failed() {
         return failed;
     }
@@ -296,7 +296,7 @@ public final class Tasks implements AutoCloseable {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 cancelAll();
-                throw new IllegalStateException("Interrompido esperando as chamadas em paralelo", e);
+                throw new IllegalStateException("Interrupted while waiting for the parallel calls", e);
             }
         }
     }
@@ -339,8 +339,8 @@ public final class Tasks implements AutoCloseable {
       ],
       `
 /**
- * Chamadas em paralelo (D16): mantém a ordem, respeita o limite de concorrência e cancela o
- * resto na primeira falha.
+ * Parallel calls (D16): keeps the order, honors the concurrency limit and cancels the rest on
+ * the first failure.
  */
 @ApplicationScoped
 public class Parallel {
@@ -353,8 +353,8 @@ public class Parallel {
     }
 
     /**
-     * Aplica {@code fn} a cada item, com no máximo {@code limit} itens ao mesmo tempo. Só
-     * {@code limit} tarefas existem por vez, para a memória não crescer com o tamanho da lista.
+     * Applies {@code fn} to each item, with at most {@code limit} items at a time. Only
+     * {@code limit} tasks exist at once, so memory does not grow with the size of the list.
      */
     public <T, R> List<R> map(List<T> items, int limit, Function<T, R> fn) {
         if (items == null || items.isEmpty()) {
@@ -394,15 +394,15 @@ public class Parallel {
       ['java.time.LocalDateTime', 'java.util.Map'],
       `
 /**
- * Dados do nó Contexto (D7) de uma requisição.
+ * Data of the Context node (D7) for one request.
  *
- * @param requestUri URI completa da requisição recebida
- * @param now data e hora da requisição, em UTC
- * @param scopes valores dos escopos parametrizados do token, por parâmetro ({@code consentId})
+ * @param requestUri full URI of the received request
+ * @param now date and time of the request, in UTC
+ * @param scopes values of the token's parameterized scopes, by parameter ({@code consentId})
  */
 public record RequestContext(String requestUri, LocalDateTime now, Map<String, String> scopes) {
 
-    /** Valor de um escopo parametrizado: com {@code consent:urn:abc} no token, {@code scope("consentId")} é {@code urn:abc}. */
+    /** Value of a parameterized scope: with {@code consent:urn:abc} in the token, {@code scope("consentId")} is {@code urn:abc}. */
     public String scope(String parameter) {
         return scopes.get(parameter);
     }
@@ -426,7 +426,7 @@ public record RequestContext(String requestUri, LocalDateTime now, Map<String, S
       ],
       `
 /**
- * Monta o {@link RequestContext} de cada requisição.
+ * Builds the {@link RequestContext} of each request.
  */
 @ApplicationScoped
 public class RequestContexts {
@@ -435,7 +435,7 @@ public class RequestContexts {
     Instance<SecurityIdentity> identity;
 
     /**
-     * @param scopeBases para cada parâmetro de escopo ({@code consentId}), a base do escopo no
+     * @param scopeBases for each scope parameter ({@code consentId}), the scope's base in the
      *     token ({@code consent})
      */
     public RequestContext create(UriInfo uriInfo, Map<String, String> scopeBases) {
@@ -450,7 +450,7 @@ public class RequestContexts {
                 }
             }
         }
-        // Sem fração de segundo: padrões comuns de date-time (como os do Open Finance) não a aceitam.
+        // No fraction of a second: common date-time patterns (such as Open Finance's) don't accept it.
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
         return new RequestContext(uriInfo.getRequestUri().toString(), now, Map.copyOf(values));
     }
@@ -477,8 +477,8 @@ public class RequestContexts {
       ],
       `
 /**
- * {@code date-time} como {@link LocalDateTime} em UTC (D24): na leitura, qualquer fuso vira UTC;
- * na escrita, o valor sai com {@code Z}.
+ * {@code date-time} as {@link LocalDateTime} in UTC (D24): on read, any offset becomes UTC; on
+ * write, the value comes out with {@code Z}.
  */
 public final class UtcDateTime {
 
@@ -538,13 +538,13 @@ public final class UtcDateTime {
       ],
       `
 /**
- * Registra o formato de datas do {@link UtcDateTime} no ObjectMapper usado pelos resources e
- * pelos clients.
+ * Registers the {@link UtcDateTime} date format in the ObjectMapper used by the resources and
+ * the clients.
  */
 @Singleton
 public class JacksonCustomizer implements ObjectMapperCustomizer {
 
-    /** Aplicado por último, depois do módulo de datas que o Quarkus registra, para prevalecer sobre ele. */
+    /** Applied last, after the date module Quarkus registers, so it takes precedence over it. */
     @Override
     public int priority() {
         return MINIMUM_PRIORITY;
@@ -566,8 +566,8 @@ public class JacksonCustomizer implements ObjectMapperCustomizer {
       ['io.quarkus.runtime.LaunchMode', 'jakarta.enterprise.context.ApplicationScoped', 'jakarta.inject.Inject', 'jakarta.validation.ConstraintViolation', 'jakarta.validation.Validator', 'java.util.Set', 'java.util.stream.Collectors'],
       `
 /**
- * Valida a resposta da principal só em dev e teste, para pegar erro de mapeamento sem custo em
- * produção (D36).
+ * Validates the main API's response only in dev and test, to catch mapping errors at no cost in
+ * production (D36).
  */
 @ApplicationScoped
 public class OutputValidator {
@@ -580,8 +580,8 @@ public class OutputValidator {
     }
 
     /**
-     * Como {@link #check}, sem olhar a lista em {@code streamed} (ex.: {@code "itens"}): com
-     * streaming ela chega vazia ao corpo, e os itens já foram validados um a um (D30).
+     * Like {@link #check}, ignoring the list at {@code streamed} (e.g. {@code "items"}): with
+     * streaming it reaches the body empty, and the items were already validated one by one (D30).
      */
     public <T> T checkExcept(T body, String streamed) {
         if (body != null && LaunchMode.current().isDevOrTest()) {
@@ -589,7 +589,7 @@ public class OutputValidator {
                     .filter(v -> streamed == null || !v.getPropertyPath().toString().startsWith(streamed))
                     .collect(Collectors.toSet());
             if (!violations.isEmpty()) {
-                throw new IllegalStateException("A resposta não segue o contrato da principal: " + violations);
+                throw new IllegalStateException("The response does not follow the main API contract: " + violations);
             }
         }
         return body;
@@ -607,8 +607,8 @@ public class OutputValidator {
         ['jakarta.enterprise.context.ApplicationScoped', 'jakarta.inject.Inject', 'jakarta.validation.ConstraintViolation', 'jakarta.validation.Validator', 'java.util.Set', 'java.util.stream.Collectors'],
         `
 /**
- * Valida respostas das secundárias que têm a opção ligada (D36). Uma resposta inválida é um erro
- * daquela secundária (D42).
+ * Validates the responses of the secondary APIs that have the option on (D36). An invalid
+ * response is an error of that secondary API (D42).
  */
 @ApplicationScoped
 public class ResponseValidator {
@@ -620,15 +620,15 @@ public class ResponseValidator {
         return checkExcept(response, status, api, null);
     }
 
-    /** Como {@link #check}, sem olhar a lista lida em streaming, que não fica na resposta (D30). */
+    /** Like {@link #check}, ignoring the list read by streaming, which is not kept in the response (D30). */
     public <T> T checkExcept(T response, int status, String api, String streamed) {
         if (response != null) {
             Set<ConstraintViolation<T>> violations = validator.validate(response).stream()
                     .filter(v -> streamed == null || !v.getPropertyPath().toString().startsWith(streamed))
                     .collect(Collectors.toSet());
             if (!violations.isEmpty()) {
-                throw ApiException.of(status, "Falha ao chamar um serviço do qual esta API depende.",
-                        new IllegalStateException("Resposta inválida de " + api + ": " + violations));
+                throw ApiException.of(status, "Failed to call a service this API depends on.",
+                        new IllegalStateException("Invalid response from " + api + ": " + violations));
             }
         }
         return response;
@@ -652,8 +652,8 @@ public class ResponseValidator {
         ['io.quarkus.security.identity.SecurityIdentity', 'jakarta.enterprise.context.ApplicationScoped', 'jakarta.inject.Inject', 'java.util.Set'],
         `
 /**
- * Confere os escopos do token (D12, D13): basta uma das alternativas, e cada alternativa exige
- * todos os seus escopos. {@code consent:*} aceita qualquer valor depois de {@code consent:}.
+ * Checks the token's scopes (D12, D13): one of the alternatives is enough, and each alternative
+ * requires all of its scopes. {@code consent:*} accepts any value after {@code consent:}.
  */
 @ApplicationScoped
 public class Scopes {
@@ -668,7 +668,7 @@ public class Scopes {
                 return;
             }
         }
-        throw ApiException.of(403, "O token não tem os escopos exigidos por esta operação.", null);
+        throw ApiException.of(403, "The token does not have the scopes this operation requires.", null);
     }
 
     private static boolean hasAll(Set<String> roles, String[] scopes) {
@@ -690,7 +690,7 @@ public class Scopes {
   return files;
 }
 
-/** Leitura e escrita de JSON item a item, para a resposta com streaming (D30). */
+/** Item-by-item JSON reading and writing, for the streamed response (D30). */
 function jsonStreams(ctx: JavaContext): GeneratedFile {
   return source(
     ctx,
@@ -715,9 +715,9 @@ function jsonStreams(ctx: JavaContext): GeneratedFile {
     ],
     `
 /**
- * Lê uma lista da resposta de uma secundária e escreve a lista da resposta da principal item a
- * item, sem montar nenhuma das duas em memória (D30). Usa o ObjectMapper do Quarkus, com as
- * mesmas regras de datas (D24) e de campos nulos da resposta comum.
+ * Reads a list from a secondary API's response and writes the list of the main API's response
+ * item by item, without building either one in memory (D30). Uses Quarkus's ObjectMapper, with
+ * the same date (D24) and null-field rules as a regular response.
  */
 @ApplicationScoped
 public class JsonStreams {
@@ -726,19 +726,19 @@ public class JsonStreams {
     ObjectMapper mapper;
 
     /**
-     * Leitor do corpo de uma secundária. {@code path} é o caminho da lista dentro do corpo; erros
-     * de leitura (conexão, JSON inválido, valor fora do enum) passam por {@code errors}, como numa
-     * chamada comum (D23). Um corpo {@code null} (chamada que não aconteceu) não tem itens.
+     * Reader of a secondary API's body. {@code path} is the path of the list inside the body; read
+     * errors (connection, invalid JSON, value outside the enum) go through {@code errors}, as in a
+     * regular call (D23). A {@code null} body (a call that did not happen) has no items.
      */
     public Reader reader(InputStream body, Function<RuntimeException, ApiException> errors, String... path) {
         return new Reader(body, errors, path);
     }
 
-    /** Escritor do corpo da principal, já aberto até a lista em {@code path}. */
+    /** Writer of the main API's body, already opened up to the list at {@code path}. */
     public Writer writer(OutputStream output, String... path) {
         try {
             JsonGenerator generator = mapper.getFactory().createGenerator(output);
-            // Se algo falhar no meio, o JSON fica incompleto de propósito: nada fecha a lista sozinho.
+            // If something fails midway, the JSON stays incomplete on purpose: nothing closes the list by itself.
             generator.disable(JsonGenerator.Feature.AUTO_CLOSE_JSON_CONTENT);
             generator.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);
             return new Writer(generator, path);
@@ -760,7 +760,7 @@ public class JsonStreams {
             this.path = path;
         }
 
-        /** Lê o corpo inteiro: entrega cada item da lista e guarda os outros campos para {@link #rest}. */
+        /** Reads the whole body: hands over each item of the list and keeps the other fields for {@link #rest}. */
         public <T> void forEach(Class<T> type, Consumer<T> each) {
             if (body == null) {
                 return;
@@ -781,7 +781,7 @@ public class JsonStreams {
             }
         }
 
-        /** O corpo sem a lista, depois de {@link #forEach}; {@code null} se não houve corpo. */
+        /** The body without the list, after {@link #forEach}; {@code null} if there was no body. */
         public <R> R rest(Class<R> type) {
             if (rest == null) {
                 return null;
@@ -807,7 +807,7 @@ public class JsonStreams {
                             try {
                                 each.accept(item);
                             } catch (RuntimeException e) {
-                                // Falha do mapeamento ou do hook, não da secundária: segue como está.
+                                // Failure of the mapping or the hook, not of the secondary API: propagate it as is.
                                 throw new ItemFailure(e);
                             }
                         }
@@ -829,13 +829,13 @@ public class JsonStreams {
                 try {
                     body.close();
                 } catch (IOException e) {
-                    // A resposta já foi lida (ou a requisição falhou por outro motivo).
+                    // The response was already read (or the request failed for another reason).
                 }
             }
         }
     }
 
-    /** Embrulha a falha de um item para ela não ser tratada como erro da secundária. */
+    /** Wraps an item's failure so it is not treated as an error of the secondary API. */
     private static final class ItemFailure extends RuntimeException {
 
         ItemFailure(RuntimeException cause) {
@@ -871,8 +871,8 @@ public class JsonStreams {
         }
 
         /**
-         * Fecha a lista e escreve o resto do corpo depois dela (D30): os campos de {@code body}
-         * fora do caminho da lista, do objeto mais interno para fora.
+         * Closes the list and writes the rest of the body after it (D30): the fields of
+         * {@code body} outside the list's path, from the innermost object outwards.
          */
         public void finish(Object body) {
             try {
@@ -900,7 +900,7 @@ public class JsonStreams {
 
         @Override
         public void close() {
-            // Nada a fechar: a saída é do Quarkus, e um corpo incompleto deve continuar incompleto.
+            // Nothing to close: the output belongs to Quarkus, and an incomplete body must stay incomplete.
         }
     }
 }
@@ -908,7 +908,7 @@ public class JsonStreams {
   );
 }
 
-/** Funções do catálogo de transformações (D10) que precisam de mais que uma expressão. */
+/** Functions of the transform catalog (D10) that need more than one expression. */
 function transformsClass(ctx: JavaContext): GeneratedFile {
   return source(
     ctx,
@@ -926,8 +926,8 @@ function transformsClass(ctx: JavaContext): GeneratedFile {
     ],
     `
 /**
- * Funções do catálogo de transformações (D10). Todas aceitam {@code null}: entrada nula dá saída
- * nula (a não ser em "Valor padrão" e "Primeiro não nulo", que existem para isso).
+ * Functions of the transform catalog (D10). All of them accept {@code null}: a null input gives a
+ * null output (except for "default" and "coalesce", which exist for that).
  */
 public final class Transforms {
 
@@ -937,8 +937,8 @@ public final class Transforms {
     }
 
     /**
-     * Converte um valor que pode não servir (texto para número, data, UUID…). A falha vira o erro
-     * de quem mandou o dado: a tabela de erros da secundária (D23) ou 400 para a requisição.
+     * Converts a value that may not fit (text to number, date, UUID…). A failure becomes the error
+     * of whoever sent the data: the secondary API's error table (D23), or 400 for the request.
      */
     public static <T, R> R convert(T value, Function<T, R> conversion, Function<RuntimeException, ApiException> failure) {
         if (value == null) {
@@ -953,7 +953,7 @@ public final class Transforms {
         }
     }
 
-    /** Só {@code true} e {@code false} (sem diferenciar maiúsculas); o resto é erro. */
+    /** Only {@code true} and {@code false} (case-insensitive); anything else is an error. */
     public static Boolean parseBoolean(String value) {
         String text = value.trim();
         if (text.equalsIgnoreCase("true")) {
@@ -962,20 +962,20 @@ public final class Transforms {
         if (text.equalsIgnoreCase("false")) {
             return Boolean.FALSE;
         }
-        throw new IllegalArgumentException("Não é booleano: " + value);
+        throw new IllegalArgumentException("Not a boolean: " + value);
     }
 
-    /** Número com {@code decimals} casas, sem notação científica. */
+    /** Number with {@code decimals} decimal places, without scientific notation. */
     public static String formatNumber(BigDecimal value, int decimals, RoundingMode rounding) {
         return value == null ? null : value.setScale(decimals, rounding).toPlainString();
     }
 
-    /** Data ou data/hora (em UTC, D24) no padrão do {@link DateTimeFormatter}. */
+    /** Date or date-time (in UTC, D24) in a {@link DateTimeFormatter} pattern. */
     public static String formatDate(TemporalAccessor value, String pattern) {
         return value == null ? null : FORMATTERS.computeIfAbsent(pattern, DateTimeFormatter::ofPattern).format(value);
     }
 
-    /** Junta os textos não nulos com o separador; tudo nulo dá {@code null}. */
+    /** Joins the non-null texts with the separator; all null gives {@code null}. */
     public static String concat(String separator, String... parts) {
         StringJoiner joiner = new StringJoiner(separator);
         boolean any = false;
@@ -988,7 +988,7 @@ public final class Transforms {
         return any ? joiner.toString() : null;
     }
 
-    /** O primeiro valor não nulo, ou {@code null}. */
+    /** The first non-null value, or {@code null}. */
     @SafeVarargs
     public static <T> T firstNonNull(T... values) {
         for (T value : values) {

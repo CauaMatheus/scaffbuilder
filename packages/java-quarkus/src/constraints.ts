@@ -1,4 +1,5 @@
-// Bean Validation a partir das restrições da spec (D36).
+// Bean Validation from the spec's constraints (D36).
+// The reasons returned here end up in warnings shown in the UI, so they stay in Portuguese.
 
 import type { ApiModel, TypeRef } from '@scaffbuilder/core';
 import type { ApiInfo, JavaContext } from './context.ts';
@@ -6,7 +7,7 @@ import { stringLiteral, type JavaFile } from './java.ts';
 
 const V = 'jakarta.validation.constraints';
 
-/** Construções de regex do JavaScript que o `java.util.regex` não aceita. */
+/** JavaScript regex constructs that `java.util.regex` does not accept. */
 function javaIncompatibility(pattern: string): string | undefined {
   if (pattern.includes('[^]')) return '[^] (qualquer caractere) não existe em Java';
   if (/\\u\{/.test(pattern)) return '\\u{...} não existe em Java';
@@ -17,10 +18,10 @@ function javaIncompatibility(pattern: string): string | undefined {
   return undefined;
 }
 
-/** Formatos cujo tipo Java já valida o valor; o `pattern` deles não vira `@Pattern`. */
+/** Formats whose Java type already validates the value; their `pattern` does not become `@Pattern`. */
 const PATTERN_FREE_FORMATS = new Set(['date', 'date-time', 'uuid']);
 
-/** Por que um `pattern` da spec não pode virar `@Pattern`, ou `undefined` se pode. */
+/** Why a spec `pattern` cannot become `@Pattern`, or `undefined` if it can. */
 function patternProblem(pattern: string): string | undefined {
   try {
     new RegExp(pattern, 'u');
@@ -30,7 +31,7 @@ function patternProblem(pattern: string): string | undefined {
   }
 }
 
-/** O `@Pattern` gerado é o `pattern` da spec sem mudança (nem ajustado, nem ignorado). */
+/** The generated `@Pattern` is the spec's `pattern` unchanged (neither adjusted nor ignored). */
 export function patternKeptAsIs(ref: TypeRef): boolean {
   if (ref.kind !== 'primitive' || ref.type !== 'string' || ref.constraints?.pattern === undefined) return true;
   const pattern = ref.constraints.pattern;
@@ -38,8 +39,8 @@ export function patternKeptAsIs(ref: TypeRef): boolean {
 }
 
 /**
- * Regex para `@Pattern`, que exige casar a string inteira. No OpenAPI o padrão casa em qualquer
- * posição; padrões sem `^...$` ficam entre `.*` para manter esse sentido.
+ * Regex for `@Pattern`, which must match the whole string. In OpenAPI the pattern matches at any
+ * position; patterns without `^...$` are wrapped in `.*` to keep that meaning.
  */
 export function javaPattern(pattern: string): string {
   const anchored = pattern.startsWith('^') && pattern.endsWith('$') && !pattern.endsWith('\\$');
@@ -53,8 +54,8 @@ function decimal(value: number): string {
 }
 
 /**
- * Anotações de um campo. `where` só serve para a mensagem de aviso quando um `pattern` não
- * pode ser usado em Java.
+ * Annotations of a field. `where` is only used in the warning message when a `pattern` cannot
+ * be used in Java.
  */
 export function constraintAnnotations(
   ctx: JavaContext,
@@ -86,7 +87,7 @@ export function constraintAnnotations(
       if (c.minimum !== undefined) annotations.push(`@${file.use(`${V}.Min`)}(${c.minimum}L)`);
       if (c.maximum !== undefined) annotations.push(`@${file.use(`${V}.Max`)}(${c.maximum}L)`);
     } else if (ref.type === 'integer' || ref.type === 'number') {
-      // Limites exclusivos (ou não inteiros) usam @DecimalMin/@DecimalMax, que guardam o valor da spec (D36, D47).
+      // Exclusive (or non-integer) bounds use @DecimalMin/@DecimalMax, which keep the spec's value (D36, D47).
       if (c.minimum !== undefined) {
         annotations.push(`@${file.use(`${V}.DecimalMin`)}(value = "${decimal(c.minimum)}"${c.exclusiveMinimum ? ', inclusive = false' : ''})`);
       }
@@ -104,7 +105,7 @@ export function constraintAnnotations(
   return annotations;
 }
 
-/** O campo contém DTOs (objeto, união ou lista/mapa deles): a validação precisa descer (`@Valid`). */
+/** The field holds DTOs (object, union, or a list/map of them): validation must cascade (`@Valid`). */
 function cascades(model: ApiModel, ref: TypeRef): boolean {
   if (ref.kind === 'array') return cascades(model, ref.items);
   if (ref.kind === 'map') return cascades(model, ref.values);
@@ -114,8 +115,8 @@ function cascades(model: ApiModel, ref: TypeRef): boolean {
 }
 
 /**
- * Tipo Java de um campo com as anotações dos itens de listas e mapas: restrições de valores
- * simples (`List<@Size(max = 3) String>`) e `@Valid` para itens que são DTOs (`List<@Valid XDTO>`).
+ * Java type of a field with the annotations of list and map items: constraints on simple values
+ * (`List<@Size(max = 3) String>`) and `@Valid` for items that are DTOs (`List<@Valid XDTO>`).
  */
 export function annotatedType(ctx: JavaContext, api: ApiInfo, ref: TypeRef, file: JavaFile, where: string, param = false): string {
   if (ref.kind !== 'array' && ref.kind !== 'map') return ctx.javaType(api, ref, file, param);

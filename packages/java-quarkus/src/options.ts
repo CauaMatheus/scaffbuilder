@@ -1,4 +1,4 @@
-// Opções do alvo Java/Quarkus, guardadas no arquivo de projeto (D34).
+// Options of the Java/Quarkus target, stored in the project file (D34).
 
 import type { GenerationPlan } from '@scaffbuilder/core';
 import { isReserved, packageSegment } from './java.ts';
@@ -8,13 +8,13 @@ export type PackageLayout = 'layer' | 'feature';
 export interface JavaOptions {
   groupId: string;
   artifactId: string;
-  /** Pacote raiz do código gerado. */
+  /** Root package of the generated code. */
   basePackage: string;
-  /** Organização dos pacotes (D21). */
+  /** Package layout (D21). */
   layout: PackageLayout;
-  /** Inclui `pom.xml`, `application.properties`, README etc. (D4): marque só na primeira geração. */
+  /** Includes `pom.xml`, `application.properties`, README etc. (D4): tick it only on the first generation. */
   includeInitialFiles: boolean;
-  /** Observabilidade (D37). */
+  /** Observability (D37). */
   observability: 'opentelemetry' | 'none';
 }
 
@@ -51,7 +51,7 @@ export function normalizeJavaOptions(raw: unknown, plan: GenerationPlan): JavaOp
 
 const PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 
-/** Problemas nas opções; cada um impede a geração. */
+/** Problems in the options, shown in the UI; each one blocks generation. */
 export function optionProblems(options: JavaOptions): string[] {
   const problems: string[] = [];
   const validPackage = (value: string) => PACKAGE.test(value) && !value.split('.').some(isReserved);

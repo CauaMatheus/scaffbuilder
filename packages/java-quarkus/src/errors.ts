@@ -1,5 +1,6 @@
-// Envelope de erro da principal (D23): monta o tipo de erro mais usado nas respostas de erro da
-// spec, preenchendo os campos que se parecem com código, título, detalhe e data/hora.
+// Error envelope of the main API (D23): builds the error type most used in the spec's error
+// responses, filling the fields that look like a code, title, detail and date-time.
+// The field-name patterns include Portuguese names on purpose: they match the specs' fields.
 
 import type { GeneratedFile, TypeRef } from '@scaffbuilder/core';
 import type { JavaContext } from './context.ts';
@@ -42,7 +43,7 @@ export function errorResponsesFile(ctx: JavaContext): GeneratedFile {
     if (!dto || depth > 4 || (dto.form !== 'record' && dto.form !== 'class')) return undefined;
     const args = dto.properties.map((p) => value(p.type, p.json, depth));
     if (args.every((a) => a === undefined)) return undefined;
-    const lines = args.map((a, i) => `${a ?? 'null'}${a === undefined && dto.properties[i]!.required ? ` /* TODO: ${dto.properties[i]!.json} obrigatório */` : ''}`);
+    const lines = args.map((a, i) => `${a ?? 'null'}${a === undefined && dto.properties[i]!.required ? ` /* TODO: ${dto.properties[i]!.json} is required */` : ''}`);
     const pad = ' '.repeat(12 + depth * 4);
     return `new ${file.use(dto.ref.fqn)}(\n${lines.map((l) => `${pad}${l}`).join(',\n')})`;
   };
@@ -50,14 +51,14 @@ export function errorResponsesFile(ctx: JavaContext): GeneratedFile {
   let body = errorType ? build(errorType, 0) : undefined;
   let description: string;
   if (body) {
-    description = `no formato ${errorType}, o tipo de erro mais usado pela spec da principal`;
+    description = `shaped as ${errorType}, the error type the main API's spec uses most`;
   } else {
     ctx.warnOnce('error-envelope', errorType
       ? `O envelope de erro ${errorType} não tem campos de código, título ou detalhe reconhecíveis; a resposta de erro sai como {"code", "message"}.`
       : 'A spec da principal não declara um corpo de erro; a resposta de erro sai como {"code", "message"}.');
     const map = file.use('java.util.Map');
     body = `${map}.of("code", error.code(), "message", error.detail())`;
-    description = 'como {"code", "message"}, porque a spec da principal não tem um envelope de erro reconhecível';
+    description = 'shaped as {"code", "message"}, because the main API\'s spec has no recognizable error envelope';
   }
 
   const applicationScoped = file.use('jakarta.enterprise.context.ApplicationScoped');
@@ -67,8 +68,8 @@ export function errorResponsesFile(ctx: JavaContext): GeneratedFile {
     'ErrorResponses',
     file,
     `/**
- * Corpo das respostas de erro da principal (D23), ${description}.
- * Para mudar, crie em src/main um bean que estenda esta classe.
+ * Body of the main API's error responses (D23), ${description}.
+ * To change it, create a bean in src/main that extends this class.
  */
 @${applicationScoped}
 @${defaultBean}

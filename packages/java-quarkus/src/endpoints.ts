@@ -1,5 +1,5 @@
-// Resources da principal (D11, D12, D16, D36): um por grupo, só recebem a requisição, validam a
-// entrada, conferem os escopos e chamam o service.
+// Resources of the main API (D11, D12, D16, D36): one per group; they only receive the request,
+// validate the input, check the scopes and call the service.
 
 import { contextFields, type ArtifactGenerator, type GeneratedFile, type OperationModel } from '@scaffbuilder/core';
 import { annotatedType, constraintAnnotations } from './constraints.ts';
@@ -16,7 +16,7 @@ const MAX_LINE = 110;
 const HTTP_METHODS: Record<string, string> = { get: 'GET', post: 'POST', put: 'PUT', delete: 'DELETE', patch: 'PATCH', head: 'HEAD', options: 'OPTIONS' };
 const PARAM_ANNOTATION = { path: 'PathParam', query: 'QueryParam', header: 'HeaderParam' } as const;
 
-/** Alternativas de escopos exigidos (D13), ou `undefined` se a operação aceita requisição anônima. */
+/** Alternatives of required scopes (D13), or `undefined` if the operation accepts anonymous requests. */
 function scopeAlternatives(ctx: JavaContext, operation: OperationModel): string[][] | undefined {
   if (!ctx.principalOidc || operation.security.length === 0) return undefined;
   if (operation.security.some((r) => r.schemes.length === 0)) return undefined;
@@ -24,8 +24,8 @@ function scopeAlternatives(ctx: JavaContext, operation: OperationModel): string[
 }
 
 /**
- * Arquivo do record de parâmetros de uma operação (D49), que o Quarkus preenche de cada lugar
- * (`@BeanParam`). Leva a validação (D36) e a documentação (D47) de cada parâmetro.
+ * File of an operation's parameters record (D49), which Quarkus fills from each location
+ * (`@BeanParam`). It carries the validation (D36) and documentation (D47) of each parameter.
  */
 function paramsRecordFile(ctx: JavaContext, group: GroupInfo, sig: EndpointSignature, record: ParamsRecord): GeneratedFile {
   const file = new JavaFile(record.ref.pkg);
@@ -43,8 +43,8 @@ function paramsRecordFile(ctx: JavaContext, group: GroupInfo, sig: EndpointSigna
       .join('\n');
   });
   const body = `/**
- * Parâmetros de path, query e header de ${sig.operation.operationId}, lidos pelo Quarkus (@BeanParam)
- * e validados antes de chegar ao ${group.service.name} (D36).
+ * Path, query and header parameters of ${sig.operation.operationId}, read by Quarkus (@BeanParam)
+ * and validated before reaching ${group.service.name} (D36).
  */
 public record ${record.ref.name}(
 ${parts.join(',\n\n')}
@@ -68,7 +68,7 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile[] {
     const operation = sig.operation;
     const verb = HTTP_METHODS[operation.method];
     if (!verb) ctx.warnOnce(`verb-principal-${operation.operationId}`, `O método HTTP ${operation.method.toUpperCase()} de ${operation.operationId} não é suportado.`);
-    // Resumo e descrição ficam no @Operation, que vira a documentação (D47), em vez de um Javadoc.
+    // Summary and description go in @Operation, which becomes the documentation (D47), instead of a Javadoc.
     const lines: string[] = [];
     lines.push(`    @${file.use(`${RS}.${verb ?? 'GET'}`)}`, `    @${file.use(`${RS}.Path`)}(${stringLiteral(operation.path)})`);
     if (sig.response) lines.push(`    @${file.use(`${RS}.Produces`)}(${json})`);
@@ -77,10 +77,10 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile[] {
     if (alternatives) lines.push(`    @${file.use('io.quarkus.security.Authenticated')}`);
     if (operation.deprecated) lines.push('    @Deprecated');
     lines.push(...renderLines(operationAnnotations(ctx, operation, file), '    '));
-    // A documentação do corpo fica no método, para a assinatura só ter o que o Java usa (D47).
+    // The body's documentation goes on the method, so the signature only has what Java uses (D47).
     if (sig.body) lines.push(`    ${render(requestBodyAnnotation(ctx, operation.requestBody!, file), '    ')}`);
 
-    // Path, query e header chegam num record (@BeanParam); o corpo e o UriInfo, à parte.
+    // Path, query and header arrive in a record (@BeanParam); the body and the UriInfo, separately.
     const record = paramsRecord(ctx, operation.operationId);
     if (record) extra.push(paramsRecordFile(ctx, group, sig, record));
     const params: string[] = [];
@@ -112,7 +112,7 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile[] {
     body.push(`        ${file.use(ctx.shared('RequestContext').fqn)} context = requestContexts.create(uriInfo, ${map}.of(${bases.join(', ')}));`);
     const args = ['context', ...(record ? ['params'] : []), ...(sig.body ? [sig.body.java] : [])];
     body.push(`        return service.${sig.name}(${args.join(', ')});`);
-    // Com streaming (D30) o corpo é escrito item a item; a documentação continua no @APIResponse.
+    // With streaming (D30) the body is written item by item; the documentation stays in @APIResponse.
     const response = !sig.response ? 'Void' : streamingPlan(ctx, endpoint) ? file.use(`${RS}.core.StreamingOutput`) : ctx.javaType(principal, sig.response, file);
     const header = `    public ${restResponse}<${response}> ${sig.name}(`;
     const signature =
@@ -131,8 +131,8 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile[] {
   if (needsScopes) fields.push(`    @${inject}\n    ${file.use(ctx.shared('Scopes').fqn)} scopes;`);
 
   const body = `/**
- * Endpoints do grupo ${group.plan.name} de ${principal.title}. Validam a entrada (D36), conferem os
- * escopos do token (D12) e delegam ao ${group.service.name}.
+ * Endpoints of the ${group.plan.name} group of ${principal.title}. They validate the input (D36),
+ * check the token's scopes (D12) and delegate to ${group.service.name}.
  */
 @${file.use(`${RS}.Path`)}("/")
 @${file.use('io.smallrye.common.annotation.RunOnVirtualThread')}

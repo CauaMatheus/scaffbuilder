@@ -1,5 +1,5 @@
-// Expressões Java para as ligações de um fluxo: de onde vem um valor (origem), como ele chega ao
-// tipo do destino (conversão) e as condições das chamadas. Usado pelo service e pelo mapper.
+// Java expressions for a flow's links: where a value comes from (source), how it reaches the
+// target's type (conversion) and the call guards. Used by the service and the mapper.
 
 import {
   childrenOf,
@@ -23,44 +23,50 @@ import { JavaFile, stringLiteral } from './java.ts';
 import { enumConstants } from './models.ts';
 import { transformValue } from './transforms.ts';
 
-/** Lista sendo percorrida: dentro dela, campos de item começam de `item`. */
+/** List being iterated: inside it, item fields start from `item`. */
 export interface Frame {
   node: string;
-  /** Campo da lista, como `res:body.contas`. */
+  /** Field of the list, such as `res:body.contas`. */
   list: string;
   item: string;
-  /** Chave de uso (para saber que parâmetros um método precisa). */
+  /** Usage key (to know which parameters a method needs). */
   key: string;
 }
 
 export interface Scope {
-  /** Resposta de cada chamada disponível: expressão e chave de uso. */
+  /** Response of each available call: expression and usage key. */
   calls: Map<string, { expr: string; key: string }>;
-  /** Parâmetros de entrada (`query.page`) e o corpo (`body`): variável. */
+  /** Input parameters (`query.page`) and the body (`body`): variable. */
   inputs: Map<string, string>;
   frames: Frame[];
-  /** Listas abertas, para nomear as variáveis de item. */
+  /** Open lists, to name the item variables. */
   depth: number;
+}
+
+/** Why a value comes out as `null`: in English for the generated code, in Portuguese for the UI. */
+export interface TodoReason {
+  code: string;
+  ui: string;
 }
 
 export interface Value {
   expr: string;
   type: TypeRef;
   api: ApiInfo;
-  /** Parâmetro de path, query ou header (onde `date-time` é `String`). */
+  /** Path, query or header parameter (where `date-time` is `String`). */
   param?: boolean;
   /**
-   * Nó de onde o dado veio (`input`, `context` ou o id de uma chamada). Decide quem responde por
-   * um valor que a conversão não consegue ler: a secundária (D23) ou 400 para a requisição (D10).
+   * Node the data came from (`input`, `context` or a call id). Decides who answers for a value the
+   * conversion cannot read: the secondary API (D23) or 400 for the request (D10).
    */
   origin?: string;
 }
 
-/** Métodos de conversão estrutural (objeto inteiro entre APIs), gerados no mapper do grupo. */
+/** Structural conversion methods (a whole object between APIs), generated in the group's mapper. */
 export class Helpers {
   readonly methods = new Map<string, { name: string; code: string }>();
   readonly names = new NameRegistry();
-  /** Arquivo do mapper, onde os métodos ficam (e os imports deles). */
+  /** File of the mapper, where the methods live (and their imports). */
   readonly file: JavaFile;
 
   constructor(file: JavaFile) {
@@ -89,14 +95,14 @@ const NUMERIC_WIDENING: Record<string, Record<string, (v: string, file: JavaFile
 
 const TO_STRING = new Set(['LocalDate', 'UUID', 'Integer', 'Long', 'Double', 'Float', 'Boolean']);
 
-/** A mesma regra de falha escrita no arquivo do mapper (os imports são por arquivo). */
+/** The same failure rule written in the mapper's file (imports are per file). */
 function failureIn(x: Expressions, failure: string): string {
   const [owner, method] = failure.split('::');
   const fqn = owner === 'ApiException' ? x.ctx.shared('ApiException').fqn : x.ctx.clients.find((c) => c.errors.name === owner)?.errors.fqn;
   return fqn ? `${x.file.use(fqn)}::${method}` : failure;
 }
 
-/** Conversões que podem falhar, do tipo Java de origem para o de destino; `t` é o valor (D45). */
+/** Conversions that may fail, from the source Java type to the target's; `t` is the value (D45). */
 function failingConversion(x: Expressions, from: string, to: string, target: TypeRef, targetApi: ApiInfo): string | undefined {
   const f = x.file;
   const big = () => f.use('java.math.BigDecimal');
@@ -126,7 +132,7 @@ function failingConversion(x: Expressions, from: string, to: string, target: Typ
     if (dto?.form === 'enum' && (dto.type as EnumType).base === 'string') return `${f.use(dto.ref.fqn)}.fromValue(t)`;
     return undefined;
   }
-  // Funções, para só registrar o import de BigDecimal quando a conversão é usada.
+  // Functions, so the BigDecimal import is only registered when the conversion is used.
   const narrowing: Record<string, Record<string, () => string>> = {
     BigDecimal: { Integer: () => 't.intValueExact()', Long: () => 't.longValueExact()', Double: () => 't.doubleValue()', Float: () => 't.floatValue()' },
     Long: { Integer: () => 'Math.toIntExact(t)' },
@@ -142,7 +148,7 @@ function ownerName(ref: TypeRef): string | undefined {
   return ref.kind === 'named' ? ref.name : undefined;
 }
 
-/** Cadeia de campos da raiz até `path`. */
+/** Chain of fields from the root to `path`. */
 export function fieldChain(model: ApiInfo['model'], operation: OperationModel, side: 'req' | 'res', path: string): FieldInfo[] | undefined {
   const chain: FieldInfo[] = [];
   let current = fieldRoots(operation, side).find((r) => r.path === path || isAncestorPath(r.path, path));
@@ -162,7 +168,7 @@ export class Expressions {
   readonly file: JavaFile;
   readonly mapper: ClassRef;
   readonly helpers: Helpers;
-  /** Chaves das origens usadas (`context`, `input:query.page`, `call:call-1`, `loop:loop-1`, `item`). */
+  /** Keys of the sources in use (`context`, `input:query.page`, `call:call-1`, `loop:loop-1`, `item`). */
   readonly used = new Set<string>();
   private readonly principalOperation: OperationModel;
 
@@ -179,12 +185,16 @@ export class Expressions {
     return this.file.use(this.ctx.shared('Nulls').fqn);
   }
 
-  todo(reason: string, where: string): string {
-    this.ctx.warnOnce(`todo-${this.endpoint.operationId}-${where}-${reason}`, `${this.endpoint.operationId}: ${where} sai null no código gerado (${reason}).`);
-    return `null /* TODO: ${reason.replace(/\*\//g, '* /')} */`;
+  /**
+   * `null` with a TODO in the generated code, plus a warning in the UI. The reason comes in English
+   * for the code and in Portuguese for the UI.
+   */
+  todo(reason: TodoReason, where: string): string {
+    this.ctx.warnOnce(`todo-${this.endpoint.operationId}-${where}-${reason.code}`, `${this.endpoint.operationId}: ${where} sai null no código gerado (${reason.ui}).`);
+    return `null /* TODO: ${reason.code.replace(/\*\//g, '* /')} */`;
   }
 
-  /** API e operação de um nó do fluxo. */
+  /** API and operation of a flow node. */
   node(node: string): { api: ApiInfo; operation: OperationModel } | undefined {
     if (node === FIXED_NODES.input || node === FIXED_NODES.output || node === FIXED_NODES.context) {
       return { api: this.ctx.principal, operation: this.principalOperation };
@@ -195,11 +205,11 @@ export class Expressions {
     return api && operation ? { api, operation } : undefined;
   }
 
-  /** Expressão Java que lê um campo de origem, ou `undefined` (com aviso) se não der. */
+  /** Java expression that reads a source field, or `undefined` (with a warning) if it can't. */
   source(ref: FieldRef, scope: Scope, where: string): Value | string {
     const principal = this.ctx.principal;
     const { side, path } = splitFieldId(ref.field);
-    // Saída de uma transformação (D10): calculada aqui, no escopo de quem usa.
+    // Output of a transform (D10): computed here, in the scope of whoever uses it.
     if (this.endpoint.flow.transforms.some((t) => t.id === ref.node)) return transformValue(this, ref.node, scope, where);
     if (ref.node === FIXED_NODES.context) {
       this.used.add('context');
@@ -209,12 +219,12 @@ export class Expressions {
       if (path.startsWith('token.scope.')) {
         return { expr: `context.scope(${stringLiteral(path.slice('token.scope.'.length))})`, type, api: principal, origin: 'context' };
       }
-      return this.todo(`campo de contexto desconhecido ${path}`, where);
+      return this.todo({ code: `unknown context field ${path}`, ui: `campo de contexto desconhecido ${path}` }, where);
     }
     const info = this.node(ref.node);
-    if (!info || (side !== 'req' && side !== 'res')) return this.todo(`origem ${ref.node} desconhecida`, where);
+    if (!info || (side !== 'req' && side !== 'res')) return this.todo({ code: `unknown source ${ref.node}`, ui: `origem ${ref.node} desconhecida` }, where);
     const chain = fieldChain(info.api.model, info.operation, side, path);
-    if (!chain) return this.todo(`campo ${ref.field} não existe`, where);
+    if (!chain) return this.todo({ code: `field ${ref.field} does not exist`, ui: `campo ${ref.field} não existe` }, where);
 
     let expr: string | undefined;
     let start = 1;
@@ -234,17 +244,17 @@ export class Expressions {
       const root = chain[0]!;
       if (ref.node === FIXED_NODES.input) {
         const variable = scope.inputs.get(root.path);
-        if (!variable) return this.todo(`entrada ${root.path} indisponível`, where);
+        if (!variable) return this.todo({ code: `input ${root.path} is not available`, ui: `entrada ${root.path} indisponível` }, where);
         this.used.add(`input:${root.path}`);
         expr = variable;
         param = root.path !== 'body';
       } else if (root.path === 'body') {
         const call = scope.calls.get(ref.node);
-        if (!call) return this.todo(`resposta de ${ref.node} indisponível aqui`, where);
+        if (!call) return this.todo({ code: `response of ${ref.node} is not available here`, ui: `resposta de ${ref.node} indisponível aqui` }, where);
         this.used.add(call.key);
         expr = call.expr;
       } else {
-        return this.todo('headers de resposta de secundárias ainda não são gerados', where);
+        return this.todo({ code: 'response headers of secondary APIs are not generated yet', ui: 'headers de resposta de secundárias ainda não são gerados' }, where);
       }
     }
 
@@ -253,19 +263,24 @@ export class Expressions {
       const step = chain[i]!;
       const relation = step.path.slice(parent.path.length);
       const itemStep = relation.startsWith('[]');
-      if (itemStep && i !== start) return this.todo(`${ref.field} é campo de item fora de um "Para cada" ou de uma lista pareada`, where);
+      if (itemStep && i !== start) return this.todo({ code: `${ref.field} is an item field outside a for-each or a paired list`, ui: `${ref.field} é campo de item fora de um "Para cada" ou de uma lista pareada` }, where);
       if (relation === '[]' || relation.startsWith('{}')) {
-        return this.todo(relation === '[]' ? 'item de lista fora de uma lista pareada' : 'valores de mapa ainda não são gerados', where);
+        return this.todo(
+          relation === '[]'
+            ? { code: 'list item outside a paired list', ui: 'item de lista fora de uma lista pareada' }
+            : { code: 'map values are not generated yet', ui: 'valores de mapa ainda não são gerados' },
+          where,
+        );
       }
       if (relation.startsWith('<')) {
         const variant = step.type.kind === 'named' ? info.api.dtos.get(step.type.name) : undefined;
-        if (!variant) return this.todo(`variante ${step.label} sem classe`, where);
+        if (!variant) return this.todo({ code: `variant ${step.label} has no class`, ui: `variante ${step.label} sem classe` }, where);
         expr = `${this.nulls}.as(${expr}, ${this.file.use(variant.ref.fqn)}.class)`;
         continue;
       }
       const owner = ownerName(parent.type);
       const property = owner ? this.ctx.property(info.api, owner, step.label) : undefined;
-      if (!property) return this.todo(`propriedade ${step.label} fora do DTO`, where);
+      if (!property) return this.todo({ code: `property ${step.label} is not in the DTO`, ui: `propriedade ${step.label} fora do DTO` }, where);
       expr = `${this.nulls}.get(${expr}, v -> v.${property.java}())`;
       param = false;
     }
@@ -273,28 +288,29 @@ export class Expressions {
     return { expr, type: last.type, api: info.api, ...(param ? { param } : {}), origin: ref.node };
   }
 
-  /** Quem responde por um valor de `origin` que não pôde ser convertido: a secundária ou 400. */
+  /** Who answers for a value from `origin` that could not be converted: the secondary API or 400. */
   failure(origin: string | undefined): string {
     const call = origin ? this.endpoint.calls.find((c) => c.id === origin) : undefined;
     const client = call ? this.ctx.client(call.apiId) : undefined;
     return client ? `${this.file.use(client.errors.fqn)}::failure` : `${this.file.use(this.ctx.shared('ApiException').fqn)}::invalidInput`;
   }
 
-  /** `Transforms.convert(valor, t -> conversão, falha)`: a conversão que pode falhar, com o erro certo. */
+  /** `Transforms.convert(value, t -> conversion, failure)`: the conversion that may fail, with the right error. */
   fallible(value: Value, conversion: string, failure = this.failure(value.origin)): string {
     this.ctx.useShared('Transforms');
     return `${this.file.use(this.ctx.shared('Transforms').fqn)}.convert(${value.expr}, t -> ${conversion}, ${failure})`;
   }
 
-  /** Nome do tipo Java de um valor, sem registrar import (para comparar tipos). */
+  /** Name of a value's Java type, without registering an import (to compare types). */
   typeKey(api: ApiInfo, ref: TypeRef, param = false): string {
-    return this.ctx.javaType(api, ref, new JavaFile('scaffbuilder.chave'), param);
+    return this.ctx.javaType(api, ref, new JavaFile('scaffbuilder.key'), param);
   }
 
   /**
-   * Converte o valor para o tipo do destino (D45): sem perda quando dá, e lendo o valor quando ele
-   * vem como texto (número, data, UUID, enum) ou estreitando números. Essas podem falhar, e a falha
-   * vira erro de quem mandou o dado. O que não converte sozinho sai `null` com TODO.
+   * Converts the value to the target's type (D45): losslessly when possible, and parsing the value
+   * when it comes as text (number, date, UUID, enum) or narrowing numbers. Those may fail, and the
+   * failure becomes an error of whoever sent the data. What does not convert by itself comes out as
+   * `null` with a TODO.
    */
   convert(value: Value, target: TypeRef, targetApi: ApiInfo, where: string, targetParam = false, depth = 0, failure?: string): string {
     const source = this.typeKey(value.api, value.type, value.param ?? false);
@@ -322,7 +338,13 @@ export class Expressions {
       if (from.base === to.base && from.values.every((x) => to.values.includes(x))) {
         return map(`${this.file.use(targetDto.ref.fqn)}.fromValue(${v}.value())`);
       }
-      return this.todo(`os valores de ${sourceDto.ref.name} e ${targetDto.ref.name} são diferentes e precisam de uma tabela de valores (D42)`, where);
+      return this.todo(
+        {
+          code: `the values of ${sourceDto.ref.name} and ${targetDto.ref.name} differ and need a value table (D42)`,
+          ui: `os valores de ${sourceDto.ref.name} e ${targetDto.ref.name} são diferentes e precisam de uma tabela de valores (D42)`,
+        },
+        where,
+      );
     }
     if (value.type.kind === 'array' && target.kind === 'array') {
       const x = depth === 0 ? 'x' : `x${depth + 1}`;
@@ -342,12 +364,12 @@ export class Expressions {
       const method = this.structural(value.api, sourceDto.type.name, targetApi, targetDto.type.name, where, failure ?? this.failure(value.origin));
       return `${this.file.use(this.mapper.fqn)}.${method}(${value.expr})`;
     }
-    return this.todo(`converter ${source} em ${destination} precisa de uma transformação (D10)`, where);
+    return this.todo({ code: `converting ${source} to ${destination} needs a transform (D10)`, ui: `converter ${source} em ${destination} precisa de uma transformação (D10)` }, where);
   }
 
-  /** Método estático no mapper que copia um objeto de outra API casando as propriedades pelo nome no JSON (D8). */
+  /** Static method in the mapper that copies an object from another API, matching the properties by JSON name (D8). */
   private structural(sourceApi: ApiInfo, sourceName: string, targetApi: ApiInfo, targetName: string, where: string, failure: string): string {
-    // Um método por origem do dado: uma falha de leitura dentro do objeto segue a mesma regra.
+    // One method per data source: a read failure inside the object follows the same rule.
     const key = `${sourceApi.apiId}:${sourceName}->${targetApi.apiId}:${targetName}|${failure}`;
     const existing = this.helpers.methods.get(key);
     if (existing) return existing.name;
@@ -360,12 +382,12 @@ export class Expressions {
     const nested = new Expressions(this.ctx, this.endpoint, mapperFile, this.mapper, this.helpers);
     const args = targetDto.properties.map((tp) => {
       const sp = sourceDto.properties.find((p) => p.json === tp.json);
-      if (!sp) return tp.required ? `null /* TODO: ${tp.json} não existe em ${sourceName} */` : 'null';
+      if (!sp) return tp.required ? `null /* TODO: ${tp.json} does not exist in ${sourceName} */` : 'null';
       return nested.convert({ expr: `source.${sp.java}()`, type: sp.type, api: sourceApi }, tp.type, targetApi, `${where}.${tp.json}`, false, 1, failureIn(nested, failure));
     });
     const sourceClass = mapperFile.use(sourceDto.ref.fqn);
     const targetClass = mapperFile.use(targetDto.ref.fqn);
-    entry.code = `    /** ${sourceDto.type.name} (${sourceApi.title}) → ${targetDto.type.name}, casando as propriedades pelo nome no JSON. */
+    entry.code = `    /** ${sourceDto.type.name} (${sourceApi.title}) → ${targetDto.type.name}, matching the properties by JSON name. */
     public static ${targetClass} ${name}(${sourceClass} source) {
         if (source == null) {
             return null;
@@ -393,10 +415,10 @@ export class Expressions {
     return stringLiteral(value);
   }
 
-  /** Expressão booleana da condição de uma chamada (D9). */
+  /** Boolean expression of a call guard (D9). */
   guard(guard: Guard, scope: Scope, where: string): string {
     const value = this.source(guard.field, scope, where);
-    if (typeof value === 'string') return 'false /* TODO: condição sem campo */';
+    if (typeof value === 'string') return 'false /* TODO: guard without a field */';
     const guards = this.file.use(this.ctx.shared('Guards').fqn);
     const java = this.typeKey(value.api, value.type, value.param ?? false);
     const comparable = java === 'String' || java === 'Integer' || java === 'Long' || java === 'Double' || java === 'Float' || java === 'BigDecimal' || java === 'Boolean' ||

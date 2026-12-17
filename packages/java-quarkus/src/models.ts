@@ -1,5 +1,5 @@
-// DTOs e enums (D18, D24, D36): records por padrão, classes só com herança, interfaces para
-// uniões (`oneOf`), enums de verdade.
+// DTOs and enums (D18, D24, D36): records by default, classes only with inheritance, interfaces
+// for unions (`oneOf`), real enums.
 
 import type { ArtifactGenerator, EnumType, GeneratedFile, UnionType } from '@scaffbuilder/core';
 import { annotatedType, constraintAnnotations } from './constraints.ts';
@@ -47,23 +47,23 @@ function implementsClause(api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
 }
 
 /**
- * Javadoc e anotações do tipo. Na principal, a descrição vai no `@Schema` da documentação (D47);
- * nas secundárias, no Javadoc.
+ * Javadoc and annotations of the type. In the main API, the description goes in the
+ * documentation's `@Schema` (D47); in the secondary APIs, in the Javadoc.
  */
 function classAnnotations(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile): string {
   if (api.role === 'server') {
     const schema = typeSchema(ctx, dto, file);
     return schema ? `${render(schema, '')}\n` : javadoc(dto.type.description);
   }
-  // Clients: a projeção (D31) e campos novos nas respostas não podem quebrar a leitura.
+  // Clients: the projection (D31) and new fields in the responses must not break reading.
   const ignoreUnknown = dto.form === 'record' || dto.form === 'class' ? `@${file.use(`${JACKSON}.JsonIgnoreProperties`)}(ignoreUnknown = true)\n` : '';
   return `${javadoc(dto.type.description)}${ignoreUnknown}`;
 }
 
 interface Component {
-  /** Uma anotação por linha (D36, D47). */
+  /** One annotation per line (D36, D47). */
   annotations: string[];
-  /** `Tipo nome`, com as anotações de uso de tipo (`List<@Valid ItemDTO>`). */
+  /** `Type name`, with the type-use annotations (`List<@Valid ItemDTO>`). */
   declaration: string;
 }
 
@@ -72,7 +72,7 @@ function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile
     const where = `${api.title} › ${dto.type.name}.${p.json}`;
     const annotations: string[] = [];
     if (forceJsonProperty || p.java !== p.json) annotations.push(`@${file.use(`${JACKSON}.JsonProperty`)}(${stringLiteral(p.json)})`);
-    // Documentação só nos DTOs da principal, que formam o contrato exposto (D47).
+    // Documentation only on the main API's DTOs, which form the exposed contract (D47).
     const schema = api.role === 'server' ? propertySchema(ctx, p, file) : undefined;
     if (schema) annotations.push(render(schema, '    '));
     annotations.push(...constraintAnnotations(ctx, api.model, p.type, p.required, file, where));
@@ -80,7 +80,7 @@ function components(ctx: JavaContext, api: ApiInfo, dto: DtoInfo, file: JavaFile
   });
 }
 
-/** Propriedades separadas por uma linha em branco, cada anotação na sua linha. */
+/** Properties separated by a blank line, each annotation on its own line. */
 function componentLines(parts: Component[], indent: string, declaration: (c: Component) => string, separator: string): string {
   return parts.map((c) => [...c.annotations, declaration(c)].map((line) => `${indent}${line}`).join('\n')).join(`${separator}\n\n`);
 }
@@ -147,10 +147,10 @@ function enumBody(dto: DtoInfo, type: EnumType, file: JavaFile, annotations: str
   const fromString =
     type.base === 'string'
       ? ''
-      : `\n\n    /** Usado pelo JAX-RS para converter parâmetros. */\n    public static ${name} fromString(String value) {\n        return fromValue(${valueType}.valueOf(value));\n    }`;
+      : `\n\n    /** Used by JAX-RS to convert parameters. */\n    public static ${name} fromString(String value) {\n        return fromValue(${valueType}.valueOf(value));\n    }`;
   const stringFactory =
     type.base === 'string'
-      ? `\n\n    /** Usado pelo JAX-RS para converter parâmetros. */\n    public static ${name} fromString(String value) {\n        return fromValue(value);\n    }`
+      ? `\n\n    /** Used by JAX-RS to convert parameters. */\n    public static ${name} fromString(String value) {\n        return fromValue(value);\n    }`
       : '';
   return `${annotations}public enum ${name} {
 ${list.length > 0 ? `${list};` : '    ;'}
@@ -166,7 +166,7 @@ ${list.length > 0 ? `${list};` : '    ;'}
         return value;
     }
 
-    /** Valor fora do enum é rejeitado (D42). */
+    /** A value outside the enum is rejected (D42). */
     @${file.use(`${JACKSON}.JsonCreator`)}
     public static ${name} fromValue(${valueType} value) {
         for (${name} item : values()) {
@@ -174,7 +174,7 @@ ${list.length > 0 ? `${list};` : '    ;'}
                 return item;
             }
         }
-        throw new IllegalArgumentException("Valor fora do enum ${name}: " + value);
+        throw new IllegalArgumentException("Value outside the enum ${name}: " + value);
     }${stringFactory}${fromString}
 
     @Override

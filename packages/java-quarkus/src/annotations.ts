@@ -1,10 +1,10 @@
-// Anotações Java com valores aninhados (`@A(x = @B(...), y = {...})`), escritas numa linha quando
-// cabem e, quando não, com um atributo por linha. Textos com quebra de linha viram text blocks.
+// Java annotations with nested values (`@A(x = @B(...), y = {...})`), written on one line when
+// they fit and, otherwise, with one attribute per line. Texts with line breaks become text blocks.
 
 import { stringLiteral } from './java.ts';
 
 export type JValue =
-  /** Valor já escrito em Java: `true`, `10`, `SchemaType.STRING`, `ContaDTO.class`. */
+  /** Value already written in Java: `true`, `10`, `SchemaType.STRING`, `ContaDTO.class`. */
   | { k: 'lit'; text: string }
   | { k: 'str'; value: string }
   | { k: 'ann'; name: string; attrs: Array<[string, JValue]> }
@@ -16,12 +16,12 @@ export const lit = (text: string): JValue => ({ k: 'lit', text });
 export const str = (value: string): JValue => ({ k: 'str', value });
 export const arr = (items: JValue[]): JValue => ({ k: 'arr', items });
 
-/** Anotação; atributos `undefined` são omitidos. `name` já vem resolvido por `JavaFile.use`. */
+/** Annotation; `undefined` attributes are omitted. `name` comes already resolved by `JavaFile.use`. */
 export function ann(name: string, attrs: Array<[string, JValue | undefined]> = []): JValue {
   return { k: 'ann', name, attrs: attrs.filter((a): a is [string, JValue] => a[1] !== undefined) };
 }
 
-/** Atributo de texto opcional. */
+/** Optional text attribute. */
 export function optStr(value: string | undefined): JValue | undefined {
   return value === undefined ? undefined : str(value);
 }
@@ -49,14 +49,14 @@ function inline(value: JValue): string | undefined {
   }
 }
 
-/** Text block com o conteúdo recuado em `indent`; mantém o recuo relativo das linhas. */
+/** Text block with the content indented by `indent`; keeps the lines' relative indentation. */
 function textBlock(value: string, indent: string): string {
   const lines = value
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((line) => {
       let escaped = line.replace(/\\/g, '\\\\').replace(/"""/g, '\\"""');
-      // Espaços no fim da linha seriam removidos pelo compilador; `\s` preserva o último.
+      // The compiler would strip trailing spaces; `\s` keeps the last one.
       if (/ $/.test(escaped)) escaped = `${escaped.slice(0, -1)}\\s`;
       return escaped;
     });
@@ -66,7 +66,7 @@ function textBlock(value: string, indent: string): string {
   return `"""\n${body}${endsWithNewline ? `\n${indent}"""` : '"""'}`;
 }
 
-/** Escreve o valor começando numa linha já recuada em `indent` (a primeira linha não leva o recuo). */
+/** Writes the value starting on a line already indented by `indent` (the first line gets no indent). */
 export function render(value: JValue, indent: string, prefixLength = 0): string {
   const one = inline(value);
   if (one !== undefined && indent.length + prefixLength + one.length <= MAX_LINE) return one;
@@ -89,7 +89,7 @@ export function render(value: JValue, indent: string, prefixLength = 0): string 
   }
 }
 
-/** Uma anotação por linha, cada uma recuada em `indent`. */
+/** One annotation per line, each indented by `indent`. */
 export function renderLines(values: JValue[], indent: string): string[] {
   return values.map((v) => `${indent}${render(v, indent)}`);
 }

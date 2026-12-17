@@ -1,5 +1,5 @@
-// Assinaturas das operações, calculadas uma vez e usadas por quem chama e por quem implementa:
-// métodos dos clients (secundárias) e dos resources/services (principal).
+// Operation signatures, computed once and used by both callers and implementers: methods of the
+// clients (secondary APIs) and of the resources/services (main API).
 
 import {
   mappableContent,
@@ -26,7 +26,7 @@ export interface ClientMethod {
   response?: TypeRef;
 }
 
-/** Nomes de variáveis que o código gerado usa e que um parâmetro não pode ter. */
+/** Variable names the generated code uses and that a parameter cannot have. */
 export const RESERVED_VARIABLES = ['context', 'params', 'body', 'result', 'item', 'e', 'v', 'uriInfo', 'service', 'mapper', 'hooks', 'parallel', 'tasks', 'scopes', 'requestContexts'];
 
 function isAuthHeader(client: ClientInfo, parameter: ParameterModel): boolean {
@@ -39,7 +39,7 @@ function isAuthHeader(client: ClientInfo, parameter: ParameterModel): boolean {
 
 const clientCache = new WeakMap<ClientInfo, ClientMethod[]>();
 
-/** Métodos do client de uma secundária: só as operações usadas, na ordem da spec. */
+/** Methods of a secondary API's client: only the operations in use, in spec order. */
 export function clientMethods(ctx: JavaContext, client: ClientInfo): ClientMethod[] {
   const cached = clientCache.get(client);
   if (cached) return cached;
@@ -88,16 +88,16 @@ export interface EndpointSignature {
   name: string;
   params: ParamInfo[];
   body?: { java: string; type: TypeRef; required: boolean };
-  /** Tipo do corpo da resposta de sucesso. */
+  /** Type of the success response body. */
   response?: TypeRef;
-  /** Status da resposta de sucesso (200 se for `2XX`). */
+  /** Status of the success response (200 for `2XX`). */
   status: number;
   headers: HeaderModel[];
 }
 
 const endpointCache = new WeakMap<JavaContext, Map<string, EndpointSignature>>();
 
-/** Assinatura de uma operação da principal, igual no resource, no service e nos hooks. */
+/** Signature of a main API operation, the same in the resource, the service and the hooks. */
 export function endpointSignature(ctx: JavaContext, operationId: string): EndpointSignature {
   if (!endpointCache.has(ctx)) endpointCache.set(ctx, new Map());
   const cache = endpointCache.get(ctx)!;
@@ -126,19 +126,19 @@ export function endpointSignature(ctx: JavaContext, operationId: string): Endpoi
   return signature;
 }
 
-/** Record com os parâmetros de path, query e header de uma operação da principal (D49). */
+/** Record with the path, query and header parameters of a main API operation (D49). */
 export interface ParamsRecord {
   ref: ClassRef;
-  /** Nome do componente de cada parâmetro, pela chave `<lugar>.<nome>` (`header.x-fapi-interaction-id`). */
+  /** Component name of each parameter, by the key `<in>.<name>` (`header.x-fapi-interaction-id`). */
   components: Map<string, string>;
 }
 
 const recordCache = new WeakMap<JavaContext, Map<string, ParamsRecord>>();
 
 /**
- * Record de parâmetros de uma operação, ou `undefined` se ela não tem parâmetros. Os records de
- * todas as operações são calculados juntos, na ordem dos grupos, para os nomes não dependerem
- * de quem pergunta primeiro (resource, service ou mapper).
+ * Parameters record of an operation, or `undefined` if it has no parameters. The records of all
+ * operations are computed together, in group order, so the names don't depend on who asks first
+ * (resource, service or mapper).
  */
 export function paramsRecord(ctx: JavaContext, operationId: string): ParamsRecord | undefined {
   let records = recordCache.get(ctx);

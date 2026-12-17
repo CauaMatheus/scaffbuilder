@@ -1,5 +1,5 @@
-// Contexto compartilhado pelas partes do gerador Java: pacotes (D21), nomes de classes (D22),
-// tipos Java (D24) e a forma de cada DTO (D18).
+// Context shared by the parts of the Java generator: packages (D21), class names (D22),
+// Java types (D24) and the shape of each DTO (D18).
 
 import {
   mappableContent,
@@ -36,24 +36,24 @@ export interface PropertyInfo {
   type: TypeRef;
   required: boolean;
   description?: string;
-  /** A propriedade como está na spec (obrigatória, só leitura, descontinuada…), para a documentação (D47). */
+  /** The property as it is in the spec (required, read-only, deprecated…), for the documentation (D47). */
   model: PropertyModel;
 }
 
-/** Como um tipo nomeado vira Java (D18). `object`: união que não dá para modelar, usada como `Object`. */
+/** How a named type becomes Java (D18). `object`: a union that cannot be modeled, used as `Object`. */
 export type DtoForm = 'record' | 'class' | 'enum' | 'interface' | 'object';
 
 export interface DtoInfo {
   type: NamedType;
   ref: ClassRef;
   form: DtoForm;
-  /** Propriedades na ordem do construtor (herdadas primeiro). */
+  /** Properties in constructor order (inherited ones first). */
   properties: PropertyInfo[];
-  /** Classe mãe estendida (só `class`). */
+  /** Extended parent class (only for `class`). */
   parent?: string;
-  /** Uniões (interfaces) que este tipo implementa. */
+  /** Unions (interfaces) this type implements. */
   unions: string[];
-  /** A interface pode ser `sealed`: todas as variantes estão no mesmo pacote. */
+  /** The interface can be `sealed`: all variants are in the same package. */
   sealed?: boolean;
 }
 
@@ -69,16 +69,16 @@ export interface ClientInfo extends ApiInfo {
   role: 'client';
   plan: ClientPlan;
   codeName: string;
-  /** Prefixo de classes desta API: `CoreBancario`. */
+  /** Class prefix of this API: `CoreBancario`. */
   prefix: string;
   pkg: string;
   client: ClassRef;
   errors: ClassRef;
-  /** Filtro de autenticação (apiKey, basic, bearer fixo, TokenProvider). */
+  /** Authentication filter (apiKey, basic, fixed bearer, TokenProvider). */
   auth?: ClassRef;
   tokenProvider?: ClassRef;
   defaultTokenProvider?: ClassRef;
-  /** Prefixo das propriedades de config desta API: `scaffbuilder.clients.core-bancario`. */
+  /** Prefix of this API's config properties: `scaffbuilder.clients.core-bancario`. */
   configPrefix: string;
 }
 
@@ -117,7 +117,7 @@ const SHARED_CLASSES = [
 
 export type SharedClass = (typeof SHARED_CLASSES)[number];
 
-/** Nomes que um enum não pode ter sem sombrear tipos usados no código gerado. */
+/** Names an enum cannot have without shadowing types used in the generated code. */
 const TAKEN_SIMPLE_NAMES = new Set([
   'String', 'Integer', 'Long', 'Boolean', 'Double', 'Float', 'Object', 'Number', 'Math', 'System', 'Override', 'Deprecated',
   'List', 'Map', 'Set', 'UUID', 'LocalDate', 'LocalDateTime', 'BigDecimal', 'Optional', 'Objects', 'Valid', 'Response',
@@ -131,27 +131,28 @@ function typeRefNames(ref: TypeRef | undefined, out: Set<string>): void {
   else if (ref.kind === 'named') out.add(ref.name);
 }
 
-/** Até quantos recursos um DTO compartilhado ganha uma pasta própria dentro de `common` (D48). */
+/** Up to how many resources a shared DTO gets its own folder inside `common` (D48). */
 export const MAX_RESOURCES_PER_SHARED_PACKAGE = 3;
 
-/** Recurso de um path: o último segmento fixo (`/accounts/{accountId}/balances` → `balances`). */
+/** Resource of a path: the last fixed segment (`/accounts/{accountId}/balances` → `balances`). */
 function resourceSegment(path: string): string {
   const fixed = path.split('/').filter((s) => s.length > 0 && !s.includes('{'));
   return fixed[fixed.length - 1] ?? 'root';
 }
 
 interface TypeUsage {
-  /** Recursos (D48) cujas operações alcançam o tipo, inclusive pelas respostas de erro. */
+  /** Resources (D48) whose operations reach the type, including through error responses. */
   resources: Set<string>;
-  /** Pacotes das funcionalidades (D21) cujas operações alcançam o tipo. */
+  /** Feature packages (D21) whose operations reach the type. */
   features: Set<string>;
-  /** Alcançado por entrada ou resposta de sucesso; `false` quando só aparece em respostas de erro. */
+  /** Reached by an input or a success response; `false` when it only appears in error responses. */
   outsideErrors: boolean;
 }
 
 /**
- * Onde cada tipo nomeado da principal é usado, seguindo a spec a partir das operações: parâmetros,
- * corpo e respostas, descendo por propriedades, heranças e variantes. Depende só da spec (D20).
+ * Where each named type of the main API is used, following the spec from the operations:
+ * parameters, body and responses, down through properties, inheritance and variants. Depends only
+ * on the spec (D20).
  */
 function typeUsages(model: ApiModel, featureOf: (operationId: string) => string, resourceOf: (path: string) => string): Map<string, TypeUsage> {
   const byName = new Map(model.types.map((t) => [t.name, t]));
@@ -204,7 +205,7 @@ export class JavaContext {
   readonly clients: ClientInfo[] = [];
   readonly groups: GroupInfo[] = [];
   readonly sharedPkg: string;
-  /** `true` quando a principal valida tokens com OIDC (D12). */
+  /** `true` when the main API validates tokens with OIDC (D12). */
   readonly principalOidc: boolean;
   private readonly reported = new Set<string>();
 
@@ -216,7 +217,7 @@ export class JavaContext {
     this.sharedPkg = `${this.base}.shared`;
     for (const problem of optionProblems(options)) report.add({ severity: 'error', code: 'java-option-invalid', message: problem });
 
-    // Grupos da principal (um resource e um service por grupo, D22).
+    // Groups of the main API (one resource and one service per group, D22).
     const prefixes = new NameRegistry();
     const segments = new NameRegistry();
     for (const reserved of ['api', 'service', 'mapper', 'dto', 'client', 'shared']) segments.reserve(reserved);
@@ -240,10 +241,10 @@ export class JavaContext {
       });
     }
 
-    // Pacote dos DTOs da principal. A base é `dto.server` por camada; por funcionalidade, o `dto`
-    // da única funcionalidade que usa o tipo, ou `shared.dto` (D21). Dentro dela, o recurso (D48):
-    // usado por um recurso, a pasta dele; por até três, `common.<recursos>`; por mais, `common`;
-    // só em respostas de erro, `error`. Tudo sai da spec, nunca dos mapeamentos (D20).
+    // Package of the main API's DTOs. The base is `dto.server` by layer; by feature, the `dto` of
+    // the only feature that uses the type, or `shared.dto` (D21). Inside it, the resource (D48):
+    // used by one resource, its folder; by up to three, `common.<resources>`; by more, `common`;
+    // only in error responses, `error`. Everything comes from the spec, never from the mappings (D20).
     const principalModel = plan.principal.model;
     const resourceNames = new Map<string, string>();
     const resourceRegistry = new NameRegistry();
@@ -268,7 +269,7 @@ export class JavaContext {
       return `${base}.common`;
     };
 
-    // Nomes simples, com prefixo para classes de secundárias que colidem (D22).
+    // Simple names, with a prefix for secondary API classes that collide (D22).
     const simple = (type: NamedType) => {
       const name = javaTypeName(type.name);
       if (type.kind === 'enum') return TAKEN_SIMPLE_NAMES.has(name) || SHARED_CLASSES.includes(name as SharedClass) ? `${name}Enum` : name;
@@ -408,7 +409,7 @@ export class JavaContext {
     return classRef(this.sharedPkg, name);
   }
 
-  /** Classes de `shared` geradas só quando algum código as usa (as partes rodam antes do projeto). */
+  /** `shared` classes generated only when some code uses them (the parts run before the project). */
   readonly usedShared = new Set<SharedClass>();
 
   useShared(name: SharedClass): void {
@@ -432,8 +433,8 @@ export class JavaContext {
   }
 
   /**
-   * Tipo Java de um campo (D24). `param`: em parâmetros de path, query e header, `date-time`
-   * fica `String`, porque a conversão automática do JAX-RS não aceita o `Z` do fuso.
+   * Java type of a field (D24). `param`: in path, query and header parameters, `date-time` stays
+   * `String`, because JAX-RS's automatic conversion does not accept the `Z` offset.
    */
   javaType(api: ApiInfo, ref: TypeRef, file: JavaFile, param = false): string {
     switch (ref.kind) {

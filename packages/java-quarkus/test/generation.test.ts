@@ -22,13 +22,13 @@ const snapshots = join(dirname(fileURLToPath(import.meta.url)), '__snapshots__')
 
 function generate(scenario: Scenario, options: Partial<JavaOptions> = {}): GenerationResult {
   const { plan } = buildPlan(scenario.project, scenario.modelOf);
-  if (!plan) throw new Error('sem plano');
+  if (!plan) throw new Error('no plan');
   return generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), ...options });
 }
 
 function file(result: GenerationResult, suffix: string): string {
   const found = result.files.find((f) => f.path.endsWith(suffix));
-  if (!found) throw new Error(`sem ${suffix}: ${result.files.map((f) => f.path).join(', ')}`);
+  if (!found) throw new Error(`no ${suffix}: ${result.files.map((f) => f.path).join(', ')}`);
   return found.content;
 }
 
@@ -39,25 +39,25 @@ async function snapshot(name: string, result: GenerationResult) {
   await expect(`${notes.join('\n')}\n`).toMatchFileSnapshot(join(snapshots, `${name}.diagnostics.txt`));
 }
 
-describe('cenários de referência (D40)', () => {
-  it('gera o Resumo financeiro sobre o Core Bancário', async () => {
+describe('reference scenarios (D40)', () => {
+  it('generates Resumo financeiro on top of Core Bancário', async () => {
     const result = generate(resumoScenario());
     expect(result.blocked).toBe(false);
     await snapshot('resumo', result);
   });
 
-  it('organiza por funcionalidade quando pedido (D21)', async () => {
+  it('organizes by feature when asked (D21)', async () => {
     const result = generate(resumoScenario(), { layout: 'feature' });
     await expect(`${result.files.map((f) => f.path).join('\n')}\n`).toMatchFileSnapshot(join(snapshots, 'resumo-feature.files.txt'));
   });
 
-  it.runIf(hasAccountsSpec())('gera o Accounts 2.5.1 sobre o Core Bancário', async () => {
+  it.runIf(hasAccountsSpec())('generates Accounts 2.5.1 on top of Core Bancário', async () => {
     const result = generate(accountsScenario());
     expect(result.blocked).toBe(false);
     await snapshot('accounts', result);
   });
 
-  it('é determinístico (D3)', () => {
+  it('is deterministic (D3)', () => {
     const first = generate(resumoScenario());
     const second = generate(resumoScenario());
     expect(second.files).toEqual(first.files);
@@ -65,20 +65,20 @@ describe('cenários de referência (D40)', () => {
   });
 });
 
-describe('opções e arquivos iniciais (D4)', () => {
-  it('bloqueia opções inválidas', () => {
+describe('options and initial files (D4)', () => {
+  it('blocks invalid options', () => {
     const result = generate(resumoScenario(), { basePackage: 'Com.Exemplo', groupId: 'class.x', artifactId: 'Meu App' });
     expect(result.blocked).toBe(true);
     expect(result.diagnostics.filter((d) => d.code === 'java-option-invalid')).toHaveLength(3);
   });
 
-  it('sem arquivos iniciais, só escreve em src/generated', () => {
+  it('without initial files, only writes to src/generated', () => {
     const result = generate(resumoScenario(), { includeInitialFiles: false });
     expect(result.files.every((f) => f.path.startsWith('src/generated/'))).toBe(true);
     expect(result.files.some((f) => f.path === 'src/generated/scaffbuilder.json')).toBe(true);
   });
 
-  it('nunca escreve segredos: a config pede variáveis de ambiente (D14)', () => {
+  it('never writes secrets: the config asks for environment variables (D14)', () => {
     const scenario = resumoScenario();
     scenario.project.apis[1]!.settings = { auth: { kind: 'basic' } };
     const config = file(generate(scenario), 'microprofile-config.properties');
@@ -87,8 +87,8 @@ describe('opções e arquivos iniciais (D4)', () => {
   });
 });
 
-describe('tipos e nomes difíceis (D18, D22, D24, D36)', () => {
-  it('gera enums, uniões, herança e validação como decidido', async () => {
+describe('hard types and names (D18, D22, D24, D36)', () => {
+  it('generates enums, unions, inheritance and validation as decided', async () => {
     const result = generate(casosScenario());
     expect(result.blocked).toBe(false);
     await snapshot('casos', result);
@@ -100,11 +100,11 @@ function generateSpec(spec: Record<string, unknown>): GenerationResult {
   const text = JSON.stringify(spec);
   const project: ProjectFile = { format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [{ id: 'spec', fileName: 'spec.json', text }], principalId: 'spec', flows: {} };
   const { plan } = buildPlan(project, () => loadApi(text).model);
-  if (!plan) throw new Error('sem plano');
+  if (!plan) throw new Error('no plan');
   return generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), includeInitialFiles: false });
 }
 
-describe('parâmetros do resource (D49)', () => {
+describe('resource parameters (D49)', () => {
   const spec = {
     openapi: '3.0.3',
     info: { title: 'Nomes', version: '1.0.0' },
@@ -123,7 +123,7 @@ describe('parâmetros do resource (D49)', () => {
     components: { schemas: { Item: { type: 'object', properties: { toString: { type: 'string' } } } } },
   };
 
-  it('junta path, query e header num record lido com @BeanParam', () => {
+  it('gathers path, query and header in a record read with @BeanParam', () => {
     const result = generateSpec(spec);
     const params = file(result, '/api/params/LerItemParams.java');
     expect(params).toContain('public record LerItemParams(');
@@ -131,7 +131,7 @@ describe('parâmetros do resource (D49)', () => {
     expect(file(result, '/api/ItensResource.java')).toContain('public RestResponse<ItemDTO> lerItem(@Valid @BeanParam LerItemParams params, @Context UriInfo uriInfo) {');
   });
 
-  it('passa o record ao service, aos hooks e ao mapper que usa um parâmetro', () => {
+  it('passes the record to the service, the hooks and the mapper that uses a parameter', () => {
     const scenario = resumoScenario();
     const flows = scenario.project.flows;
     flows.listarLancamentosDaConta = connect(flows.listarLancamentosDaConta!, { node: 'input', field: 'req:path.contaId' }, { node: 'output', field: 'res:body.itens[].descricao' });
@@ -139,7 +139,7 @@ describe('parâmetros do resource (D49)', () => {
     expect(result.blocked).toBe(false);
     const service = file(result, '/service/ResumoService.java');
     expect(service).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {');
-    // Com streaming (D30), quem usa o parâmetro é o mapper de cada item.
+    // With streaming (D30), the parameter is used by each item's mapper.
     expect(service).toContain('mapper.listarLancamentosDaContaItem(item, params)');
     const mapper = file(result, '/mapper/ResumoMapper.java');
     expect(mapper).toContain('ListarLancamentosDaContaParams params');
@@ -148,7 +148,7 @@ describe('parâmetros do resource (D49)', () => {
     expect(file(result, '/api/ResumoResource.java')).toContain('return service.listarLancamentosDaConta(context, params);');
   });
 
-  it('não dá a um componente de record o nome de um método de Object', () => {
+  it('does not give a record component the name of an Object method', () => {
     const result = generateSpec(spec);
     expect(file(result, '/api/params/LerItemParams.java')).toContain('String hashCode2');
     expect(file(result, '/service/ItensHooks.java')).toContain('LerItemParams params');
@@ -158,7 +158,7 @@ describe('parâmetros do resource (D49)', () => {
   });
 });
 
-/** Resumo com uma cadeia de transformações sobre um dado da secundária, dentro do streaming. */
+/** Resumo with a chain of transforms over a secondary API's data, inside the streaming. */
 function chainedTransforms(): Scenario {
   const scenario = resumoScenario();
   let flow = scenario.project.flows.listarLancamentosDaConta!;
@@ -170,8 +170,8 @@ function chainedTransforms(): Scenario {
   return scenario;
 }
 
-describe('transformações (D10, D42)', () => {
-  it('manda a falha de leitura de um dado da secundária para a tabela de erros dela', () => {
+describe('transforms (D10, D42)', () => {
+  it("sends the failure to read a secondary API's data to that API's error table", () => {
     const result = generate(chainedTransforms());
     expect(result.blocked).toBe(false);
     expect(file(result, '/mapper/ResumoMapper.java')).toContain(
@@ -179,12 +179,12 @@ describe('transformações (D10, D42)', () => {
     );
   });
 
-  it('converte na ligação quando os tipos são diferentes, com a falha indo para quem mandou o dado (D45)', () => {
+  it('converts on the link when the types differ, with the failure going to whoever sent the data (D45)', () => {
     const mapper = file(generate(casosScenario()), '/mapper/CasosMapper.java');
     expect(mapper).toContain('Transforms.convert(Nulls.get(body, v -> v.texto()), t -> Integer.valueOf(t.trim()), ApiException::invalidInput)');
   });
 
-  it('bloqueia código livre escrito em outra linguagem (D10)', () => {
+  it('blocks free code written in another language (D10)', () => {
     const scenario = casosScenario();
     const flow = scenario.project.flows.criarCaso!;
     const code = flow.transforms.find((t) => t.fn === 'code')!.id;
@@ -195,8 +195,8 @@ describe('transformações (D10, D42)', () => {
   });
 });
 
-describe('qualidade do código gerado', () => {
-  it('não deixa imports sem uso', () => {
+describe('generated code quality', () => {
+  it('leaves no unused imports', () => {
     const scenarios = [resumoScenario(), casosScenario(), ...(hasAccountsSpec() ? [accountsScenario()] : [])];
     const unused: string[] = [];
     for (const scenario of scenarios) {
@@ -214,7 +214,7 @@ describe('qualidade do código gerado', () => {
 });
 
 describe('streaming (D30)', () => {
-  it('lê e escreve a lista item a item quando o núcleo permite', () => {
+  it('reads and writes the list item by item when the core allows it', () => {
     const result = generate(resumoScenario());
     const service = file(result, '/service/ResumoService.java');
     expect(service).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(');
@@ -227,7 +227,7 @@ describe('streaming (D30)', () => {
     expect(result.files.some((f) => f.path.endsWith('/shared/JsonStreams.java'))).toBe(true);
   });
 
-  it('monta a lista em memória quando a pessoa desliga o streaming', () => {
+  it('builds the list in memory when the user turns streaming off', () => {
     const scenario = resumoScenario();
     const flows = scenario.project.flows;
     flows.listarLancamentosDaConta = toggleStreaming(flows.listarLancamentosDaConta!, { node: 'output', field: 'res:body.itens' });
@@ -238,7 +238,7 @@ describe('streaming (D30)', () => {
   });
 });
 
-describe('pacotes dos DTOs da principal (D48)', () => {
+describe("packages of the main API's DTOs (D48)", () => {
   const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
   const ok = (schema: string) => ({
     '200': { description: 'ok', content: { 'application/json': { schema: ref(schema) } } },
@@ -273,7 +273,7 @@ describe('pacotes dos DTOs da principal (D48)', () => {
     const text = JSON.stringify(spec);
     const project: ProjectFile = { format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [{ id: 'recursos', fileName: 'recursos.json', text }], principalId: 'recursos', flows: {} };
     const { plan } = buildPlan(project, () => loadApi(text).model);
-    if (!plan) throw new Error('sem plano');
+    if (!plan) throw new Error('no plan');
     const result = generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), layout, includeInitialFiles: false });
     const found: Record<string, string> = {};
     for (const f of result.files) {
@@ -283,27 +283,27 @@ describe('pacotes dos DTOs da principal (D48)', () => {
     return found;
   }
 
-  it('separa por recurso, com common para os compartilhados e error para os só de erro', () => {
+  it('splits by resource, with common for the shared ones and error for the error-only ones', () => {
     expect(packages('layer')).toEqual({
-      // /a e /x/{id}/a são o mesmo recurso: o último segmento fixo do path.
+      // /a and /x/{id}/a are the same resource: the last fixed segment of the path.
       RespostaA: 'dto.server.a',
       Solo: 'dto.server.a',
       RespostaC: 'dto.server.c',
-      // Dois recursos (até três): pasta com os nomes deles dentro de common.
+      // Two resources (up to three): a folder with their names inside common.
       Par: 'dto.server.common.a_c',
-      // Mais de três recursos: direto em common.
+      // More than three resources: directly in common.
       Quatro: 'dto.server.common',
       Erro: 'dto.server.error',
-      // Um recurso chamado error não toma o nome da pasta dos erros.
+      // A resource named error does not take the name of the errors folder.
       Solo2: 'dto.server.error2',
     });
   });
 
-  it('aplica a mesma regra dentro do dto de cada funcionalidade', () => {
+  it('applies the same rule inside each feature dto', () => {
     const found = packages('feature');
-    // Sem tags, a funcionalidade é o primeiro segmento do path (D22): /b/{id}/c fica em b.
+    // Without tags, the feature is the first segment of the path (D22): /b/{id}/c goes in b.
     expect(found.RespostaC).toBe('b.dto.c');
-    // /a e /x/{id}/a são funcionalidades diferentes, mas o mesmo recurso.
+    // /a and /x/{id}/a are different features, but the same resource.
     expect(found.Solo).toBe('shared.dto.a');
     expect(found.Quatro).toBe('shared.dto.common');
     expect(found.Erro).toBe('shared.dto.error');
