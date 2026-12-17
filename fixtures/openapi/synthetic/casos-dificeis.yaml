@@ -112,7 +112,7 @@ components:
           format: date
         texto:
           type: string
-          description: Texto que a transformação "Converter" lê como número.
+          description: Texto que a ligação converte em número.
         transformacoes:
           $ref: '#/components/schemas/Transformacoes'
     Transformacoes:
