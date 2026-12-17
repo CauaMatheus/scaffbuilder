@@ -1,5 +1,5 @@
-// Leitura do YAML (ou JSON) de uma spec, com proteções contra documentos maliciosos:
-// tamanho máximo e limite de aliases, para evitar expansão exponencial ("billion laughs").
+// Reading of a spec's YAML (or JSON), with protections against malicious documents:
+// maximum size and an alias limit, to avoid exponential expansion ("billion laughs").
 
 import { LineCounter, parseDocument } from 'yaml';
 import type { Diagnostics } from './diagnostics.ts';

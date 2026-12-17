@@ -5,7 +5,7 @@ security schemes (0):
 
 operations (1):
   POST /casos criarCaso
-    security (none): (nenhuma)
+    security (none): (none)
     body!: application/json[json] Caso
     201 -> application/json[json] Caso
 

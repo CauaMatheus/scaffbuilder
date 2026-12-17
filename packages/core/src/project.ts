@@ -1,9 +1,10 @@
-// Arquivo de projeto do scaffbuilder (D34).
+// scaffbuilder project file (D34).
 //
-// Guarda as specs (o texto inteiro, porque o browser não guarda o caminho dos arquivos), qual
-// é a principal e, para cada operação da principal, o fluxo: chamadas às secundárias,
-// "Para cada" (D9), condições, ligações entre campos e o layout do canvas. É gravado com chaves em ordem alfabética, para
-// dar diff limpo no git, e versões antigas do formato são migradas ao abrir.
+// Stores the specs (the whole text, because the browser does not keep file paths), which one is
+// the main API and, for each main API operation, the flow: calls to the secondary APIs,
+// for-each nodes (D9), guards, links between fields and the canvas layout. It is written with
+// keys in alphabetical order, to give a clean git diff, and old versions of the format are
+// migrated on open.
 
 import { normalizeSettings, type ApiSettings } from './settings.ts';
 
@@ -11,11 +12,11 @@ export const PROJECT_FORMAT = 'scaffbuilder-project';
 export const PROJECT_FORMAT_VERSION = 6;
 
 export interface ProjectApi {
-  /** Identificador único no projeto. */
+  /** Unique identifier within the project. */
   id: string;
   fileName: string;
   text: string;
-  /** Configurações da API (só fazem sentido para secundárias); ausente = tudo no padrão. */
+  /** API settings (only meaningful for secondary APIs); absent = everything at the default. */
   settings?: ApiSettings;
 }
 
@@ -24,10 +25,10 @@ export interface XY {
   y: number;
 }
 
-/** Nós que todo fluxo tem: a entrada e a saída da operação da principal, e o Contexto (D7). */
+/** Nodes every flow has: the input and output of the main API operation, and the Context (D7). */
 export const FIXED_NODES = { input: 'input', output: 'output', context: 'context' } as const;
 
-/** Um campo de um nó do fluxo; `field` segue o endereçamento de `fields.ts`. */
+/** A field of a flow node; `field` follows the addressing in `fields.ts`. */
 export interface FieldRef {
   node: string;
   field: string;
@@ -36,33 +37,33 @@ export interface FieldRef {
 export type GuardValue = string | number | boolean;
 export type GuardOperator = 'equals' | 'notEquals' | 'in' | 'isTrue' | 'isFalse' | 'exists' | 'notExists';
 
-/** Condição de uma chamada (D9): a chamada só acontece se `field` satisfizer o operador. */
+/** Guard of a call (D9): the call only happens if `field` satisfies the operator. */
 export interface Guard {
   field: FieldRef;
   operator: GuardOperator;
-  /** Valor para `equals` e `notEquals`; lista de valores para `in`. */
+  /** Value for `equals` and `notEquals`; list of values for `in`. */
   value?: GuardValue | GuardValue[];
 }
 
-/** Chamada a uma operação de uma API secundária. */
+/** Call to an operation of a secondary API. */
 export interface Call {
   id: string;
   apiId: string;
   operationId: string;
-  /** "Para cada" dentro do qual a chamada roda, uma vez por item. */
+  /** For-each node inside which the call runs, once per item. */
   loop?: string;
   guard?: Guard;
 }
 
 /**
- * "Para cada" (D9): roda as chamadas de dentro uma vez por item da lista `source`. Os campos
- * mapeados para os itens de `target` formam um elemento dessa lista por item.
+ * For-each node (D9): runs the calls inside it once per item of the `source` list. The fields
+ * mapped to the items of `target` build one element of that list per item.
  */
 export interface Loop {
   id: string;
-  /** Campo de lista (sem `[]`) de onde vêm os itens: `{ node: 'call-1', field: 'res:body.data' }`. */
+  /** List field (without `[]`) the items come from: `{ node: 'call-1', field: 'res:body.data' }`. */
   source: FieldRef;
-  /** Campo de lista que recebe um elemento por item. */
+  /** List field that receives one element per item. */
   target?: FieldRef;
 }
 
@@ -73,8 +74,8 @@ export interface Mapping {
 }
 
 /**
- * Funções do catálogo de transformações (D10) e a tabela de valores de enum (D42). Converter um
- * tipo em outro não é uma função: a própria ligação converte (D45).
+ * Functions of the transform catalog (D10) and the enum value table (D42). Converting one type
+ * into another is not a function: the link itself converts (D45).
  */
 export const TRANSFORM_FUNCTIONS = ['formatNumber', 'formatDate', 'concat', 'constant', 'default', 'coalesce', 'enumTable', 'code'] as const;
 export type TransformFunction = (typeof TRANSFORM_FUNCTIONS)[number];
@@ -83,26 +84,26 @@ export const ROUNDING_MODES = ['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP', 'FLOOR', 'C
 export type RoundingMode = (typeof ROUNDING_MODES)[number];
 
 /**
- * Nó de transformação (D10): uma função pura com entradas ligadas e uma saída. O valor é
- * calculado onde a saída é usada, no escopo de quem usa (por item, dentro de listas).
+ * Transform node (D10): a pure function with linked inputs and one output. The value is
+ * computed where the output is used, in the scope of whatever uses it (per item, inside lists).
  */
 export interface Transform {
   id: string;
   fn: TransformFunction;
-  /** Nomes das entradas de "Concatenar", "Primeiro não nulo" e "Código livre"; as outras funções têm entradas fixas. */
+  /** Input names of `concat`, `coalesce` and `code`; the other functions have fixed inputs. */
   inputs?: string[];
-  /** "Formatar número": casas decimais e arredondamento. */
+  /** `formatNumber`: decimal places and rounding. */
   decimals?: number;
   rounding?: RoundingMode;
-  /** "Formatar data": padrão (`dd/MM/yyyy`). */
+  /** `formatDate`: pattern (`dd/MM/yyyy`). */
   pattern?: string;
-  /** "Concatenar": separador. */
+  /** `concat`: separator. */
   separator?: string;
-  /** "Constante" e "Valor padrão": o valor, como texto. */
+  /** `constant` and `default`: the value, as text. */
   value?: string;
-  /** "Tabela de valores": valor de origem → valor de destino. */
+  /** `enumTable`: source value → target value. */
   table?: Record<string, string>;
-  /** "Código livre": o trecho e a linguagem em que foi escrito; o núcleo não o interpreta. */
+  /** `code`: the snippet and the language it was written in; the core does not interpret it. */
   code?: string;
   language?: string;
 }
@@ -113,11 +114,11 @@ export interface Size {
 }
 
 export interface FlowLayout {
-  /** Posições dos nós; para chamadas dentro de um "Para cada", relativas a ele. */
+  /** Node positions; for calls inside a for-each node, relative to it. */
   positions: Record<string, XY>;
-  /** Tamanho dos nós redimensionáveis ("Para cada"). */
+  /** Size of the resizable nodes (for-each). */
   sizes: Record<string, Size>;
-  /** Por nó, os caminhos cujo estado aberto/fechado difere do padrão do canvas. */
+  /** Per node, the paths whose expanded/collapsed state differs from the canvas default. */
   toggled: Record<string, string[]>;
 }
 
@@ -127,9 +128,9 @@ export interface Flow {
   transforms: Transform[];
   mappings: Mapping[];
   layout: FlowLayout;
-  /** Listas de destino com streaming desligado pela pessoa (D30), como `node|field`. */
+  /** Target lists with streaming turned off by the user (D30), as `node|field`. */
   streamingOff: string[];
-  /** Próximos números de chamada, "Para cada" e transformação; não são reaproveitados, para os ids ficarem estáveis. */
+  /** Next call, for-each and transform numbers; they are not reused, so ids stay stable. */
   nextCall: number;
   nextLoop: number;
   nextTransform: number;
@@ -140,17 +141,17 @@ export interface ProjectFile {
   formatVersion: typeof PROJECT_FORMAT_VERSION;
   apis: ProjectApi[];
   principalId?: string;
-  /** Chave: `operationId` da operação da principal. */
+  /** Key: `operationId` of the main API operation. */
   flows: Record<string, Flow>;
   selectedOperationId?: string;
-  /** Alvo e opções da geração de código; cada Factory lê as suas opções (D2). */
+  /** Code generation target and options; each Factory reads its own options (D2). */
   generation?: GenerationSettings;
 }
 
 export interface GenerationSettings {
-  /** Id da Factory: `java-quarkus`. */
+  /** Factory id: `java-quarkus`. */
   target: string;
-  /** Opções do alvo, como a Factory as gravou; ela completa o que faltar. */
+  /** Target options, as the Factory saved them; it fills in whatever is missing. */
   options: Record<string, unknown>;
 }
 
@@ -158,7 +159,7 @@ export type ProjectParseResult =
   | { ok: true; project: ProjectFile; migratedFrom?: number; warnings: string[] }
   | { ok: false; error: string };
 
-/** JSON com chaves em ordem alfabética e indentação de 2 espaços. */
+/** JSON with keys in alphabetical order and 2-space indentation. */
 export function stableStringify(value: unknown): string {
   return JSON.stringify(sortKeys(value), null, 2);
 }
@@ -193,7 +194,7 @@ export function emptyFlow(): Flow {
   };
 }
 
-/** Chave de um campo usada em listas como `streamingOff`. */
+/** Key of a field used in lists such as `streamingOff`. */
 export function fieldKey(ref: FieldRef): string {
   return `${ref.node}|${ref.field}`;
 }
@@ -277,7 +278,7 @@ function normalizeGuard(raw: unknown): Guard | undefined {
   };
 }
 
-/** Completa valores ausentes e descarta entradas inválidas de um fluxo lido de arquivo. */
+/** Fills in missing values and discards invalid entries of a flow read from a file. */
 export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Flow {
   const flow = emptyFlow();
   if (!isRecord(raw)) return flow;
@@ -305,8 +306,8 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
       });
     } else dropped++;
   }
-  // "Converter" saiu do catálogo (2026-12-17): a ligação converte sozinha (D45). Quem passava por
-  // ele passa a ligar a origem direto aos destinos.
+  // `convert` left the catalog (2026-12-17): the link converts on its own (D45). Whatever went
+  // through it now links the source directly to the targets.
   const converters = new Set<string>();
   for (const transform of Array.isArray(raw.transforms) ? raw.transforms : []) {
     if (isRecord(transform) && transform.fn === 'convert' && typeof transform.id === 'string') {
@@ -389,8 +390,8 @@ function migrateNodeIdV1(id: string): string {
 }
 
 /**
- * Formato 1 (o provisório do app web): nós com ids em português (`entrada`, `saida`,
- * `contexto`, `chamada-N`), posição das chamadas dentro da chamada e layout solto no canvas.
+ * Format 1 (the web app's provisional one): nodes with Portuguese ids (`entrada`, `saida`,
+ * `contexto`, `chamada-N`), call positions inside the call and a loose layout on the canvas.
  */
 export function migrateFlowsV1(canvases: unknown): Record<string, unknown> {
   if (!isRecord(canvases)) return {};

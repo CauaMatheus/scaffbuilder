@@ -1,12 +1,12 @@
-// Resolução de `$ref` internos. Referências externas (`outro-arquivo.yaml#/...`) não são
-// suportadas na v1: a pessoa arrasta um arquivo por vez, e o browser não tem acesso aos vizinhos.
+// Resolution of internal `$ref`s. External references (`other-file.yaml#/...`) are not supported
+// in v1: the user drags one file at a time, and the browser has no access to its neighbors.
 
 import type { Diagnostics } from './diagnostics.ts';
 import { get, isObject, parseRef, toPointer } from './pointer.ts';
 
 export interface Resolved {
   value: unknown;
-  /** Pointer canônico do nó encontrado (depois de seguir todos os `$ref`). */
+  /** Canonical pointer of the node found (after following every `$ref`). */
   pointer: string;
 }
 
@@ -20,8 +20,8 @@ export class Refs {
   }
 
   /**
-   * Segue `$ref` até chegar num nó que não é referência. Devolve `undefined` (e registra um erro)
-   * quando a referência é externa, inválida, não existe ou forma um ciclo.
+   * Follows `$ref` until it reaches a node that is not a reference. Returns `undefined` (and
+   * records an error) when the reference is external, invalid, missing or forms a cycle.
    */
   follow(node: unknown, pointer: string): Resolved | undefined {
     const visited = new Set<string>();

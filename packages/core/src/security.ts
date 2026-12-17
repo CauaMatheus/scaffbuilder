@@ -1,4 +1,4 @@
-// Esquemas de segurança e requisitos por operação (D12–D14).
+// Security schemes and per-operation requirements (D12–D14).
 
 import type { Diagnostics } from './diagnostics.ts';
 import type { OAuth2FlowModel, ScopeModel, SecurityRequirementModel, SecuritySchemeModel } from './model.ts';
@@ -9,7 +9,7 @@ import { extractExtensions } from './schemas.ts';
 const FLOW_ORDER = ['authorizationCode', 'clientCredentials', 'implicit', 'password'] as const;
 const PARAMETER_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-/** Escopos que costumam aparecer sem estar declarados no esquema. */
+/** Scopes that often show up without being declared in the scheme. */
 const WELL_KNOWN_SCOPES = ['openid'];
 
 function optionalString(key: string, value: unknown): Record<string, string> {
@@ -107,8 +107,8 @@ function declaredScopes(scheme: SecuritySchemeModel | undefined): Set<string> {
 }
 
 /**
- * Escopo com `:` que não está declarado no esquema é parametrizado: `consent:consentId`.
- * Escopos declarados com `:` (como `reports:write`) ficam literais.
+ * A scope with `:` that is not declared in the scheme is parameterized: `consent:consentId`.
+ * Scopes declared with `:` (such as `reports:write`) stay literal.
  */
 export function parseScope(raw: string, declared: Set<string>): ScopeModel {
   if (!declared.has(raw)) {
@@ -146,7 +146,7 @@ export function buildRequirements(
             .filter((s): s is string => typeof s === 'string')
             .map((raw) => {
               const similar = known.find((k) => k !== raw && k.toLowerCase() === raw.toLowerCase());
-              // `openid` é definido pelo OpenID Connect e só existe em minúsculas, mesmo que a spec declare outra grafia.
+              // `openid` is defined by OpenID Connect and only exists in lowercase, even if the spec declares another spelling.
               const wellKnown = WELL_KNOWN_SCOPES.includes(similar ?? '');
               if (similar && (wellKnown || !declared.has(raw))) {
                 diagnostics.warning(

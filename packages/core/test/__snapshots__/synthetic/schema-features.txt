@@ -4,16 +4,16 @@ security schemes (0):
 
 operations (3):
   GET /pets listPets
-    security (none): (nenhuma)
+    security (none): (none)
     param query kind: ListPetsKind
     200 -> application/json[json] ListPetsResponse200
     default -> application/problem+json[json] ProblemBody
   POST /pets createPet
-    security (none): (nenhuma)
+    security (none): (none)
     body!: application/json[json] Pet; multipart/form-data[multipart] CreatePetRequestMultipart
     201 -> application/json[json] Pet headers{Location: string}
-  GET /trees/{treeId} getTreesTreeId (gerado)
-    security (none): (nenhuma)
+  GET /trees/{treeId} getTreesTreeId (generated)
+    security (none): (none)
     param path treeId!: integer(int64)
     200 -> application/json[json] TreeNode
 
@@ -28,7 +28,7 @@ types (13):
   object ListPetsResponse200 { items!: Pet[], page: ListPetsResponse200Page, tags: map<string>, extra: map<any> } <- #/paths/~1pets/get/responses/200/content/application~1json; charset=utf-8/schema
   object ListPetsResponse200Page { number: integer(int32), total: integer(int64) } <- #/paths/~1pets/get/responses/200/content/application~1json; charset=utf-8/schema/properties/page
   oneOf Pet by kind = Cat | Dog
-  object Price { amount: string, currency: string (fechado) }
+  object Price { amount: string, currency: string (closed) }
   object ProblemBody { title: string, status: integer } <- #/components/responses/Problem/content/application~1problem+json/schema
   object TreeNode { value!: string, children: TreeNode[] }
 

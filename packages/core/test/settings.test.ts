@@ -26,7 +26,7 @@ function spec(document: Record<string, unknown>): string {
   return JSON.stringify({ openapi: '3.0.3', info: { title: 'Core Bancário', version: '1' }, paths: {}, ...document });
 }
 
-describe('nome no código', () => {
+describe('code name', () => {
   it.each([
     ['API Credit-cards-accounts - Open Finance Brasil', 'credit-cards-accounts'],
     ['API Accounts - Open Finance Brasil', 'accounts'],
@@ -39,16 +39,16 @@ describe('nome no código', () => {
   });
 });
 
-describe('sugestão de autenticação', () => {
+describe('authentication suggestion', () => {
   const model = (path: string) => loadApi(fixture(path)).model!;
 
-  it('pede um TokenProvider quando a spec exige token de usuário', () => {
+  it('asks for a TokenProvider when the spec requires a user token', () => {
     expect(suggestAuth(model('synthetic/schema-features.yaml')).auth).toEqual({ kind: 'none' });
     const accounts = suggestAuth(model('synthetic/security-variants.yaml'));
     expect(accounts.auth).toEqual({ kind: 'apiKey', in: 'header', name: 'X-Api-Key' });
   });
 
-  it('usa o tipo mais comum entre as operações e ignora escopos parametrizados', () => {
+  it('uses the most common type among the operations and ignores parameterized scopes', () => {
     const auth = (security: unknown[], schemes: Record<string, unknown>) =>
       suggestAuth(
         loadApi(
@@ -75,7 +75,7 @@ describe('sugestão de autenticação', () => {
   });
 });
 
-describe('configurações efetivas', () => {
+describe('effective settings', () => {
   const text = spec({
     servers: [{ url: 'https://{env}.banco.test/v1', variables: { env: { default: 'api' } } }, { url: 'https://hml.banco.test/v1' }],
     security: [{ CC: [] }],
@@ -85,7 +85,7 @@ describe('configurações efetivas', () => {
   const api = (settings?: ApiSettings): ProjectApi => ({ id: 'core', fileName: 'core.json', text, ...(settings ? { settings } : {}) });
   const model = loadApi(text).model!;
 
-  it('aplica padrões e sugestões da spec', () => {
+  it('applies defaults and the spec suggestions', () => {
     expect(effectiveSettings(api(), model)).toEqual({
       codeName: 'core-bancario',
       baseUrl: 'https://api.banco.test/v1',
@@ -103,7 +103,7 @@ describe('configurações efetivas', () => {
     });
   });
 
-  it('respeita o que foi escolhido', () => {
+  it('respects what was chosen', () => {
     const effective = effectiveSettings(api({ codeName: 'core', server: 1, auth: { kind: 'propagate' }, timeoutMs: 3000 }), model);
     expect(effective).toMatchObject({
       codeName: 'core',
@@ -116,7 +116,7 @@ describe('configurações efetivas', () => {
     expect(effectiveSettings(api({ baseUrl: 'http://localhost:8081' }), model)).toMatchObject({ baseUrl: 'http://localhost:8081', baseUrlSource: 'custom' });
   });
 
-  it('nomeia os segredos pelo nome no código', () => {
+  it('names the secrets after the code name', () => {
     expect(requiredSecrets('core-bancario', { kind: 'basic' })).toEqual(['CORE_BANCARIO_USERNAME', 'CORE_BANCARIO_PASSWORD']);
     expect(requiredSecrets('x', { kind: 'apiKey', in: 'header', name: 'K' })).toEqual(['X_API_KEY']);
     expect(requiredSecrets('x', { kind: 'bearer' })).toEqual(['X_TOKEN']);
@@ -124,7 +124,7 @@ describe('configurações efetivas', () => {
   });
 });
 
-describe('validação das configurações', () => {
+describe('settings validation', () => {
   const principalText = spec({
     info: { title: 'Principal', version: '1' },
     paths: { '/p': { get: { operationId: 'p', responses: { '200': { description: 'ok' }, '404': { description: 'n' }, '5XX': { description: 'e' } } } } },
@@ -153,11 +153,11 @@ describe('validação das configurações', () => {
     ).map((d) => `${d.severity}:${d.code}`);
   }
 
-  it('aceita a configuração padrão', () => {
+  it('accepts the default settings', () => {
     expect(check({})).toEqual([]);
   });
 
-  it('aponta nome, endereço, autenticação e chamadas inválidos', () => {
+  it('reports invalid name, address, authentication and calls', () => {
     expect(check({ codeName: '9x' })).toEqual(['error:settings-codename-invalid']);
     expect(check({ codeName: 'outra' }, [{ id: 'outra', fileName: 'o', text: 'sem-servidor' }])).toEqual([
       'error:settings-codename-duplicate',
@@ -172,9 +172,9 @@ describe('validação das configurações', () => {
     expect(check({ timeoutMs: 10, concurrency: 0 })).toEqual(['error:settings-calls-invalid', 'error:settings-calls-invalid']);
   });
 
-  it('confere a tabela de erros contra a spec da principal', () => {
+  it('checks the error table against the main API spec', () => {
     expect(check({ errorRules: [{ from: '404', to: 404 }, { from: '5XX', to: 503 }] })).toEqual([]);
-    // 500 é coberto pelo 5XX que a principal declara.
+    // 500 is covered by the 5XX the main API declares.
     expect(check({ errorRules: [{ from: '4xx', to: 500 }, { from: '404', to: 404 }, { from: '404', to: 404 }] })).toEqual([
       'error:settings-error-rule-invalid',
       'error:settings-error-rule-invalid',
@@ -184,8 +184,8 @@ describe('validação das configurações', () => {
   });
 });
 
-describe('configurações no arquivo de projeto', () => {
-  it('grava, lê de volta e descarta o que for inválido', () => {
+describe('settings in the project file', () => {
+  it('writes, reads back and discards whatever is invalid', () => {
     const settings: ApiSettings = { codeName: 'core', auth: { kind: 'apiKey', in: 'query', name: 'k' }, errorRules: [{ from: '404', to: 404 }] };
     const project = { apis: [{ id: 'core', fileName: 'c', text: 't', settings }], flows: {} };
     const parsed = parseProject(serializeProject(project));

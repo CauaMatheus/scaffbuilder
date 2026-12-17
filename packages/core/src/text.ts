@@ -1,6 +1,6 @@
-// Utilidades de texto neutras.
+// Neutral text utilities.
 
-/** `API Contas - Open Finance Brasil` → `api-contas-open-finance-brasil` (sem acentos, até 48 caracteres). */
+/** `API Contas - Open Finance Brasil` → `api-contas-open-finance-brasil` (no accents, up to 48 characters). */
 export function slugifyText(text: string): string {
   const slug = text
     .normalize('NFD')

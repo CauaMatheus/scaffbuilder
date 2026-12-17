@@ -1,7 +1,7 @@
-// Nomes neutros de tipos: PascalCase, só letras, dígitos e `_`, começando por letra.
-// Palavras reservadas e sufixos (como `DTO`) são responsabilidade de cada Factory.
+// Neutral type names: PascalCase, only letters, digits and `_`, starting with a letter.
+// Reserved words and suffixes (such as `DTO`) are each Factory's responsibility.
 
-/** `accounts-get_balance` → `AccountsGetBalance`; preserva maiúsculas internas (`accountId` → `AccountId`). */
+/** `accounts-get_balance` → `AccountsGetBalance`; keeps inner capitals (`accountId` → `AccountId`). */
 export function pascalCase(text: string): string {
   return text
     .split(/[^A-Za-z0-9]+/)
@@ -10,13 +10,13 @@ export function pascalCase(text: string): string {
     .join('');
 }
 
-/** Primeira letra minúscula: `GetBalance` → `getBalance`. */
+/** Lowercase first letter: `GetBalance` → `getBalance`. */
 export function camelCase(text: string): string {
   const pascal = pascalCase(text);
   return pascal.length > 0 ? pascal[0]!.toLowerCase() + pascal.slice(1) : pascal;
 }
 
-/** Converte um nome da spec num nome de tipo válido. Nomes que começam com dígito ganham `T`. */
+/** Converts a spec name into a valid type name. Names starting with a digit get a `T`. */
 export function toTypeName(text: string): string {
   const pascal = pascalCase(text);
   if (pascal.length === 0) return 'Type';
@@ -24,8 +24,8 @@ export function toTypeName(text: string): string {
 }
 
 /**
- * Registro de nomes já usados. Reservar o mesmo nome duas vezes devolve o nome com sufixo
- * numérico (`Pet`, `Pet2`, `Pet3`), na ordem em que os pedidos chegam, que é determinística.
+ * Registry of names already in use. Reserving the same name twice returns the name with a numeric
+ * suffix (`Pet`, `Pet2`, `Pet3`), in the order the requests arrive, which is deterministic.
  */
 export class NameRegistry {
   private readonly used = new Set<string>();

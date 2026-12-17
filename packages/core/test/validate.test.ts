@@ -15,7 +15,7 @@ function spec(document: Record<string, unknown>): ApiModel {
   return loadApi(JSON.stringify({ openapi: '3.0.3', ...document })).model!;
 }
 
-// Principal: GET /summary/{id} → { name!, total!, meta!: { count! }, note }, header X-Trace obrigatório.
+// Main API: GET /summary/{id} → { name!, total!, meta!: { count! }, note }, required X-Trace header.
 const principal = spec({
   info: { title: 'Resumo', version: '1' },
   paths: {
@@ -48,7 +48,7 @@ const principal = spec({
   },
 });
 
-// Secundária: GET /clients/{clientId} → { fullName, status (enum), contact: { email } }.
+// Secondary API: GET /clients/{clientId} → { fullName, status (enum), contact: { email } }.
 const core = spec({
   info: { title: 'Core', version: '1' },
   paths: {
@@ -98,22 +98,22 @@ const withCall = () => addCall(emptyFlow(), 'core', 'getClient', { x: 0, y: 0 })
 const link = (flow: Flow, from: [string, string], to: [string, string]) =>
   connect(flow, { node: from[0], field: from[1] }, { node: to[0], field: to[1] });
 
-describe('validação de fluxo', () => {
-  it('aponta a saída inteira e os headers obrigatórios num fluxo vazio', () => {
+describe('flow validation', () => {
+  it('reports the whole output and the required headers in an empty flow', () => {
     expect(summary(validate(emptyFlow()))).toEqual([
       'warning:target-required-unmapped res:body',
       'warning:target-required-unmapped res:header.X-Trace',
     ]);
   });
 
-  it('aponta entrada obrigatória da chamada sem origem e resposta sem uso', () => {
+  it('reports a required call input with no source and an unused response', () => {
     expect(summary(validate(withCall())).filter((s) => !s.includes('target-required'))).toEqual([
       'warning:call-input-unmapped req:path.clientId',
       'info:call-output-unused',
     ]);
   });
 
-  it('exige os campos obrigatórios de um objeto ligado só em parte', () => {
+  it('requires the required fields of an object linked only in part', () => {
     let flow = link(withCall(), ['input', 'req:path.id'], ['call-1', 'req:path.clientId']);
     flow = link(flow, ['call-1', 'res:body.fullName'], ['output', 'res:body.name']);
     expect(summary(validate(flow))).toEqual([
@@ -123,7 +123,7 @@ describe('validação de fluxo', () => {
     ]);
   });
 
-  it('considera coberto um objeto ligado inteiro e avisa conversões', () => {
+  it('treats an object linked as a whole as covered and warns about conversions', () => {
     let flow = link(withCall(), ['input', 'req:path.id'], ['call-1', 'req:path.clientId']);
     flow = link(flow, ['call-1', 'res:body.fullName'], ['output', 'res:body.name']);
     flow = link(flow, ['call-1', 'res:body.status'], ['output', 'res:body.total']);
@@ -132,7 +132,7 @@ describe('validação de fluxo', () => {
     expect(summary(validate(flow))).toEqual(['warning:mapping-needs-conversion', 'info:mapping-whole-object']);
   });
 
-  it('aponta campos que não existem mais, direção errada e nós inexistentes', () => {
+  it('reports fields that no longer exist, wrong direction and missing nodes', () => {
     let flow = link(withCall(), ['call-1', 'res:body.sumiu'], ['output', 'res:body.name']);
     flow = link(flow, ['output', 'res:body.total'], ['call-1', 'req:path.clientId']);
     flow = link(flow, ['call-9', 'res:body'], ['output', 'res:body.meta']);
@@ -144,7 +144,7 @@ describe('validação de fluxo', () => {
     ]);
   });
 
-  it('aponta destino duplicado e ciclo em arquivos editados à mão', () => {
+  it('reports a duplicate target and a cycle in hand-edited files', () => {
     const base = addCall(withCall(), 'core', 'getClient', { x: 0, y: 0 }).flow;
     const flow: Flow = {
       ...base,
@@ -158,7 +158,7 @@ describe('validação de fluxo', () => {
     expect(errors).toEqual(['error:mapping-target-duplicate req:path.clientId', 'error:flow-cycle', 'error:flow-cycle']);
   });
 
-  it('aponta chamadas a APIs ou operações que não existem mais', () => {
+  it('reports calls to APIs or operations that no longer exist', () => {
     const flow: Flow = {
       ...emptyFlow(),
       calls: [
@@ -172,12 +172,12 @@ describe('validação de fluxo', () => {
     ]);
   });
 
-  it('aponta fluxo sem principal ou de operação que sumiu', () => {
+  it('reports a flow without a main API or for an operation that disappeared', () => {
     expect(summary(validate(emptyFlow(), 'getSummary', false))).toEqual(['error:flow-principal-missing']);
     expect(summary(validate(emptyFlow(), 'getOld'))).toEqual(['error:flow-operation-missing']);
   });
 
-  it('valida todos os fluxos do projeto', () => {
+  it('validates every flow in the project', () => {
     const diagnostics = validateProject(
       {
         apis: [

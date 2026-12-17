@@ -21,8 +21,8 @@ function op(model: ApiModel, id: string): OperationModel {
   return model.operations.find((o) => o.operationId === id)!;
 }
 
-describe('endereçamento de campos', () => {
-  it('reconhece ancestrais só em fronteiras de caminho', () => {
+describe('field addressing', () => {
+  it('recognizes ancestors only at path boundaries', () => {
     expect(isAncestorPath('body.data', 'body.data[].id')).toBe(true);
     expect(isAncestorPath('body.data', 'body.data.id')).toBe(true);
     expect(isAncestorPath('body.tags', 'body.tags{}')).toBe(true);
@@ -32,7 +32,7 @@ describe('endereçamento de campos', () => {
     expect(splitFieldId('res:body.a')).toEqual({ side: 'res', path: 'body.a' });
   });
 
-  it('lista os campos de primeiro nível de cada lado', () => {
+  it('lists the top-level fields of each side', () => {
     expect(fieldRoots(op(features, 'listPets'), 'req').map((f) => [f.path, f.required])).toEqual([['query.kind', false]]);
     expect(fieldRoots(op(features, 'createPet'), 'req').map((f) => [f.path, f.required])).toEqual([['body', true]]);
     expect(fieldRoots(op(features, 'createPet'), 'res').map((f) => [f.path, f.required])).toEqual([
@@ -41,7 +41,7 @@ describe('endereçamento de campos', () => {
     ]);
   });
 
-  it('abre arrays pelos campos do item, uniões pelas variantes e objetos com herança', () => {
+  it('expands arrays by item fields, unions by variants and objects with inheritance', () => {
     const items = { kind: 'array' as const, items: { kind: 'named' as const, name: 'Pet' } };
     expect(childrenOf(features, items, 'body.items').map((c) => c.path)).toEqual(['body.items[]<Cat>', 'body.items[]<Dog>']);
     expect(childrenOf(features, { kind: 'named', name: 'Dog' }, 'x').map((c) => `${c.label}${c.required ? '!' : ''}`)).toEqual([
@@ -54,13 +54,13 @@ describe('endereçamento de campos', () => {
       'size',
     ]);
     expect(childrenOf(features, { kind: 'primitive', type: 'string' }, 'x')).toEqual([]);
-    // Numa lista de valores simples, o próprio item é o campo.
+    // In a list of simple values, the item itself is the field.
     expect(childrenOf(features, { kind: 'array', items: { kind: 'primitive', type: 'string' } }, 'body.ids')).toEqual([
       { label: 'item', path: 'body.ids[]', type: { kind: 'primitive', type: 'string' }, required: true },
     ]);
   });
 
-  it('resolve campos profundos e recusa os que não existem', () => {
+  it('resolves deep fields and refuses those that do not exist', () => {
     const listPets = op(features, 'listPets');
     expect(resolveField(features, listPets, 'res:body.items[]<Dog>.goodBoy')).toMatchObject({
       type: { kind: 'primitive', type: 'boolean' },
@@ -74,7 +74,7 @@ describe('endereçamento de campos', () => {
     expect(resolveField(features, listPets, 'xyz:body')).toBeUndefined();
   });
 
-  it('expõe no Contexto a URI, a data/hora e os parâmetros de escopo do token', () => {
+  it('exposes the URI, the date-time and the token scope parameters in the Context', () => {
     const model = loadApi(
       JSON.stringify({
         openapi: '3.0.3',

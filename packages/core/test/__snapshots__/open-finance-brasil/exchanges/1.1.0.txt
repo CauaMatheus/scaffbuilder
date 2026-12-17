@@ -43,28 +43,28 @@ types (27):
   enum EnumExchangesDeliveryForeignCurrency string [CONTA_DEPOSITO_MOEDA_ESTRANGEIRA_PAIS, CONTA_DEPOSITO_OU_PAGAMENTO_EXPORTADOR_INSTITUICAO_EXTERIOR, ESPECIE_CHEQUES_VIAGEM, CARTAO_PREPAGO, TELETRANSMISSAO, SEM_MOVIMENTACAO_VALORES, DEMAIS, CARTA_CREDITO_A_VISTA, CARTA_CREDITO_A_PRAZO, CONTA_DEPOSITO, CHEQUE, TITULOS_VALORES, SIMBOLICA, CONTA_DEPOSITO_EXPORTADOR_MANTIDA_NO_EXTERIOR, CONVENIO_PAGAMENTOS_E_CREDITOS_RECIPROCOS, OUTRO_NAO_MAPEADO_OFB]
   enum EnumExchangesEventType string [1, 2, 3, 4, 5, 6, 9]
   enum EnumExchangesOperationType string [COMPRA, VENDA]
-  object Events { eventSequenceNumber!: string, eventType!: EnumExchangesEventType, eventDate!: string(date-time), dueDate: string(date), localCurrencyOperationTax: EventsLocalCurrencyOperationTax, localCurrencyOperationValue: EventsLocalCurrencyOperationValue, foreignOperationValue: EventsForeignOperationValue, operationOutstandingBalance: EventsOperationOutstandingBalance, vetAmount: EventsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency: EnumExchangesDeliveryForeignCurrency, operationCategoryCode: string, foreignPartie: EventsForeignPartie (fechado) }
+  object Events { eventSequenceNumber!: string, eventType!: EnumExchangesEventType, eventDate!: string(date-time), dueDate: string(date), localCurrencyOperationTax: EventsLocalCurrencyOperationTax, localCurrencyOperationValue: EventsLocalCurrencyOperationValue, foreignOperationValue: EventsForeignOperationValue, operationOutstandingBalance: EventsOperationOutstandingBalance, vetAmount: EventsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency: EnumExchangesDeliveryForeignCurrency, operationCategoryCode: string, foreignPartie: EventsForeignPartie (closed) }
   object EventsForeignOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/foreignOperationValue
   object EventsForeignPartie { relationshipCode!: string, foreignPartieName!: string, foreignPartieCountryCode!: string } <- #/components/schemas/Events/properties/foreignPartie
   object EventsLocalCurrencyOperationTax { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/localCurrencyOperationTax
   object EventsLocalCurrencyOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/localCurrencyOperationValue
   object EventsOperationOutstandingBalance { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/operationOutstandingBalance
   object EventsVetAmount { amount!: string(double), currency!: string } <- #/components/schemas/Events/properties/vetAmount
-  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
-  object LinksOperationId { self!: string(url) (fechado) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (closed) }
+  object LinksOperationId { self!: string(url) (closed) }
   object MetaWithAbleAdditionalProperties { requestDateTime!: string(date-time) }
-  object OKResponseEvents { data!: Events[], links!: Links, meta!: OpenDataMeta (fechado) }
+  object OKResponseEvents { data!: Events[], links!: Links, meta!: OpenDataMeta (closed) }
   object OKResponseOperationDetails { data!: OperationDetails, links!: LinksOperationId, meta!: OpenDataMetaOperationId }
-  object OKResponseProductList { data!: ProductList[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) (fechado) }
-  object OpenDataMetaOperationId { requestDateTime!: string(date-time) (fechado) }
-  object OperationDetails { authorizedInstitutionCnpjNumber!: string, authorizedInstitutionName!: string, intermediaryInstitutionCnpjNumber: string, intermediaryInstitutionName: string, operationNumber: string, operationType!: EnumExchangesOperationType, operationDate!: string(date-time), dueDate!: string(date), localCurrencyOperationTax!: OperationDetailsLocalCurrencyOperationTax, localCurrencyOperationValue!: OperationDetailsLocalCurrencyOperationValue, foreignOperationValue!: OperationDetailsForeignOperationValue, operationOutstandingBalance: OperationDetailsOperationOutstandingBalance, vetAmount: OperationDetailsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency!: EnumExchangesDeliveryForeignCurrency, operationCategoryCode!: string (fechado) }
+  object OKResponseProductList { data!: ProductList[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32), requestDateTime!: string(date-time) (closed) }
+  object OpenDataMetaOperationId { requestDateTime!: string(date-time) (closed) }
+  object OperationDetails { authorizedInstitutionCnpjNumber!: string, authorizedInstitutionName!: string, intermediaryInstitutionCnpjNumber: string, intermediaryInstitutionName: string, operationNumber: string, operationType!: EnumExchangesOperationType, operationDate!: string(date-time), dueDate!: string(date), localCurrencyOperationTax!: OperationDetailsLocalCurrencyOperationTax, localCurrencyOperationValue!: OperationDetailsLocalCurrencyOperationValue, foreignOperationValue!: OperationDetailsForeignOperationValue, operationOutstandingBalance: OperationDetailsOperationOutstandingBalance, vetAmount: OperationDetailsVetAmount, localCurrencyAdvancePercentage: string, deliveryForeignCurrency!: EnumExchangesDeliveryForeignCurrency, operationCategoryCode!: string (closed) }
   object OperationDetailsForeignOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/foreignOperationValue
   object OperationDetailsLocalCurrencyOperationTax { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/localCurrencyOperationTax
   object OperationDetailsLocalCurrencyOperationValue { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/localCurrencyOperationValue
   object OperationDetailsOperationOutstandingBalance { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/operationOutstandingBalance
   object OperationDetailsVetAmount { amount!: string(double), currency!: string } <- #/components/schemas/OperationDetails/properties/vetAmount
-  object ProductList { brandName!: string, companyCnpj!: string, operationId!: string (fechado) }
+  object ProductList { brandName!: string, companyCnpj!: string, operationId!: string (closed) }
   object ResponseErrorWithAbleAdditionalProperties { errors!: ResponseErrorWithAbleAdditionalPropertiesErrorsItem[], meta: MetaWithAbleAdditionalProperties }
   object ResponseErrorWithAbleAdditionalPropertiesErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorWithAbleAdditionalProperties/properties/errors/items
 

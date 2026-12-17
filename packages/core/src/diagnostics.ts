@@ -1,5 +1,5 @@
-// Diagnósticos produzidos ao ler uma spec. O parser tolera erros comuns em specs reais e avisa
-// em vez de falhar (D25); só erros que impedem montar o modelo fazem `model` ficar ausente.
+// Diagnostics produced while reading a spec. The parser tolerates common errors in real specs and
+// warns instead of failing (D25); only errors that prevent building the model leave `model` absent.
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -33,11 +33,11 @@ export interface Diagnostic {
   severity: Severity;
   code: DiagnosticCode;
   message: string;
-  /** JSON pointer do ponto da spec a que o diagnóstico se refere. */
+  /** JSON pointer of the spec location the diagnostic refers to. */
   pointer: string;
 }
 
-/** Acumula diagnósticos, sem repetir o mesmo aviso para o mesmo ponto da spec. */
+/** Accumulates diagnostics, without repeating the same warning for the same spec location. */
 export class Diagnostics {
   readonly items: Diagnostic[] = [];
   private readonly seen = new Set<string>();

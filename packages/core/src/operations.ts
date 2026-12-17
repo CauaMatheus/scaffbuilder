@@ -1,4 +1,4 @@
-// Operações: parâmetros, corpo, respostas e segurança efetiva de cada uma.
+// Operations: parameters, body, responses and the effective security of each one.
 
 import type { Diagnostics } from './diagnostics.ts';
 import type {
@@ -21,7 +21,7 @@ import { buildRequirements } from './security.ts';
 
 const METHODS = new Set<string>(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
 const LOCATIONS = new Set<string>(['path', 'query', 'header', 'cookie']);
-/** A spec manda ignorar parâmetros de header com esses nomes (OpenAPI 3.0, Parameter Object). */
+/** The spec says to ignore header parameters with these names (OpenAPI 3.0, Parameter Object). */
 const RESERVED_HEADERS = new Set(['accept', 'content-type', 'authorization']);
 
 interface Context {
@@ -32,7 +32,7 @@ interface Context {
   securitySchemes: Map<string, SecuritySchemeModel>;
 }
 
-/** Nome do componente quando o pointer é a raiz de `#/components/<secao>/<nome>`. */
+/** Component name when the pointer is the root of `#/components/<section>/<name>`. */
 function componentKey(pointer: string, section: string): string | undefined {
   const prefix = `#/components/${section}/`;
   if (!pointer.startsWith(prefix)) return undefined;

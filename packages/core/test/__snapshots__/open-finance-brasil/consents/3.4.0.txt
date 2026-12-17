@@ -35,7 +35,7 @@ operations (5):
     param header x-fapi-customer-ip-address: string
     param header x-fapi-interaction-id!: string(uuid)
     param header x-customer-user-agent: string
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid), x-v!: string}
     400,401,403,404,405,406,429,500,504,default -> application/json[json] ResponseError
     422 -> application/json[json] ResponseErrorUnprocessableEntityDelete
     529 -> application/json[json] SiteIsOverloadedBody
@@ -110,9 +110,9 @@ types (51):
   enum ResponseErrorUnprocessableEntityDeleteErrorsItemCode string [CONSENTIMENTO_EM_STATUS_REJEITADO] <- #/components/schemas/ResponseErrorUnprocessableEntityDelete/properties/errors/items/properties/code
   object ResponseErrorUnprocessableEntityErrorsItem { code!: ResponseErrorUnprocessableEntityErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/ResponseErrorUnprocessableEntity/properties/errors/items
   enum ResponseErrorUnprocessableEntityErrorsItemCode string [SEM_PERMISSOES_FUNCIONAIS_RESTANTES, INFORMACOES_PJ_NAO_INFORMADAS, PERMISSOES_PJ_INCORRETAS, PERMISSAO_PF_PJ_EM_CONJUNTO, COMBINACAO_PERMISSOES_INCORRETA, DATA_EXPIRACAO_INVALIDA, ERRO_NAO_MAPEADO] <- #/components/schemas/ResponseErrorUnprocessableEntity/properties/errors/items/properties/code
-  object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
-  object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
-  object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) (fechado) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta
+  object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta (closed) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
+  object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string (closed) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
+  object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) (closed) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta
   object T422ResponseErrorCreateConsent { errors!: T422ResponseErrorCreateConsentErrorsItem[], meta: Meta }
   object T422ResponseErrorCreateConsentErrorsItem { code!: T422ResponseErrorCreateConsentErrorsItemCode, title!: string, detail!: string } <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items
   enum T422ResponseErrorCreateConsentErrorsItemCode string [DEPENDE_MULTIPLA_ALCADA, ESTADO_CONSENTIMENTO_INVALIDO, DATA_EXPIRACAO_INVALIDA, ERRO_NAO_MAPEADO] <- #/components/schemas/422ResponseErrorCreateConsent/properties/errors/items/properties/code

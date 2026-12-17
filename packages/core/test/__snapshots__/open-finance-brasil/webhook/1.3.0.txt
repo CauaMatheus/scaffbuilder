@@ -6,41 +6,41 @@ security schemes (0):
 
 operations (5):
   POST /payments/{versionApi}/consents/{consentId} consentNotification [Payments - Consents and Pix Payments]
-    security (none): (nenhuma)
+    security (none): (none)
     param path consentId!: string
     param path versionApi!: string
     param header x-webhook-interaction-id!: string
     body!: application/json[json] RequestBodyWebhook
-    202 -> (sem corpo) headers{x-webhook-interaction-id: string}
+    202 -> (no body) headers{x-webhook-interaction-id: string}
   POST /payments/{versionApi}/pix/payments/{paymentId} pixPaymentNotification [Payments - Consents and Pix Payments]
-    security (none): (nenhuma)
+    security (none): (none)
     param path paymentId!: string
     param path versionApi!: string
     param header x-webhook-interaction-id!: string
     body!: application/json[json] RequestBodyWebhook
-    202 -> (sem corpo) headers{x-webhook-interaction-id: string}
+    202 -> (no body) headers{x-webhook-interaction-id: string}
   POST /enrollments/{versionApi}/enrollments/{enrollmentId} enrollmentIdNotification [No redirect - Enrollment Id Notification]
-    security (none): (nenhuma)
+    security (none): (none)
     param path enrollmentId!: string
     param path versionApi!: string
     param header x-webhook-interaction-id!: string
     param header x-authorization-server-id!: string
     body!: application/json[json] RequestBodyWebhookEvents
-    202 -> (sem corpo) headers{x-webhook-interaction-id: string}
+    202 -> (no body) headers{x-webhook-interaction-id: string}
   POST /automatic-payments/{versionApi}/recurring-consents/{recurringConsentId} recurringConsentIdNotification [Automatic Payments - Consents and Pix Payments]
-    security (none): (nenhuma)
+    security (none): (none)
     param path recurringConsentId!: string
     param path versionApi!: string
     param header x-webhook-interaction-id!: string
     body!: application/json[json] RequestBodyWebhookEvents
-    202 -> (sem corpo) headers{x-webhook-interaction-id: string}
+    202 -> (no body) headers{x-webhook-interaction-id: string}
   POST /automatic-payments/{versionApi}/pix/recurring-payments/{recurringPaymentId} recurringPaymentIdNotification [Automatic Payments - Consents and Pix Payments]
-    security (none): (nenhuma)
+    security (none): (none)
     param path recurringPaymentId!: string
     param path versionApi!: string
     param header x-webhook-interaction-id!: string
     body!: application/json[json] RequestBodyWebhook
-    202 -> (sem corpo) headers{x-webhook-interaction-id: string}
+    202 -> (no body) headers{x-webhook-interaction-id: string}
 
 types (5):
   enum EventType string [STATE_CHANGED, DATA_CHANGED]

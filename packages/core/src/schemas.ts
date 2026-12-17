@@ -1,13 +1,13 @@
-// Converte schemas OpenAPI 3.0 em tipos do modelo neutro.
+// Converts OpenAPI 3.0 schemas into types of the neutral model.
 //
-// Regras principais:
-// - Cada schema é identificado pelo pointer canônico (depois de seguir `$ref`), então o mesmo
-//   schema alcançado por caminhos diferentes vira um único tipo.
-// - Objetos, enums e uniões viram tipos nomeados. Primitivos, arrays e mapas ficam inline;
-//   um componente que é só um primitivo (ex.: `XFapiInteractionId: {type: string}`) é transparente.
-// - Nomes de `components/schemas` são reservados antes dos nomes sintéticos, em ordem alfabética.
-// - `allOf` de um `$ref` mais partes que só anotam (descrição etc.) é um alias (D25);
-//   com propriedades próprias, vira objeto com `parents` (D18).
+// Main rules:
+// - Each schema is identified by its canonical pointer (after following `$ref`), so the same
+//   schema reached through different paths becomes a single type.
+// - Objects, enums and unions become named types. Primitives, arrays and maps stay inline;
+//   a component that is just a primitive (e.g. `XFapiInteractionId: {type: string}`) is transparent.
+// - Names from `components/schemas` are reserved before synthetic names, in alphabetical order.
+// - `allOf` of a `$ref` plus parts that only annotate (description etc.) is an alias (D25);
+//   with its own properties, it becomes an object with `parents` (D18).
 
 import type { Diagnostics } from './diagnostics.ts';
 import type {
@@ -28,7 +28,7 @@ import type { Refs } from './refs.ts';
 const PRIMITIVES = new Set<string>(['string', 'integer', 'number', 'boolean']);
 const COMPONENT_SCHEMA_PREFIX = '#/components/schemas/';
 
-/** Chaves que só anotam um schema, sem mudar sua forma. */
+/** Keys that only annotate a schema, without changing its shape. */
 const ANNOTATION_KEYS = new Set([
   'description',
   'title',
@@ -66,12 +66,12 @@ function withNullable<T extends TypeRef>(ref: T, nullable: boolean): T {
   return nullable ? { ...ref, nullable: true } : ref;
 }
 
-/** `example` do schema, para a documentação gerada (D47). */
+/** The schema's `example`, for the generated documentation (D47). */
 export function exampleOf(node: Record<string, unknown>): { example?: unknown } {
   return Object.hasOwn(node, 'example') ? { example: node.example } : {};
 }
 
-/** `description` e `example` de um schema que não vira tipo nomeado (D47). */
+/** `description` and `example` of a schema that does not become a named type (D47). */
 function docOf(node: Record<string, unknown>): { description?: string; example?: unknown } {
   return { ...(typeof node.description === 'string' ? { description: node.description } : {}), ...exampleOf(node) };
 }
@@ -96,7 +96,7 @@ export class SchemaBuilder {
   private readonly kinds = new Map<string, NamedType['kind']>();
   private readonly byPointer = new Map<string, TypeRef>();
   private readonly inProgress = new Set<string>();
-  /** Chave em `components/schemas` → nome do tipo. */
+  /** Key in `components/schemas` → type name. */
   private readonly componentNames = new Map<string, string>();
   readonly names = new NameRegistry();
   private readonly root: Record<string, unknown>;
@@ -109,7 +109,7 @@ export class SchemaBuilder {
     this.diagnostics = diagnostics;
   }
 
-  /** Monta todos os `components/schemas`, em ordem alfabética, usados ou não. */
+  /** Builds all `components/schemas`, in alphabetical order, used or not. */
   buildComponents(): void {
     const components = isObject(this.root.components) ? this.root.components : {};
     const schemas = isObject(components.schemas) ? components.schemas : {};
@@ -118,7 +118,7 @@ export class SchemaBuilder {
     for (const key of keys) this.typeFor(schemas[key], child('#/components/schemas', key), toTypeName(key));
   }
 
-  /** Tipos nomeados, ordenados por nome. */
+  /** Named types, sorted by name. */
   namedTypes(): NamedType[] {
     return [...this.types.values()].sort((a, b) => compareStrings(a.name, b.name));
   }
@@ -128,8 +128,8 @@ export class SchemaBuilder {
   }
 
   /**
-   * Tipo de um schema. `hint` é o nome usado se o schema for inline e precisar de nome
-   * (objeto, enum ou união); schemas de `components/schemas` usam o nome do componente.
+   * Type of a schema. `hint` is the name used if the schema is inline and needs a name
+   * (object, enum or union); schemas from `components/schemas` use the component name.
    */
   typeFor(schema: unknown, pointer: string, hint: string): TypeRef {
     if (isObject(schema) && typeof schema.$ref === 'string') {
@@ -171,7 +171,7 @@ export class SchemaBuilder {
     return { name: toTypeName(hint) };
   }
 
-  /** Reserva o nome e registra o tipo como em construção, para que referências recursivas o encontrem. */
+  /** Reserves the name and registers the type as under construction, so recursive references find it. */
   private declareNamed(pointer: string, naming: { name: string; component?: string }, kind: NamedType['kind']): NamedRef {
     const name = naming.component !== undefined ? naming.name : this.names.reserve(naming.name);
     const ref: NamedRef = { kind: 'named', name };
@@ -262,7 +262,7 @@ export class SchemaBuilder {
     const ownStructure =
       Object.hasOwn(node, 'properties') || Object.hasOwn(node, 'additionalProperties') || Object.hasOwn(node, 'required');
 
-    // Alias: um `$ref` e o resto só anotações (padrão comum nas specs do Open Finance).
+    // Alias: one `$ref` and the rest just annotations (a common pattern in the Open Finance specs).
     if (refIndexes.length === 1 && others.every(isAnnotationOnly) && !ownStructure) {
       const index = refIndexes[0]!;
       return this.typeFor(parts[index], child(pointer, 'allOf', index), naming.name);
@@ -420,7 +420,7 @@ export class SchemaBuilder {
   }
 }
 
-/** Se a mesma propriedade aparece em mais de uma parte do `allOf`, vale a última. */
+/** If the same property appears in more than one part of the `allOf`, the last one wins. */
 function dedupeProperties(properties: PropertyModel[]): PropertyModel[] {
   const byName = new Map<string, PropertyModel>();
   for (const property of properties) {

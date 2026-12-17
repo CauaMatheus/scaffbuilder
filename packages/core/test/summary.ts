@@ -1,5 +1,5 @@
-// Resumo legível de um modelo, usado nos snapshots. Mostra o que importa para revisar uma
-// mudança no parser (operações, tipos, segurança e diagnósticos) sem o JSON inteiro.
+// Readable summary of a model, used in the snapshots. Shows what matters to review a change in
+// the parser (operations, types, security and diagnostics) without the whole JSON.
 
 import type {
   ApiModel,
@@ -43,7 +43,7 @@ function formatNamedType(t: NamedType): string {
         t.additionalProperties.kind === 'typed'
           ? `, ...: ${formatType(t.additionalProperties.type)}`
           : t.additionalProperties.kind === 'forbidden'
-            ? ' (fechado)'
+            ? ' (closed)'
             : '';
       return `object ${t.name}${parents} { ${t.properties.map(formatProperty).join(', ')}${additional} }${origin}`;
     }
@@ -71,7 +71,7 @@ function formatScheme(s: SecuritySchemeModel): string {
 }
 
 function formatRequirement(r: SecurityRequirementModel): string {
-  if (r.schemes.length === 0) return '(anônimo)';
+  if (r.schemes.length === 0) return '(anonymous)';
   return r.schemes
     .map((s) => {
       const scopes = s.scopes.map((x) => (x.parameter ? `${x.base}:{${x.parameter}}` : x.raw));
@@ -81,13 +81,13 @@ function formatRequirement(r: SecurityRequirementModel): string {
 }
 
 function formatContents(contents: ContentModel[]): string {
-  if (contents.length === 0) return '(sem corpo)';
-  return contents.map((c) => `${c.mediaType}[${c.kind}] ${c.type ? formatType(c.type) : '(sem schema)'}`).join('; ');
+  if (contents.length === 0) return '(no body)';
+  return contents.map((c) => `${c.mediaType}[${c.kind}] ${c.type ? formatType(c.type) : '(no schema)'}`).join('; ');
 }
 
 function formatOperation(op: OperationModel): string[] {
-  const lines = [`${op.method.toUpperCase()} ${op.path} ${op.operationId}${op.operationIdGenerated ? ' (gerado)' : ''}${op.tags.length > 0 ? ` [${op.tags.join(', ')}]` : ''}`];
-  const security = op.security.length > 0 ? op.security.map(formatRequirement).join(' OR ') : '(nenhuma)';
+  const lines = [`${op.method.toUpperCase()} ${op.path} ${op.operationId}${op.operationIdGenerated ? ' (generated)' : ''}${op.tags.length > 0 ? ` [${op.tags.join(', ')}]` : ''}`];
+  const security = op.security.length > 0 ? op.security.map(formatRequirement).join(' OR ') : '(none)';
   lines.push(`  security (${op.securitySource}): ${security}`);
   for (const p of op.parameters) {
     lines.push(`  param ${p.in} ${p.name}${p.required ? '!' : ''}: ${formatType(p.type)}`);
@@ -95,7 +95,7 @@ function formatOperation(op: OperationModel): string[] {
   if (op.requestBody) {
     lines.push(`  body${op.requestBody.required ? '!' : ''}: ${formatContents(op.requestBody.contents)}`);
   }
-  // Respostas iguais são agrupadas: nas specs do Open Finance, uma dúzia de status de erro compartilham o mesmo corpo.
+  // Identical responses are grouped: in the Open Finance specs, a dozen error statuses share the same body.
   const groups = new Map<string, string[]>();
   for (const r of op.responses) {
     const headers = r.headers.map((h) => `${h.name}${h.required ? '!' : ''}: ${formatType(h.type)}`).join(', ');

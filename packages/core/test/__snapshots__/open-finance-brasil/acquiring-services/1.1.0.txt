@@ -6,14 +6,14 @@ security schemes (0):
 
 operations (2):
   GET /personals getPersonalAcquiringServices [PersonalAcquiringServices]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseAcquiringServices
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] SiteIsOverloadedBody
   GET /businesses getBusinessAcquiringServices [BusinessAcquiringServices]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseAcquiringServices
@@ -21,17 +21,17 @@ operations (2):
     529 -> application/json[json] SiteIsOverloadedBody
 
 types (14):
-  object AcquiringParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string (fechado) }
-  object AcquiringServicesContractData { participant!: AcquiringParticipant, feeName!: EnumAcquiringServicesFeeName, code!: EnumAcquiringServicesCode, prices!: Price[], chargingTriggerInfo!: string, minimum!: string, maximum!: string (fechado) }
+  object AcquiringParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string (closed) }
+  object AcquiringServicesContractData { participant!: AcquiringParticipant, feeName!: EnumAcquiringServicesFeeName, code!: EnumAcquiringServicesCode, prices!: Price[], chargingTriggerInfo!: string, minimum!: string, maximum!: string (closed) }
   enum EnumAcquiringServicesCode string [MDR_CREDITO, MDR_DEBITO]
   enum EnumAcquiringServicesFeeName string [TAXA_DESCONTO_MODALIDADE_CREDITO, TAXA_DESCONTO_MODALIDADE_DEBITO]
   enum EnumAcquiringServicesInterval string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
-  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
-  object OKResponseAcquiringServices { data!: AcquiringServicesContractData[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
-  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (fechado) }
-  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
-  object Price { interval!: EnumAcquiringServicesInterval, value!: string, customerRate!: string (fechado) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (closed) }
+  object OKResponseAcquiringServices { data!: AcquiringServicesContractData[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (closed) }
+  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (closed) }
+  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (closed) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
+  object Price { interval!: EnumAcquiringServicesInterval, value!: string, customerRate!: string (closed) }
   object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
   object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
   object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta

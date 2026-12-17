@@ -1,33 +1,33 @@
-// Endereçamento de campos usado pelos mapeamentos.
+// Field addressing used by the mappings.
 //
-// Um campo é identificado por `lado:caminho`:
+// A field is identified by `side:path`:
 //
-//   req:path.accountId                      parâmetro de path da requisição
-//   req:body.data.amount                    campo do corpo da requisição
-//   res:body.data[].accountId               campo de cada item do array `data` da resposta
-//   res:body.tags{}                         valores de um mapa
-//   res:body.schedule<ScheduleDaily>.daily  campo de uma variante de oneOf
-//   res:header.x-v                          header da resposta
-//   ctx:token.scope.consentId               dado do nó Contexto (D7)
+//   req:path.accountId                      request path parameter
+//   req:body.data.amount                    request body field
+//   res:body.data[].accountId               field of each item of the response's `data` array
+//   res:body.tags{}                         values of a map
+//   res:body.schedule<ScheduleDaily>.daily  field of a oneOf variant
+//   res:header.x-v                          response header
+//   ctx:token.scope.consentId               Context node data (D7)
 //
-// O mesmo endereçamento é usado pelo canvas (cada campo é uma alça), pela validação e,
-// depois, pela geração de código.
+// The same addressing is used by the canvas (each field is a handle), by validation and,
+// later, by code generation.
 
 import type { ApiModel, ContentModel, NamedType, OperationModel, PropertyModel, TypeRef } from './model.ts';
 
-/** `in` e `out` são as entradas e a saída de um nó de transformação (D10). */
+/** `in` and `out` are the inputs and the output of a transform node (D10). */
 export type FieldSide = 'req' | 'res' | 'ctx' | 'in' | 'out';
 
 export interface FieldInfo {
   label: string;
-  /** Caminho sem o lado: `body.data[].accountId`. */
+  /** Path without the side: `body.data[].accountId`. */
   path: string;
   type: TypeRef;
-  /** Obrigatório dentro do pai (propriedade em `required`, parâmetro com `required: true`). */
+  /** Required within the parent (property in `required`, parameter with `required: true`). */
   required: boolean;
 }
 
-/** Formatos de corpo que a v1 mapeia (D15, D25). */
+/** Body formats that v1 maps (D15, D25). */
 export const MAPPABLE_MEDIA_KINDS: ReadonlySet<string> = new Set(['json', 'jwt']);
 
 const MAX_DEPTH = 16;
@@ -42,13 +42,13 @@ export function splitFieldId(id: string): { side: string; path: string } {
   return index < 0 ? { side: '', path: id } : { side: id.slice(0, index), path: id.slice(index + 1) };
 }
 
-/** `body.data` é ancestral de `body.data[].id`; não é de `body.dataset`. Vale para caminhos e para ids. */
+/** `body.data` is an ancestor of `body.data[].id`, not of `body.dataset`. Works for paths and for ids. */
 export function isAncestorPath(ancestor: string, path: string): boolean {
   if (!path.startsWith(ancestor) || path.length === ancestor.length) return false;
   return SEPARATORS.has(path[ancestor.length]!);
 }
 
-/** Resposta de sucesso usada no mapeamento: o primeiro 2xx (D23). */
+/** Success response used in mapping: the first 2xx (D23). */
 export function successResponse(operation: OperationModel) {
   return operation.responses.find((r) => /^2(\d\d|XX)$/i.test(r.status));
 }
@@ -71,19 +71,19 @@ function inheritedProperties(model: ApiModel, parents: string[], seen: Set<strin
   });
 }
 
-/** Propriedades de um objeto, com as herdadas via `allOf` antes das próprias (D18). */
+/** Properties of an object, with those inherited via `allOf` before its own (D18). */
 export function objectProperties(model: ApiModel, name: string): PropertyModel[] {
   const type = findType(model, name);
   if (type?.kind !== 'object') return [];
   return [...inheritedProperties(model, type.parents, new Set([type.name])), ...type.properties];
 }
 
-/** Filhos de um campo do tipo `type`, que está no caminho `path`. */
+/** Children of a field of type `type`, located at path `path`. */
 export function childrenOf(model: ApiModel, type: TypeRef, path: string): FieldInfo[] {
   switch (type.kind) {
     case 'array': {
-      // Os campos do item aparecem direto sob o array: `data` → `data[].accountId`. Numa lista de
-      // valores simples (ou de listas), o próprio item é o campo: `ids` → `ids[]`.
+      // The item's fields show up directly under the array: `data` → `data[].accountId`. In a list
+      // of simple values (or of lists), the item itself is the field: `ids` → `ids[]`.
       const named = type.items.kind === 'named' ? findType(model, type.items.name) : undefined;
       if (named?.kind === 'object' || named?.kind === 'union' || type.items.kind === 'map') {
         return childrenOf(model, type.items, `${path}[]`);
@@ -126,7 +126,7 @@ export function childrenOf(model: ApiModel, type: TypeRef, path: string): FieldI
   }
 }
 
-/** Campos de primeiro nível de um lado da operação: parâmetros e corpo, ou corpo e headers da resposta. */
+/** Top-level fields of one side of the operation: parameters and body, or response body and headers. */
 export function fieldRoots(operation: OperationModel, side: 'req' | 'res'): FieldInfo[] {
   if (side === 'req') {
     const roots: FieldInfo[] = operation.parameters.map((p) => ({
@@ -152,8 +152,8 @@ export function fieldRoots(operation: OperationModel, side: 'req' | 'res'): Fiel
 }
 
 /**
- * Campos do nó Contexto (D7): dados da requisição e do token que não vêm de nenhuma API.
- * Os parâmetros de escopo saem da segurança da operação da principal (`consent:consentId`).
+ * Fields of the Context node (D7): request and token data that come from no API.
+ * Scope parameters come from the security of the main API operation (`consent:consentId`).
  */
 export function contextFields(principal: OperationModel): FieldInfo[] {
   const fields: FieldInfo[] = [
@@ -178,9 +178,9 @@ export function contextFields(principal: OperationModel): FieldInfo[] {
 }
 
 /**
- * Resolve um campo, esteja ele aberto ou não no canvas. `undefined` quando o campo não existe
- * na operação (por exemplo, depois de trocar a spec por outra versão).
- * Para o lado `ctx`, `operation` é a operação da principal.
+ * Resolves a field, whether or not it is expanded on the canvas. `undefined` when the field does
+ * not exist in the operation (for example, after replacing the spec with another version).
+ * For the `ctx` side, `operation` is the main API operation.
  */
 export function resolveField(model: ApiModel, operation: OperationModel, id: string): FieldInfo | undefined {
   const { side, path } = splitFieldId(id);

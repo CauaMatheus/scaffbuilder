@@ -6,35 +6,35 @@ security schemes (0):
 
 operations (5):
   GET /funds investmentsGetFunds [Funds]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseInvestmentsFund
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] SiteIsOverloadedBody
   GET /bank-fixed-incomes investmentsGetFixedIncomeBank [Bank Fixed Incomes]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseInvestmentsFixedIncomeBank
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] SiteIsOverloadedBody
   GET /credit-fixed-incomes investmentsGetFixedIncomeCredit [Credit Fixed Incomes]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseInvestmentsFixedIncomeCredit
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] SiteIsOverloadedBody
   GET /variable-incomes investmentsGetVariableIncome [Variable Incomes]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseInvestmentsVariableIncome
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] SiteIsOverloadedBody
   GET /treasure-titles investmentsGetTreasure [Treasure Titles]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseInvestmentsTreasure
@@ -42,7 +42,7 @@ operations (5):
     529 -> application/json[json] SiteIsOverloadedBody
 
 types (47):
-  object DistributionFrequencyPrice { interval!: EnumInterval, value!: string, operationRate!: string (fechado) }
+  object DistributionFrequencyPrice { interval!: EnumInterval, value!: string, operationRate!: string (closed) }
   enum EnumDistinctTargetAudience string [PESSOA_NATURAL, PESSOA_JURIDICA]
   enum EnumExpirationGracePeriod string [1_360, 361_1080, 1081+]
   enum EnumInterval string [1_FAIXA, 2_FAIXA, 3_FAIXA, 4_FAIXA]
@@ -58,34 +58,34 @@ types (47):
   enum EnumInvestmentsFundTaxation string [CURTO_PRAZO, LONGO_PRAZO, VARIAVEL]
   enum EnumInvestmentsTreasureInvestmentType string [TESOURO_DIRETO]
   enum EnumInvestmentsVariableIncomeInvestmentType string [ACOES, FUNDO_INDICES]
-  object InvestmentFundMinimumAmount { value!: string, currency!: string (fechado) }
-  object InvestmentsFixedIncomeBank { participant!: InvestmentsParticipant, issuerInstitutionCnpjNumber!: string, issuerInstitutionName!: string, investmentType!: EnumInvestmentsFixedIncomeBankProductType, index!: InvestmentsFixedIncomeBankIndex, investmentConditions!: InvestmentsFixedIncomeBankInvestmentConditions, targetAudience!: EnumDistinctTargetAudience (fechado) }
-  object InvestmentsFixedIncomeBankIndex { indexer!: EnumInvestmentsFixedIncomeBankIndexer, indexerAdditionalInfo: string, issueRemunerationRate!: InvestmentsNoIdentificationFrequencyDistribution (fechado) }
-  object InvestmentsFixedIncomeBankInvestmentConditions { minimumAmount!: string, redemptionTerm!: EnumInvestmentsFixedIncomeBankRedemptionTerm, expirationPeriod!: EnumExpirationGracePeriod, gracePeriod!: EnumExpirationGracePeriod (fechado) }
-  object InvestmentsFixedIncomeCredit { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsFixedIncomeCreditInvestmentType, custodyFee!: NoIdentificationFrequencyDistribution, loadingRate!: NoIdentificationFrequencyDistribution, targetAudience!: EnumDistinctTargetAudience (fechado) }
-  object InvestmentsFund { participant!: InvestmentsParticipant, name!: string, cnpjNumber!: string, isinCode: string, admin!: InvestmentsFundAdmin, fundManager!: InvestmentsFundFundManager, anbimaCategory!: EnumInvestmentsFundProductAnbimaCategory, fees!: InvestmentsFundFees, generalConditions!: InvestmentsFundGeneralConditions, taxation!: EnumInvestmentsFundTaxation (fechado) }
-  object InvestmentsFundAdmin { name!: string, cnpjNumber!: string (fechado) }
-  object InvestmentsFundFees { maxAdminFee!: string, entryFee: string, performanceFee: InvestmentsFundFeesPerformanceFee, exitFee: string (fechado) }
-  object InvestmentsFundFeesPerformanceFee { method: EnumInvestmentsFundFeesPerformanceFeeMethod, benchmark: EnumInvestmentsFundFeesPerformanceFeeBenchmark, benchmarkAdditionalInfo: string, amount: string (fechado) }
-  object InvestmentsFundFundManager { name!: string, cnpjNumber!: string (fechado) }
-  object InvestmentsFundGeneralConditions { minimumAmount!: InvestmentFundMinimumAmount, redemption!: InvestmentsFundGeneralConditionsRedemption, application!: InvestmentsFundGeneralConditionsApplication, fundQuotaType!: EnumInvestmentsFundGeneralConditionsFundQuotaType (fechado) }
-  object InvestmentsFundGeneralConditionsApplication { quotationDays!: integer(int32), quotationTerm!: EnumInvestmentsFundGeneralConditionsTermType (fechado) }
-  object InvestmentsFundGeneralConditionsRedemption { quotationDays!: integer(int32), quotationTerm!: EnumInvestmentsFundGeneralConditionsTermType, paymentDays!: integer(int32), paymentTerm!: EnumInvestmentsFundGeneralConditionsTermType, graceDays: integer(int32) (fechado) }
-  object InvestmentsNoIdentificationFrequencyDistribution { prices!: DistributionFrequencyPrice[], minimum!: string, maximum!: string (fechado) }
-  object InvestmentsParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (fechado) }
-  object InvestmentsTreasure { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsTreasureInvestmentType, custodyFee!: InvestmentsNoIdentificationFrequencyDistribution, loadingRate!: InvestmentsNoIdentificationFrequencyDistribution (fechado) }
-  object InvestmentsVariableIncome { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsVariableIncomeInvestmentType, custodyFee!: NoIdentificationFrequencyDistribution, loadingRate!: NoIdentificationFrequencyDistribution, targetAudience!: EnumDistinctTargetAudience (fechado) }
-  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
-  object NoIdentificationFrequencyDistribution { prices!: DistributionFrequencyPrice[], minimum!: string, maximum!: string (fechado) }
-  object OKResponseInvestmentsFixedIncomeBank { data!: InvestmentsFixedIncomeBank[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OKResponseInvestmentsFixedIncomeCredit { data!: InvestmentsFixedIncomeCredit[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OKResponseInvestmentsFund { data!: InvestmentsFund[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OKResponseInvestmentsTreasure { data!: InvestmentsTreasure[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OKResponseInvestmentsVariableIncome { data!: InvestmentsVariableIncome[], links!: Links, meta!: OpenDataMeta2Records (fechado) }
-  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
-  object OpenDataMeta2Records { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
-  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (fechado) }
-  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
+  object InvestmentFundMinimumAmount { value!: string, currency!: string (closed) }
+  object InvestmentsFixedIncomeBank { participant!: InvestmentsParticipant, issuerInstitutionCnpjNumber!: string, issuerInstitutionName!: string, investmentType!: EnumInvestmentsFixedIncomeBankProductType, index!: InvestmentsFixedIncomeBankIndex, investmentConditions!: InvestmentsFixedIncomeBankInvestmentConditions, targetAudience!: EnumDistinctTargetAudience (closed) }
+  object InvestmentsFixedIncomeBankIndex { indexer!: EnumInvestmentsFixedIncomeBankIndexer, indexerAdditionalInfo: string, issueRemunerationRate!: InvestmentsNoIdentificationFrequencyDistribution (closed) }
+  object InvestmentsFixedIncomeBankInvestmentConditions { minimumAmount!: string, redemptionTerm!: EnumInvestmentsFixedIncomeBankRedemptionTerm, expirationPeriod!: EnumExpirationGracePeriod, gracePeriod!: EnumExpirationGracePeriod (closed) }
+  object InvestmentsFixedIncomeCredit { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsFixedIncomeCreditInvestmentType, custodyFee!: NoIdentificationFrequencyDistribution, loadingRate!: NoIdentificationFrequencyDistribution, targetAudience!: EnumDistinctTargetAudience (closed) }
+  object InvestmentsFund { participant!: InvestmentsParticipant, name!: string, cnpjNumber!: string, isinCode: string, admin!: InvestmentsFundAdmin, fundManager!: InvestmentsFundFundManager, anbimaCategory!: EnumInvestmentsFundProductAnbimaCategory, fees!: InvestmentsFundFees, generalConditions!: InvestmentsFundGeneralConditions, taxation!: EnumInvestmentsFundTaxation (closed) }
+  object InvestmentsFundAdmin { name!: string, cnpjNumber!: string (closed) }
+  object InvestmentsFundFees { maxAdminFee!: string, entryFee: string, performanceFee: InvestmentsFundFeesPerformanceFee, exitFee: string (closed) }
+  object InvestmentsFundFeesPerformanceFee { method: EnumInvestmentsFundFeesPerformanceFeeMethod, benchmark: EnumInvestmentsFundFeesPerformanceFeeBenchmark, benchmarkAdditionalInfo: string, amount: string (closed) }
+  object InvestmentsFundFundManager { name!: string, cnpjNumber!: string (closed) }
+  object InvestmentsFundGeneralConditions { minimumAmount!: InvestmentFundMinimumAmount, redemption!: InvestmentsFundGeneralConditionsRedemption, application!: InvestmentsFundGeneralConditionsApplication, fundQuotaType!: EnumInvestmentsFundGeneralConditionsFundQuotaType (closed) }
+  object InvestmentsFundGeneralConditionsApplication { quotationDays!: integer(int32), quotationTerm!: EnumInvestmentsFundGeneralConditionsTermType (closed) }
+  object InvestmentsFundGeneralConditionsRedemption { quotationDays!: integer(int32), quotationTerm!: EnumInvestmentsFundGeneralConditionsTermType, paymentDays!: integer(int32), paymentTerm!: EnumInvestmentsFundGeneralConditionsTermType, graceDays: integer(int32) (closed) }
+  object InvestmentsNoIdentificationFrequencyDistribution { prices!: DistributionFrequencyPrice[], minimum!: string, maximum!: string (closed) }
+  object InvestmentsParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (closed) }
+  object InvestmentsTreasure { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsTreasureInvestmentType, custodyFee!: InvestmentsNoIdentificationFrequencyDistribution, loadingRate!: InvestmentsNoIdentificationFrequencyDistribution (closed) }
+  object InvestmentsVariableIncome { participant!: InvestmentsParticipant, investmentType!: EnumInvestmentsVariableIncomeInvestmentType, custodyFee!: NoIdentificationFrequencyDistribution, loadingRate!: NoIdentificationFrequencyDistribution, targetAudience!: EnumDistinctTargetAudience (closed) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (closed) }
+  object NoIdentificationFrequencyDistribution { prices!: DistributionFrequencyPrice[], minimum!: string, maximum!: string (closed) }
+  object OKResponseInvestmentsFixedIncomeBank { data!: InvestmentsFixedIncomeBank[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OKResponseInvestmentsFixedIncomeCredit { data!: InvestmentsFixedIncomeCredit[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OKResponseInvestmentsFund { data!: InvestmentsFund[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OKResponseInvestmentsTreasure { data!: InvestmentsTreasure[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OKResponseInvestmentsVariableIncome { data!: InvestmentsVariableIncome[], links!: Links, meta!: OpenDataMeta2Records (closed) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (closed) }
+  object OpenDataMeta2Records { totalRecords!: integer(int32), totalPages!: integer(int32) (closed) }
+  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (closed) }
+  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (closed) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
   object SiteIsOverloadedBody { errors!: SiteIsOverloadedBodyErrorsItem[], meta: SiteIsOverloadedBodyMeta } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema
   object SiteIsOverloadedBodyErrorsItem { code!: string, title!: string, detail!: string } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/errors/items
   object SiteIsOverloadedBodyMeta { requestDateTime!: string(date-time) } <- #/components/responses/SiteIsOverloaded/content/application~1json; charset=utf-8/schema/properties/meta

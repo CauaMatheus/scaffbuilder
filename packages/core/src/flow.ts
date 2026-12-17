@@ -1,5 +1,5 @@
-// Operações sobre um fluxo. São funções puras: recebem um fluxo e devolvem outro, sem alterar o
-// original, para o estado da tela (e o desfazer, no futuro) ficarem simples.
+// Operations on a flow. They are pure functions: they take a flow and return another one, without
+// changing the original, so that UI state (and undo, in the future) stays simple.
 
 import type { FieldSide } from './fields.ts';
 import {
@@ -27,7 +27,7 @@ export function nodeRole(flow: Flow, nodeId: string): NodeRole | undefined {
   return flow.transforms.some((t) => t.id === nodeId) ? 'transform' : undefined;
 }
 
-/** Lados cujos campos são origem de ligações em cada tipo de nó. */
+/** Sides whose fields are link sources in each node type. */
 export const SOURCE_SIDES: Record<NodeRole, FieldSide[]> = {
   input: ['req'],
   output: [],
@@ -36,7 +36,7 @@ export const SOURCE_SIDES: Record<NodeRole, FieldSide[]> = {
   transform: ['out'],
 };
 
-/** Lados cujos campos são destino de ligações em cada tipo de nó. */
+/** Sides whose fields are link targets in each node type. */
 export const TARGET_SIDES: Record<NodeRole, FieldSide[]> = {
   input: [],
   output: ['res'],
@@ -63,9 +63,9 @@ export function addCall(flow: Flow, apiId: string, operationId: string, position
   };
 }
 
-/** Remove uma chamada, as ligações e condições que dependem dela e o que ela ocupava no layout. */
+/** Removes a call, the links and guards that depend on it, and what it took up in the layout. */
 export function removeCall(flow: Flow, nodeId: string): Flow {
-  // Um "Para cada" cuja lista vinha desta chamada também sai.
+  // A for-each node whose list came from this call is removed too.
   const withoutLoops = flow.loops.filter((l) => l.source.node === nodeId).reduce((f, l) => removeLoop(f, l.id), flow);
   return {
     ...withoutLoops,
@@ -88,7 +88,7 @@ function withoutGuard<T extends { guard?: Guard }>(call: T): Omit<T, 'guard'> {
   return rest;
 }
 
-/** Acrescenta um nó de transformação (D10) com os valores iniciais da função. */
+/** Adds a transform node (D10) with the function's initial values. */
 export function addTransform(flow: Flow, fn: TransformFunction, position: XY): { flow: Flow; id: string } {
   const id = `transform-${flow.nextTransform}`;
   return {
@@ -102,7 +102,7 @@ export function addTransform(flow: Flow, fn: TransformFunction, position: XY): {
   };
 }
 
-/** Remove uma transformação e as ligações que entram e saem dela. */
+/** Removes a transform and the links going into and out of it. */
 export function removeTransform(flow: Flow, id: string): Flow {
   return {
     ...flow,
@@ -112,7 +112,7 @@ export function removeTransform(flow: Flow, id: string): Flow {
   };
 }
 
-/** Troca as opções de uma transformação (não a função nem o id). Valores `undefined` são apagados. */
+/** Replaces a transform's options (not the function or the id). `undefined` values are deleted. */
 export function updateTransform(flow: Flow, id: string, changes: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>>): Flow {
   return {
     ...flow,
@@ -126,9 +126,9 @@ export function updateTransform(flow: Flow, id: string, changes: Partial<Omit<Tr
 }
 
 /**
- * Troca as entradas de "Concatenar", "Primeiro não nulo" ou "Código livre". `renamed` diz o
- * nome antigo de cada entrada que continua (para as ligações acompanharem); as ligações das
- * entradas que saíram são apagadas.
+ * Replaces the inputs of `concat`, `coalesce` or `code`. `renamed` gives the old name of each
+ * input that remains (so its links follow it); the links of the inputs that were removed are
+ * deleted.
  */
 export function setTransformInputs(flow: Flow, id: string, inputs: string[], renamed: Record<string, string> = {}): Flow {
   const kept = new Map(Object.entries(renamed).map(([now, before]) => [transformInputField(before), transformInputField(now)]));
@@ -146,7 +146,7 @@ export function setTransformInputs(flow: Flow, id: string, inputs: string[], ren
   };
 }
 
-/** Liga dois campos. Um campo de destino recebe só uma ligação: a nova substitui a anterior. */
+/** Links two fields. A target field receives only one link: the new one replaces the previous one. */
 export function connect(flow: Flow, source: FieldRef, target: FieldRef): Flow {
   return {
     ...flow,
@@ -169,14 +169,14 @@ export function resizeNode(flow: Flow, nodeId: string, size: Size): Flow {
   return { ...flow, layout: { ...flow.layout, sizes: { ...flow.layout.sizes, [nodeId]: size } } };
 }
 
-/** Alterna o estado aberto/fechado de um campo no canvas. */
+/** Toggles the expanded/collapsed state of a field on the canvas. */
 export function toggleField(flow: Flow, nodeId: string, path: string): Flow {
   const current = flow.layout.toggled[nodeId] ?? [];
   const next = current.includes(path) ? current.filter((p) => p !== path) : [...current, path];
   return { ...flow, layout: { ...flow.layout, toggled: { ...flow.layout.toggled, [nodeId]: next } } };
 }
 
-/** Cria um "Para cada" sobre o campo de lista `source` (D9). */
+/** Creates a for-each node over the list field `source` (D9). */
 export function addLoop(flow: Flow, source: FieldRef, position: XY, size: Size): { flow: Flow; id: string } {
   const id = `loop-${flow.nextLoop}`;
   return {
@@ -195,8 +195,8 @@ export function addLoop(flow: Flow, source: FieldRef, position: XY, size: Size):
 }
 
 /**
- * Remove um "Para cada". As chamadas de dentro continuam no fluxo, fora dele; as posições delas,
- * que eram relativas ao "Para cada", viram absolutas.
+ * Removes a for-each node. The calls inside it stay in the flow, outside of it; their positions,
+ * which were relative to the for-each node, become absolute.
  */
 export function removeLoop(flow: Flow, loopId: string): Flow {
   const origin = flow.layout.positions[loopId] ?? { x: 0, y: 0 };
@@ -228,7 +228,7 @@ export function setLoopTarget(flow: Flow, loopId: string, target: FieldRef | und
   };
 }
 
-/** Põe uma chamada dentro de um "Para cada" (ou tira, com `undefined`), já na posição nova. */
+/** Puts a call inside a for-each node (or takes it out, with `undefined`), at its new position. */
 export function setCallLoop(flow: Flow, callId: string, loopId: string | undefined, position: XY): Flow {
   return {
     ...flow,
@@ -248,7 +248,7 @@ export function setGuard(flow: Flow, callId: string, guard: Guard | undefined): 
   };
 }
 
-/** Liga ou desliga o streaming de uma lista de destino (D30: ligado por padrão quando possível). */
+/** Turns streaming on or off for a target list (D30: on by default when possible). */
 export function toggleStreaming(flow: Flow, target: FieldRef): Flow {
   const key = fieldKey(target);
   return {
@@ -257,7 +257,7 @@ export function toggleStreaming(flow: Flow, target: FieldRef): Flow {
   };
 }
 
-/** Remove de todos os fluxos as chamadas a uma API (quando a spec sai do projeto). */
+/** Removes the calls to an API from every flow (when the spec leaves the project). */
 export function dropApi(flows: Record<string, Flow>, apiId: string): Record<string, Flow> {
   return Object.fromEntries(
     Object.entries(flows).map(([key, flow]) => [
@@ -274,8 +274,8 @@ export function flowOrEmpty(flows: Record<string, Flow>, key: string): Flow {
 }
 
 /**
- * Dependências entre nós: ligações, condições (o campo da condição precisa existir antes da
- * chamada) e "Para cada" (as chamadas de dentro dependem do nó que fornece a lista).
+ * Dependencies between nodes: links, guards (the guard field must exist before the call) and
+ * for-each nodes (the calls inside depend on the node that provides the list).
  */
 function edgesByNode(flow: Flow): Map<string, Set<string>> {
   const next = new Map<string, Set<string>>();
@@ -307,21 +307,21 @@ function reaches(next: Map<string, Set<string>>, from: string, to: string): bool
   return false;
 }
 
-/** `true` se ligar `sourceNode` → `targetNode` criaria um ciclo (inclui ligar um nó a ele mesmo). */
+/** `true` if linking `sourceNode` → `targetNode` would create a cycle (includes linking a node to itself). */
 export function wouldCreateCycle(flow: Flow, sourceNode: string, targetNode: string): boolean {
-  // Há ciclo se, a partir do destino, já é possível chegar à origem.
+  // There is a cycle if the source can already be reached from the target.
   return sourceNode === targetNode || reaches(edgesByNode(flow), targetNode, sourceNode);
 }
 
-/** Chamadas que fazem parte de um ciclo (só acontece com arquivos editados à mão). */
+/** Calls that are part of a cycle (only happens with hand-edited files). */
 export function callsInCycles(flow: Flow): string[] {
   const next = edgesByNode(flow);
   return flow.calls.map((c) => c.id).filter((id) => [...(next.get(id) ?? [])].some((n) => reaches(next, n, id)));
 }
 
 /**
- * Etapa de cada chamada (D6): uma chamada roda depois das chamadas de que depende.
- * Chamadas na mesma etapa não dependem umas das outras e podem rodar em paralelo.
+ * Stage of each call (D6): a call runs after the calls it depends on.
+ * Calls in the same stage do not depend on each other and can run in parallel.
  */
 export function callStages(flow: Flow): Map<string, number> {
   const ids = flow.calls.map((c) => c.id);
@@ -329,7 +329,7 @@ export function callStages(flow: Flow): Map<string, number> {
   const transforms = new Set(flow.transforms.map((t) => t.id));
   const next = edgesByNode(flow);
   const dependencies = new Map<string, Set<string>>(ids.map((id) => [id, new Set()]));
-  // Uma chamada depende das chamadas que chegam a ela direto ou passando só por transformações.
+  // A call depends on the calls that reach it directly or only through transforms.
   for (const from of ids) {
     const stack = [...(next.get(from) ?? [])];
     const seen = new Set<string>();
@@ -346,7 +346,7 @@ export function callStages(flow: Flow): Map<string, number> {
   const stageOf = (id: string): number => {
     const known = stages.get(id);
     if (known !== undefined) return known;
-    if (visiting.has(id)) return 1; // ciclo: apontado pela validação
+    if (visiting.has(id)) return 1; // cycle: reported by validation
     visiting.add(id);
     const stage = 1 + Math.max(0, ...[...dependencies.get(id)!].map(stageOf));
     visiting.delete(id);

@@ -6,18 +6,18 @@ security schemes (0):
 
 operations (3):
   GET /resumos/contas resumirContas [Resumo]
-    security (none): (nenhuma)
+    security (none): (none)
     param query consentimentoId!: string
     param header x-correlation-id!: string(uuid)
     200 -> application/json[json] ResumoContas headers{x-correlation-id!: string(uuid)}
     400,404,500,504 -> application/json[json] RespostaErro
   GET /resumos/contas/{contaId}/lancamentos listarLancamentosDaConta [Resumo]
-    security (none): (nenhuma)
+    security (none): (none)
     param path contaId!: string
     200 -> application/json[json] Lancamentos
     500 -> application/json[json] RespostaErro
   GET /saude verificarSaude
-    security (none): (nenhuma)
+    security (none): (none)
     200 -> application/json[json] VerificarSaudeResponse200
 
 types (10):

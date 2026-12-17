@@ -21,14 +21,14 @@ import {
   type TypedEnd,
 } from '../src/index.ts';
 
-describe('arquivo de projeto', () => {
-  it('grava chaves em ordem estável', () => {
+describe('project file', () => {
+  it('writes keys in a stable order', () => {
     expect(stableStringify({ b: 1, a: { d: [{ z: 1, y: 2 }], c: 2 } })).toBe(
       JSON.stringify({ a: { c: 2, d: [{ y: 2, z: 1 }] }, b: 1 }, null, 2),
     );
   });
 
-  it('lê de volta o que gravou', () => {
+  it('reads back what it wrote', () => {
     const flow = addCall(emptyFlow(), 'core', 'getClient', { x: 10, y: 20 }).flow;
     const project = {
       apis: [{ id: 'core', fileName: 'core.yaml', text: 'openapi: 3.0.3' }],
@@ -41,7 +41,7 @@ describe('arquivo de projeto', () => {
     expect(parsed).toEqual({ ok: true, warnings: [], project: { format: 'scaffbuilder-project', formatVersion: PROJECT_FORMAT_VERSION, ...project } });
   });
 
-  it('migra o formato 1 do app web', () => {
+  it('migrates the web app format 1', () => {
     const v1 = {
       format: 'scaffbuilder-project',
       formatVersion: 1,
@@ -85,7 +85,7 @@ describe('arquivo de projeto', () => {
     });
   });
 
-  it('descarta entradas inválidas e corrige o contador de chamadas', () => {
+  it('discards invalid entries and fixes the call counter', () => {
     const parsed = parseProject(
       JSON.stringify({
         format: 'scaffbuilder-project',
@@ -113,19 +113,19 @@ describe('arquivo de projeto', () => {
   });
 
   it.each([
-    ['não é JSON', '{', /JSON válido/],
-    ['outro formato', '{"format":"outra-coisa"}', /não é um projeto/],
-    ['versão futura', '{"format":"scaffbuilder-project","formatVersion":9}', /Versão de projeto 9/],
-    ['spec incompleta', '{"format":"scaffbuilder-project","formatVersion":3,"apis":[{"id":"x"}]}', /specs sem id/],
-  ])('recusa %s', (_, text, message) => {
+    ['not JSON', '{', /JSON válido/],
+    ['another format', '{"format":"outra-coisa"}', /não é um projeto/],
+    ['a future version', '{"format":"scaffbuilder-project","formatVersion":9}', /Versão de projeto 9/],
+    ['an incomplete spec', '{"format":"scaffbuilder-project","formatVersion":3,"apis":[{"id":"x"}]}', /specs sem id/],
+  ])('refuses %s', (_, text, message) => {
     const parsed = parseProject(text);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.error).toMatch(message);
   });
 });
 
-describe('operações do fluxo', () => {
-  it('liga campos e substitui a ligação anterior do mesmo destino', () => {
+describe('flow operations', () => {
+  it('links fields and replaces the previous link to the same target', () => {
     let flow = addCall(emptyFlow(), 'core', 'getClient', { x: 0, y: 0 }).flow;
     flow = connect(flow, { node: 'input', field: 'req:path.id' }, { node: 'call-1', field: 'req:path.clientId' });
     flow = connect(flow, { node: 'context', field: 'ctx:now' }, { node: 'call-1', field: 'req:path.clientId' });
@@ -133,7 +133,7 @@ describe('operações do fluxo', () => {
     expect(removeMapping(flow, flow.mappings[0]!.id).mappings).toEqual([]);
   });
 
-  it('numera chamadas sem reaproveitar números e limpa o que era da chamada removida', () => {
+  it('numbers calls without reusing numbers and cleans up what belonged to the removed call', () => {
     let flow = emptyFlow();
     const first = addCall(flow, 'core', 'a', { x: 1, y: 1 });
     const second = addCall(first.flow, 'core', 'b', { x: 2, y: 2 });
@@ -146,7 +146,7 @@ describe('operações do fluxo', () => {
     expect(third.flow.layout).toEqual({ positions: { 'call-2': { x: 2, y: 2 }, 'call-3': { x: 3, y: 3 } }, sizes: {}, toggled: {} });
   });
 
-  it('move nós e alterna campos guardando só o que difere do padrão', () => {
+  it('moves nodes and toggles fields, keeping only what differs from the default', () => {
     let flow = moveNode(emptyFlow(), 'output', { x: 900, y: 10 });
     flow = toggleField(flow, 'output', 'body.data');
     flow = toggleField(flow, 'output', 'body.meta');
@@ -154,7 +154,7 @@ describe('operações do fluxo', () => {
     expect(flow.layout).toEqual({ positions: { output: { x: 900, y: 10 } }, sizes: {}, toggled: { output: ['body.meta'] } });
   });
 
-  it('remove de todos os fluxos as chamadas a uma API', () => {
+  it('removes the calls to an API from every flow', () => {
     let flow = addCall(emptyFlow(), 'outra', 'x', { x: 0, y: 0 }).flow;
     flow = addCall(flow, 'core', 'y', { x: 0, y: 0 }).flow;
     flow = connect(flow, { node: 'call-2', field: 'res:body' }, { node: 'call-1', field: 'req:body' });
@@ -174,8 +174,8 @@ function flowWith(calls: string[], mappings: Mapping[]): Flow {
   return { ...emptyFlow(), calls: calls.map((id) => ({ id, apiId: 'x', operationId: id })), mappings };
 }
 
-describe('ciclos e etapas', () => {
-  it('recusa ligar um nó a ele mesmo ou fechar um ciclo', () => {
+describe('cycles and stages', () => {
+  it('refuses to link a node to itself or to close a cycle', () => {
     const flow = flowWith(['a', 'b', 'c'], [link('a', 'b'), link('b', 'c')]);
     expect(wouldCreateCycle(flow, 'a', 'a')).toBe(true);
     expect(wouldCreateCycle(flow, 'c', 'a')).toBe(true);
@@ -183,7 +183,7 @@ describe('ciclos e etapas', () => {
     expect(wouldCreateCycle(flow, 'input', 'a')).toBe(false);
   });
 
-  it('agrupa em etapas as chamadas que podem rodar em paralelo', () => {
+  it('groups the calls that can run in parallel into stages', () => {
     const flow = flowWith(['a', 'b', 'c', 'd'], [link('input', 'a'), link('a', 'c'), link('b', 'c'), link('c', 'output')]);
     expect(Object.fromEntries(callStages(flow))).toEqual({ a: 1, b: 1, c: 2, d: 1 });
   });
@@ -207,32 +207,32 @@ const typesModel = loadApi(
 const end = (type: TypedEnd['type'], apiId = 'a'): TypedEnd => ({ model: typesModel, apiId, type });
 const str = (format?: string) => ({ kind: 'primitive' as const, type: 'string' as const, ...(format ? { format } : {}) });
 
-describe('compatibilidade de tipos', () => {
+describe('type compatibility', () => {
   it.each([
-    ['mesmo primitivo', end(str()), end(str()), 'ok'],
-    ['texto com formato que continua texto', end(str('double')), end(str()), 'ok'],
-    ['UUID para texto', end(str('uuid')), end(str()), 'conversion'],
-    ['texto para número', end(str()), end({ kind: 'primitive', type: 'integer' }), 'conversion'],
-    ['data/hora para data', end(str('date-time')), end(str('date')), 'conversion'],
-    ['data para data/hora', end(str('date')), end(str('date-time')), 'transform'],
-    ['booleano para número', end({ kind: 'primitive', type: 'boolean' }), end({ kind: 'primitive', type: 'number' }), 'transform'],
-    ['inteiro para número', end({ kind: 'primitive', type: 'integer' }), end({ kind: 'primitive', type: 'number' }), 'conversion'],
-    ['número para texto', end({ kind: 'primitive', type: 'number' }), end(str()), 'conversion'],
-    ['mesmo tipo nomeado da mesma API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }), 'ok'],
-    ['mesmo nome em outra API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }, 'b'), 'object'],
-    ['objetos diferentes', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Other' }), 'object'],
-    ['enum para texto', end({ kind: 'named', name: 'Status' }), end(str()), 'conversion'],
-    ['enum de outra API', end({ kind: 'named', name: 'Status' }), end({ kind: 'named', name: 'Status' }, 'b'), 'conversion'],
-    ['listas de primitivos iguais', end({ kind: 'array', items: str() }), end({ kind: 'array', items: str() }), 'ok'],
+    ['same primitive', end(str()), end(str()), 'ok'],
+    ['text with a format that stays text', end(str('double')), end(str()), 'ok'],
+    ['UUID to text', end(str('uuid')), end(str()), 'conversion'],
+    ['text to number', end(str()), end({ kind: 'primitive', type: 'integer' }), 'conversion'],
+    ['date-time to date', end(str('date-time')), end(str('date')), 'conversion'],
+    ['date to date-time', end(str('date')), end(str('date-time')), 'transform'],
+    ['boolean to number', end({ kind: 'primitive', type: 'boolean' }), end({ kind: 'primitive', type: 'number' }), 'transform'],
+    ['integer to number', end({ kind: 'primitive', type: 'integer' }), end({ kind: 'primitive', type: 'number' }), 'conversion'],
+    ['number to text', end({ kind: 'primitive', type: 'number' }), end(str()), 'conversion'],
+    ['same named type from the same API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }), 'ok'],
+    ['same name in another API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }, 'b'), 'object'],
+    ['different objects', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Other' }), 'object'],
+    ['enum to text', end({ kind: 'named', name: 'Status' }), end(str()), 'conversion'],
+    ['enum from another API', end({ kind: 'named', name: 'Status' }), end({ kind: 'named', name: 'Status' }, 'b'), 'conversion'],
+    ['lists of equal primitives', end({ kind: 'array', items: str() }), end({ kind: 'array', items: str() }), 'ok'],
     [
-      'listas de objetos diferentes',
+      'lists of different objects',
       end({ kind: 'array', items: { kind: 'named', name: 'Money' } }),
       end({ kind: 'array', items: { kind: 'named', name: 'Other' } }),
       'object',
     ],
-    ['texto para enum', end(str()), end({ kind: 'named', name: 'Status' }), 'conversion'],
-    ['objeto para texto', end({ kind: 'named', name: 'Money' }), end(str()), 'transform'],
-    ['qualquer coisa', end({ kind: 'any' }), end(str()), 'transform'],
+    ['text to enum', end(str()), end({ kind: 'named', name: 'Status' }), 'conversion'],
+    ['object to text', end({ kind: 'named', name: 'Money' }), end(str()), 'transform'],
+    ['anything', end({ kind: 'any' }), end(str()), 'transform'],
   ] as const)('%s', (_, source, target, expected) => {
     expect(compatibility(source, target)).toBe(expected);
   });

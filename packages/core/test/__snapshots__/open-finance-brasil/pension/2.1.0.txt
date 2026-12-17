@@ -6,14 +6,14 @@ security schemes (0):
 
 operations (2):
   GET /risk-coverages getPensionRiskCoverages [Risk Coverages]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseRiskCoveragePension
     400,404,405,429,500 -> application/json[json] OpenDataResponseError
     529 -> application/json[json] ResponseErrorMetaSingle
   GET /survival-coverages getPensionSurvivalCoverages [Survival Coverages]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] OKResponseSurvivalCoveragePension
@@ -21,11 +21,11 @@ operations (2):
     529 -> application/json[json] ResponseErrorMetaSingle
 
 types (68):
-  object AgeAdjustment { criterias!: AgeAdjustmentCriteriasItem[], frequency!: integer (fechado) }
+  object AgeAdjustment { criterias!: AgeAdjustmentCriteriasItem[], frequency!: integer (closed) }
   enum AgeAdjustmentCriteriasItem string [APOS_PERIODO_ANOS, CADA_PERIODO_ANOS, MUDANCA_FAIXA_ETARIA, NAO_APLICAVEL, NA] <- #/components/schemas/AgeAdjustment/properties/criterias/items
-  object Coverage { type: EnumRiskPensionCoverageType, typeAdditionalInfos: string[], attributes: CoverageAttributes, coveragePeriod!: CoverageCoveragePeriodItem[] (fechado) }
-  object CoverageAttributes { minValue!: InsurancePensionMinValue, maxValue!: InsurancePensionMaxValue, indemnifiablePeriod: RiskPensionEnumIndemnifiablePeriodType, indemnifiableDeadline!: integer, indemnityPaymentMethod: RiskPensionEnumIndemnityPaymentMethod, gracePeriod!: CoverageAttributesGracePeriod, excludedRisks!: EnumExcludedRisks[], excludedRisksURL: string(url), profitModality: RiskPensionEnumProfitModality (fechado) }
-  object CoverageAttributesGracePeriod { amount: integer(int64), unit: EnumGracePeriodUnit (fechado) } <- #/components/schemas/CoverageAttributes/properties/gracePeriod
+  object Coverage { type: EnumRiskPensionCoverageType, typeAdditionalInfos: string[], attributes: CoverageAttributes, coveragePeriod!: CoverageCoveragePeriodItem[] (closed) }
+  object CoverageAttributes { minValue!: InsurancePensionMinValue, maxValue!: InsurancePensionMaxValue, indemnifiablePeriod: RiskPensionEnumIndemnifiablePeriodType, indemnifiableDeadline!: integer, indemnityPaymentMethod: RiskPensionEnumIndemnityPaymentMethod, gracePeriod!: CoverageAttributesGracePeriod, excludedRisks!: EnumExcludedRisks[], excludedRisksURL: string(url), profitModality: RiskPensionEnumProfitModality (closed) }
+  object CoverageAttributesGracePeriod { amount: integer(int64), unit: EnumGracePeriodUnit (closed) } <- #/components/schemas/CoverageAttributes/properties/gracePeriod
   enum CoverageCoveragePeriodItem string [VITALICIA, TEMPORARIA] <- #/components/schemas/Coverage/properties/coveragePeriod/items
   enum EnumAssistanceType string [ACOMPANHANTE_CASO_HOSPITALIZACAO_PROLONGADA, ARQUITETO_VIRTUAL, ASSESSORIA_FINANCEIRA, AUTOMOVEL, AUXILIO_NATALIDADE, AVALIACAO_CLINICA_PREVENTIVA, BOLSA_PROTEGIDA, CESTA_BASICA, CHECKUP_ODONTOLOGICO, CLUBE_VANTAGENS_BENEFICIOS, CONVALESCENCIA, DECESSO, DESCONTO_FARMACIAS_MEDICAMENTOS, DESPESAS_FARMACEUTICAS_VIAGEM, DIGITAL, EDUCACIONAL, EMPRESARIAL, ENCANADOR, ENTRETENIMENTO, EQUIPAMENTOS_MEDICOS, FIANCAS_DESPESAS_LEGAIS, FISIOTERAPIA, FUNERAL, HELP_LINE, HOSPEDAGEM_ACOMPANHANTE, INTERRUPCAO_VIAGEM, INVENTARIO, MAIS_VIDA, MAMAE_BEBE, MEDICA_ACIDENTE_DOENCA, MOTOCICLETA, MULHER, NUTRICIONISTA, ODONTOLOGICA, ORIENTACAO_FITNESS, ORIENTACAO_JURIDICA, ORIENTACAO_NUTRICIONAL, PERSONAL_FITNESS, ORIENTACAO_PSICOSSOCIAL_FAMILIAR, PERDA_ROUBO_CARTAO, PET, PRORROGACAO_ESTADIA, PROTECAO_DADOS, RECOLOCACAO_PROFISSIONAL, REDE_DESCONTO_NUTRICIONAL, RESIDENCIAL, RETORNO_MENORES_SEGURADO, SAQUE_COACAO, SAUDE_BEM_ESTAR, SEGUNDA_OPINIAO_MEDICA, SENIOR, SUSTENTAVEL_DESCARTE_ECOLOGICO, TELEMEDICINA, VIAGEM, VITIMA, OUTROS]
   enum EnumExcludedRisks string [ATO_RECONHECIMENTO_PERIGOSO, ATO_ILICITO_DOLOSO_PRATICADO_SEGURADO, OPERACOES_GUERRA, FURACOES_CICLONES_TERREMOTOS, MATERIAL_NUCLEAR, DOENCAS_LESOES_PREEXISTENTES, EPIDEMIAS_PANDEMIAS, SUICIDIO, ATO_ILICITO_DOLOSO_PRATICADO_CONTROLADOR, OUTROS]
@@ -34,20 +34,20 @@ types (68):
   enum EnumProductModality string [FUNERAL, PRESTAMISTA, VIAGEM, EDUCACIONAL, DOTAL, ACIDENTES_PESSOAIS, VIDA, PERDA_CERTIFICADO_HABILITACAO_VOO, DOENCAS_GRAVES_DOENCA_TERMINAL, DESEMPREGO_PERDA_RENDA, EVENTOS_ALEATORIOS, PECULIO, PENSAO_PRAZO_CERTO, PENSAO_MENORES_21, PENSAO_MENORES_24, PENSAO_CONJUGE_VITALICIA, PENSAO_CONJUGE_TEMPORARIA]
   enum EnumRiskPensionCoverageType string [MORTE, INVALIDEZ, OUTROS]
   object GetRiskPensionContractData { participant!: PensionParticipant, society!: RiskSociety }
-  object GetSurvivalPensionContractData { participant!: PensionParticipant, society: SurvivalSociety (fechado) }
-  object InsurancePensionMaxValue { amount: string, currency: string (fechado) }
-  object InsurancePensionMinValue { amount: string, currency: string (fechado) }
-  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (fechado) }
+  object GetSurvivalPensionContractData { participant!: PensionParticipant, society: SurvivalSociety (closed) }
+  object InsurancePensionMaxValue { amount: string, currency: string (closed) }
+  object InsurancePensionMinValue { amount: string, currency: string (closed) }
+  object Links { self!: string(url), first: string(url), prev: string(url), next: string(url), last: string(url) (closed) }
   object MetaOnlyRequestDateTime { requestDateTime!: string(date-time) }
-  object OKResponseRiskCoveragePension { data!: GetRiskPensionContractData[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OKResponseSurvivalCoveragePension { data!: GetSurvivalPensionContractData[], links!: Links, meta!: OpenDataMeta (fechado) }
-  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (fechado) }
-  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (fechado) }
-  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (fechado) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
-  object PensionParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (fechado) }
+  object OKResponseRiskCoveragePension { data!: GetRiskPensionContractData[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OKResponseSurvivalCoveragePension { data!: GetSurvivalPensionContractData[], links!: Links, meta!: OpenDataMeta (closed) }
+  object OpenDataMeta { totalRecords!: integer(int32), totalPages!: integer(int32) (closed) }
+  object OpenDataResponseError { errors!: OpenDataResponseErrorErrorsItem[], meta: OpenDataMeta (closed) }
+  object OpenDataResponseErrorErrorsItem { code!: string, title!: string, detail!: string (closed) } <- #/components/schemas/OpenDataResponseError/properties/errors/items
+  object PensionParticipant { brand!: string, name!: string, cnpjNumber!: string, urlComplementaryList: string(url) (closed) }
   object ResponseErrorMetaSingle { errors!: ResponseErrorMetaSingleErrorsItem[], meta: MetaOnlyRequestDateTime }
   object ResponseErrorMetaSingleErrorsItem { code!: string, title!: string, detail!: string } <- #/components/schemas/ResponseErrorMetaSingle/properties/errors/items
-  object RiskPensionEnumContributionPayment { contributionPaymentMethod: RiskPensionEnumContributionPaymentContributionPaymentMethod, contributionPaymentMethodAdditionalInfo: string, contributionPeriodicity: RiskPensionEnumContributionPaymentContributionPeriodicity, contributionPeriodicityAdditionalInfo: string (fechado) }
+  object RiskPensionEnumContributionPayment { contributionPaymentMethod: RiskPensionEnumContributionPaymentContributionPaymentMethod, contributionPaymentMethodAdditionalInfo: string, contributionPeriodicity: RiskPensionEnumContributionPaymentContributionPeriodicity, contributionPeriodicityAdditionalInfo: string (closed) }
   enum RiskPensionEnumContributionPaymentContributionPaymentMethod string [CARTAO_CREDITO, CARTAO_DEBITO, DEBITO_CONTA, DEBITO_CONTA_POUPANCA, BOLETO_BANCARIO, PIX, TED_DOC, CONSIGNACAO_FOLHA_PAGAMENTO, PONTOS_PROGRAMA_BENEFICIO, OUTROS] <- #/components/schemas/RiskPensionEnumContributionPayment/properties/contributionPaymentMethod
   enum RiskPensionEnumContributionPaymentContributionPeriodicity string [MENSAL, UNICA, ANUAL, TRIMESTRAL, SEMESTRAL, BIMESTRAL, OUTROS] <- #/components/schemas/RiskPensionEnumContributionPayment/properties/contributionPeriodicity
   enum RiskPensionEnumFinancialRegime string [REPARTICAO_SIMPLES, REPARTICAO_CAPITAIS, CAPITALIZACAO]
@@ -55,39 +55,39 @@ types (68):
   enum RiskPensionEnumIndemnifiablePeriodType string [QUANTIDADE_DETERMINADA_PARCELAS, FIM_CICLO_DETERMINADO]
   enum RiskPensionEnumIndemnityPaymentMethod string [UNICO, SOB_FORMA_RENDA]
   enum RiskPensionEnumOtherGuaranteedValues string [SALDAMENTO, BENEFICIO_PROLONGADO]
-  object RiskPensionEnumPmbacRemuneration { interestRate!: string, updateIndexes: RiskPensionEnumPmbacRemunerationUpdateIndexesItem[] (fechado) }
+  object RiskPensionEnumPmbacRemuneration { interestRate!: string, updateIndexes: RiskPensionEnumPmbacRemunerationUpdateIndexesItem[] (closed) }
   enum RiskPensionEnumPmbacRemunerationUpdateIndexesItem string [IPCA, IGP_M, INPC, NA] <- #/components/schemas/RiskPensionEnumPmbacRemuneration/properties/updateIndexes/items
   enum RiskPensionEnumPremiumUpdateIndex string [IPCA, IGPM, INPC]
   enum RiskPensionEnumProfitModality string [PAGAMENTO_UNICO, FORMA_RENDA]
-  object RiskPensionGracePeriod { amount: integer(int64), unit: RiskPensionEnumGracePeriodUnit (fechado) }
-  object RiskPensionMinimumRequirement { contractType: RiskPensionMinimumRequirementContractType, contractingMinRequirement!: string(url) (fechado) }
+  object RiskPensionGracePeriod { amount: integer(int64), unit: RiskPensionEnumGracePeriodUnit (closed) }
+  object RiskPensionMinimumRequirement { contractType: RiskPensionMinimumRequirementContractType, contractingMinRequirement!: string(url) (closed) }
   enum RiskPensionMinimumRequirementContractType string [COLETIVO, INDIVIDUAL] <- #/components/schemas/RiskPensionMinimumRequirement/properties/contractType
-  object RiskPensionReclaim { table: RiskPensionReclaimTableItem[], gracePeriod!: RiskPensionGracePeriod, differenciatedPercentage: any (fechado) }
-  object RiskPensionReclaimTableItem { initialMonthRange!: integer, finalMonthRange!: integer, percentage!: string (fechado) }
+  object RiskPensionReclaim { table: RiskPensionReclaimTableItem[], gracePeriod!: RiskPensionGracePeriod, differenciatedPercentage: any (closed) }
+  object RiskPensionReclaimTableItem { initialMonthRange!: integer, finalMonthRange!: integer, percentage!: string (closed) }
   object RiskProducts { name!: string, code!: string, modality: EnumProductModality, coverages!: Coverage[], assistanceTypes: EnumAssistanceType[], assistanceTypesAdditionalInfos: string[], planAdditional: EnumPlanAdditional, termsAndConditions!: TermsAndConditions[], pmbacRemuneration: RiskPensionEnumPmbacRemuneration, premiumUpdateIndex: RiskPensionEnumPremiumUpdateIndex, ageAdjustment: AgeAdjustment, financialRegimeContractType: RiskPensionEnumFinancialRegime, reclaim: RiskPensionReclaim, otherGuaranteedValues: RiskPensionEnumOtherGuaranteedValues, contributionPayment!: RiskPensionEnumContributionPayment, contributionTax: string, minimumRequirement!: RiskPensionMinimumRequirement, targetAudience: RiskProductsTargetAudience }
   enum RiskProductsTargetAudience string [PESSOA_NATURAL, PESSOA_JURIDICA, PESSOA_NATURAL_JURIDICA] <- #/components/schemas/RiskProducts/properties/targetAudience
-  object RiskSociety { name!: string, cnpjNumber!: string, brand: string, products!: RiskProducts[] (fechado) }
-  object SurvivalPensionCosts { loadingAntecipated!: SurvivalPensionLoadingAntecipated, loadingLate!: SurvivalPensionLoadingLate (fechado) }
-  object SurvivalPensionDefferalPeriod { interestRate!: string, updateIndex: UpdateIndex, otherMinimumPerformanceGarantees!: string, otherMinGuaranteesPercentage: string, reversalFinancialResults!: string, minimumPremiums: SurvivalPensionMinimumPremium[], premiumPaymentMethods: SurvivalPensionDefferalPeriodPremiumPaymentMethodsItem[], premiumPaymentMethodsAdditionalInfo: string, permissionExtraordinaryContributions: boolean, permissionScheduledFinancialPayments: boolean, gracePeriod: SurvivalPensionGracePeriod, redemptionPaymentTerm!: integer, portabilityPaymentTerm!: integer, investmentFunds: SurvivalPensionInvestmentFund[] (fechado) }
+  object RiskSociety { name!: string, cnpjNumber!: string, brand: string, products!: RiskProducts[] (closed) }
+  object SurvivalPensionCosts { loadingAntecipated!: SurvivalPensionLoadingAntecipated, loadingLate!: SurvivalPensionLoadingLate (closed) }
+  object SurvivalPensionDefferalPeriod { interestRate!: string, updateIndex: UpdateIndex, otherMinimumPerformanceGarantees!: string, otherMinGuaranteesPercentage: string, reversalFinancialResults!: string, minimumPremiums: SurvivalPensionMinimumPremium[], premiumPaymentMethods: SurvivalPensionDefferalPeriodPremiumPaymentMethodsItem[], premiumPaymentMethodsAdditionalInfo: string, permissionExtraordinaryContributions: boolean, permissionScheduledFinancialPayments: boolean, gracePeriod: SurvivalPensionGracePeriod, redemptionPaymentTerm!: integer, portabilityPaymentTerm!: integer, investmentFunds: SurvivalPensionInvestmentFund[] (closed) }
   enum SurvivalPensionDefferalPeriodPremiumPaymentMethodsItem string [CARTAO_CREDITO, DEBITO_CONTA, DEBITO_CONTA_POUPANCA, BOLETO_BANCARIO, PIX, CARTAO_DEBITO, REGRA_PARCEIRO, CONSIGNACAO_FOLHA_PAGAMENTO, PONTOS_PROGRAMA_BENEFICIO, TED_DOC, OUTROS, NA] <- #/components/schemas/SurvivalPensionDefferalPeriod/properties/premiumPaymentMethods/items
   enum SurvivalPensionEnumTargetAudience string [PESSOA_NATURAL, PESSOA_JURIDICA]
-  object SurvivalPensionGracePeriod { redemption!: integer, betweenRedemptionRequests!: integer, portability!: integer, betweenPortabilityRequests!: integer (fechado) }
-  object SurvivalPensionGrantPeriodBenefit { incomeModalities!: SurvivalPensionGrantPeriodBenefitIncomeModalitiesItem[], biometricTable: SurvivalPensionGrantPeriodBenefitBiometricTableItem[], interestRate!: string, updateIndex: UpdateIndex, reversalFinancialResults!: string, investmentFunds: SurvivalPensionInvestmentFund[] (fechado) }
+  object SurvivalPensionGracePeriod { redemption!: integer, betweenRedemptionRequests!: integer, portability!: integer, betweenPortabilityRequests!: integer (closed) }
+  object SurvivalPensionGrantPeriodBenefit { incomeModalities!: SurvivalPensionGrantPeriodBenefitIncomeModalitiesItem[], biometricTable: SurvivalPensionGrantPeriodBenefitBiometricTableItem[], interestRate!: string, updateIndex: UpdateIndex, reversalFinancialResults!: string, investmentFunds: SurvivalPensionInvestmentFund[] (closed) }
   enum SurvivalPensionGrantPeriodBenefitBiometricTableItem string [AT_2000_MALE, AT_2000_FEMALE, AT_2000_MALE_FEMALE, AT_2000_MALE_SUAVIZADA_10, AT_2000_FEMALE_SUAVIZADA_10, AT_2000_MALE_FEMALE_SUAVIZADA_10, AT_2000_MALE_SUAVIZADA_15, AT_2000_FEMALE_SUAVIZADA_15, AT_2000_MALE_FEMALE_SUAVIZADA_15, AT_83_MALE, AT_83_FEMALE, AT_83_MALE_FEMALE, BR_EMSSB_MALE, BR_EMSSB_FEMALE, BR_EMSSB_MALE_FEMALE, NA] <- #/components/schemas/SurvivalPensionGrantPeriodBenefit/properties/biometricTable/items
   enum SurvivalPensionGrantPeriodBenefitIncomeModalitiesItem string [PAGAMENTO_UNICO, RENDA_PRAZO_CERTO, RENDA_TEMPORARIA, RENDA_TEMPORARIA_REVERSIVEL, RENDA_TEMPORARIA_MINMO_GARANTIDO, RENDA_TEMPORARIA_REVERSIVEL_MININO_GARANTIDO, RENDA_VITALICIA, RENDA_VITALICIA_REVERSIVEL_BENEFICIARIO_INDICADO, RENDA_VITALICIA_CONJUGE_CONTINUIDADE_MENORES, RENDA_VITALICIA_MINIMO_GARANTIDO, RENDA_VITALICIA_PRAZO_MINIMO_GRANTIDO, NA] <- #/components/schemas/SurvivalPensionGrantPeriodBenefit/properties/incomeModalities/items
-  object SurvivalPensionInvestmentFund { cnpjNumber!: string, name!: string, maximumAdministrationFee!: string, typePerformanceFee: SurvivalPensionInvestmentFundTypePerformanceFee, maximumPerformanceFee: string, eligibilityRule: boolean, minimumContributionAmount: string, minimumContributionValue: number, minimumMathematicalProvisionAmount: string, currency: string (fechado) }
+  object SurvivalPensionInvestmentFund { cnpjNumber!: string, name!: string, maximumAdministrationFee!: string, typePerformanceFee: SurvivalPensionInvestmentFundTypePerformanceFee, maximumPerformanceFee: string, eligibilityRule: boolean, minimumContributionAmount: string, minimumContributionValue: number, minimumMathematicalProvisionAmount: string, currency: string (closed) }
   enum SurvivalPensionInvestmentFundTypePerformanceFee string [DIRETAMENTE, INDIRETAMENTE] <- #/components/schemas/SurvivalPensionInvestmentFund/properties/typePerformanceFee
-  object SurvivalPensionLoadingAntecipated { minValue!: string, maxValue!: string (fechado) }
-  object SurvivalPensionLoadingLate { minValue!: string, maxValue!: string (fechado) }
-  object SurvivalPensionMinimumPremium { currency: string, periodicityDescription: string, amount: string (fechado) }
-  object SurvivalPensionMinimumRequirements { contractType: SurvivalPensionMinimumRequirementsContractType, participantQualified: boolean, contractingMinRequirement!: string(url) (fechado) }
+  object SurvivalPensionLoadingAntecipated { minValue!: string, maxValue!: string (closed) }
+  object SurvivalPensionLoadingLate { minValue!: string, maxValue!: string (closed) }
+  object SurvivalPensionMinimumPremium { currency: string, periodicityDescription: string, amount: string (closed) }
+  object SurvivalPensionMinimumRequirements { contractType: SurvivalPensionMinimumRequirementsContractType, participantQualified: boolean, contractingMinRequirement!: string(url) (closed) }
   enum SurvivalPensionMinimumRequirementsContractType string [COLETIVO_AVERBADO, COLETIVO_INSTITUIDO, INDIVIDUAL] <- #/components/schemas/SurvivalPensionMinimumRequirements/properties/contractType
   enum SurvivalPensionType string [PGBL, PRGP, PAGP, PRSA, PRI, PDR, VGBL, VRGP, VAGP, VRSA, VRI, VDR, DEMAIS_PRODUTOS_PREVIDENCIA]
   object SurvivalProducts { name!: string, code!: string, segment: SurvivalProductsSegment, modality: SurvivalProductsModality, additionalInfo: string, termsAndConditions: TermsAndConditions[], type: SurvivalPensionType, defferalPeriod!: SurvivalPensionDefferalPeriod, grantPeriodBenefit!: SurvivalPensionGrantPeriodBenefit, costs!: SurvivalPensionCosts, minimumRequirement: SurvivalPensionMinimumRequirements, targetAudience: SurvivalPensionEnumTargetAudience }
   enum SurvivalProductsModality string [CONTRIBUICAO_VARIAVEL, BENEFICIO_DEFINIDO] <- #/components/schemas/SurvivalProducts/properties/modality
   enum SurvivalProductsSegment string [SEGURO_PESSOAS, PREVIDENCIA] <- #/components/schemas/SurvivalProducts/properties/segment
-  object SurvivalSociety { name!: string, cnpjNumber!: string, brand: string, products!: SurvivalProducts[] (fechado) }
-  object TermsAndConditions { susepProcessNumber!: string, contractTermsConditions!: string(url) (fechado) }
+  object SurvivalSociety { name!: string, cnpjNumber!: string, brand: string, products!: SurvivalProducts[] (closed) }
+  object TermsAndConditions { susepProcessNumber!: string, contractTermsConditions!: string(url) (closed) }
   enum UpdateIndex string [IPCA, IGP_M, INPC]
 
 diagnostics (0):

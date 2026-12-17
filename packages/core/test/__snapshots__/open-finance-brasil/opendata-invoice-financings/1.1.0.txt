@@ -8,14 +8,14 @@ security schemes (2):
 
 operations (2):
   GET /personal-invoice-financings getPersonalInvoiceFinancings [Invoice Financings]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] ResponsePersonalInvoiceFinancings
     400,404,405,429,500,504,default -> application/json[json] ResponseError
     529 -> application/json[json] ResponseErrorMetaSingle
   GET /business-invoice-financings getBusinessInvoiceFinancings [Invoice Financings]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] ResponseBusinessInvoiceFinancings

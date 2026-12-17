@@ -1,4 +1,4 @@
-// JSON Pointer (RFC 6901), usado para identificar cada nó da spec e para resolver `$ref` internos.
+// JSON Pointer (RFC 6901), used to identify each node of the spec and to resolve internal `$ref`s.
 
 export function escapeSegment(segment: string): string {
   return segment.replace(/~/g, '~0').replace(/\//g, '~1');
@@ -8,12 +8,12 @@ export function unescapeSegment(segment: string): string {
   return segment.replace(/~1/g, '/').replace(/~0/g, '~');
 }
 
-/** Acrescenta segmentos a um pointer: `child('#/paths', '/accounts')` → `#/paths/~1accounts`. */
+/** Appends segments to a pointer: `child('#/paths', '/accounts')` → `#/paths/~1accounts`. */
 export function child(pointer: string, ...segments: Array<string | number>): string {
   return segments.reduce<string>((acc, s) => `${acc}/${escapeSegment(String(s))}`, pointer);
 }
 
-/** Segmentos de um pointer no formato de `$ref` interno (`#/a/b`). `undefined` se não for interno. */
+/** Segments of a pointer in internal `$ref` format (`#/a/b`). `undefined` if not internal. */
 export function parseRef(ref: string): string[] | undefined {
   if (ref === '#') return [];
   if (!ref.startsWith('#/')) return undefined;

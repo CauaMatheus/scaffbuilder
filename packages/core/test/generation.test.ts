@@ -15,12 +15,12 @@ import {
 
 function planOf(scenario = resumoScenario()): GenerationPlan {
   const { plan } = buildPlan(scenario.project, scenario.modelOf);
-  if (!plan) throw new Error('sem plano');
+  if (!plan) throw new Error('no plan');
   return plan;
 }
 
-describe('plano de geração', () => {
-  it('agrupa os endpoints da principal por tag e marca os que não têm fluxo (D11, D22)', () => {
+describe('generation plan', () => {
+  it('groups the main API endpoints by tag and marks those without a flow (D11, D22)', () => {
     const plan = planOf();
     expect(plan.principal.codeName).toBe('resumo-financeiro');
     expect(plan.principal.groups).toEqual([
@@ -35,7 +35,7 @@ describe('plano de geração', () => {
     expect(plan.principal.errorType).toBe('RespostaErro');
   });
 
-  it('ordena as chamadas por etapa e põe o "Para cada" como uma unidade (D6, D9)', () => {
+  it('sorts the calls by stage and makes the for-each node a single unit (D6, D9)', () => {
     const resumo = planOf().endpoints[0]!;
     expect(resumo.calls.map((c) => [c.id, c.stage, c.loop ?? null])).toEqual([
       ['call-1', 1, null],
@@ -54,7 +54,7 @@ describe('plano de geração', () => {
     ]);
   });
 
-  it('lista só as operações chamadas e, com projeção, só os campos usados (D31)', () => {
+  it('lists only the called operations and, with projection, only the used fields (D31)', () => {
     const [client] = planOf().clients;
     expect(client?.operations).toEqual(['listarContas', 'consultarSaldos', 'consultarLimites', 'listarLancamentos']);
     expect(client?.types).toEqual([
@@ -71,7 +71,7 @@ describe('plano de geração', () => {
     expect(client?.settings).toMatchObject({ codeName: 'core-bancario', auth: { kind: 'clientCredentials' } });
   });
 
-  it('gera os DTOs completos quando a projeção está desligada', () => {
+  it('generates the full DTOs when projection is off', () => {
     const scenario = resumoScenario();
     scenario.project.apis[1]!.settings = { projection: 'full' };
     const types = planOf(scenario).clients[0]!.types;
@@ -79,7 +79,7 @@ describe('plano de geração', () => {
     expect(types.map((t) => t.name)).toContain('Instituicao');
   });
 
-  it('bloqueia "Para cada" dentro de outra lista e erros de validação', () => {
+  it('blocks a for-each node inside another list and validation errors', () => {
     const scenario = resumoScenario();
     const flow = scenario.project.flows.resumirContas!;
     scenario.project.flows.resumirContas = addLoop(flow, { node: 'call-2', field: 'res:body.disponivel' }, { x: 0, y: 0 }, { width: 1, height: 1 }).flow;
@@ -87,7 +87,7 @@ describe('plano de geração', () => {
     expect(codes).toEqual(['loop-source-invalid', 'generation-nested-loop']);
   });
 
-  it('não monta plano sem principal', () => {
+  it('builds no plan without a main API', () => {
     const scenario = resumoScenario();
     delete scenario.project.principalId;
     expect(buildPlan(scenario.project, scenario.modelOf)).toEqual({
@@ -95,7 +95,7 @@ describe('plano de geração', () => {
     });
   });
 
-  it.runIf(hasAccountsSpec())('monta o cenário A do D40 com o Accounts do Open Finance', () => {
+  it.runIf(hasAccountsSpec())('builds D40 scenario A with the Open Finance Accounts API', () => {
     const plan = planOf(accountsScenario());
     expect(plan.principal.errorType).toBe('ResponseErrorMetaSingle');
     expect(plan.endpoints.filter((e) => e.implemented).map((e) => e.operationId)).toEqual(['accountsGetAccounts', 'accountsGetAccountsAccountIdBalances']);
@@ -103,16 +103,16 @@ describe('plano de geração', () => {
   });
 });
 
-describe('geração com uma Factory', () => {
+describe('generation with a Factory', () => {
   const part = (files: GeneratedFile[]): ArtifactGenerator<string> => ({ generate: () => files });
   const factory = (files: Record<string, GeneratedFile[]>): GeneratorFactory<{ x: number }, string> => ({
-    id: 'teste',
-    label: 'Teste',
+    id: 'test',
+    label: 'Test',
     defaultOptions: () => ({ x: 1 }),
     normalizeOptions: () => ({ x: 1 }),
     createContext: (_plan, options, report) => {
-      report.add({ severity: 'info', code: 'teste', message: `opção ${options.x}` });
-      return 'contexto';
+      report.add({ severity: 'info', code: 'test', message: `option ${options.x}` });
+      return 'context';
     },
     createModelGenerator: () => part(files.model ?? []),
     createClientGenerator: () => part(files.client ?? []),
@@ -122,14 +122,14 @@ describe('geração com uma Factory', () => {
     createProjectGenerator: () => part(files.project ?? []),
   });
 
-  it('junta os arquivos das partes em ordem de caminho', () => {
+  it('joins the files of the parts in path order', () => {
     const result = generateProject(planOf(), factory({ project: [{ path: 'pom.xml', content: '' }], model: [{ path: 'a/B.java', content: '' }] }), { x: 1 });
     expect(result.files.map((f) => f.path)).toEqual(['a/B.java', 'pom.xml']);
     expect(result.blocked).toBe(false);
-    expect(result.diagnostics.at(-1)).toEqual({ severity: 'info', code: 'teste', message: 'opção 1' });
+    expect(result.diagnostics.at(-1)).toEqual({ severity: 'info', code: 'test', message: 'option 1' });
   });
 
-  it('bloqueia caminhos repetidos e planos com erro', () => {
+  it('blocks duplicate paths and plans with errors', () => {
     const repeated = generateProject(planOf(), factory({ model: [{ path: 'x', content: '' }], client: [{ path: 'x', content: '' }] }), { x: 1 });
     expect(repeated).toMatchObject({ files: [], blocked: true });
     expect(repeated.diagnostics.at(-1)?.code).toBe('generation-duplicate-path');
@@ -141,7 +141,7 @@ describe('geração com uma Factory', () => {
 });
 
 describe('zip', () => {
-  it('é determinístico e tem os arquivos com o CRC certo', () => {
+  it('is deterministic and has the files with the right CRC', () => {
     const files = [
       { path: 'src/Olá.java', content: 'class Olá {}\n' },
       { path: 'pom.xml', content: '<project/>' },

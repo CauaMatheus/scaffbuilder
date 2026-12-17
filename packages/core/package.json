@@ -2,7 +2,7 @@
   "name": "@scaffbuilder/core",
   "version": "0.0.0",
   "private": true,
-  "description": "Núcleo neutro do scaffbuilder: lê specs OpenAPI 3.0 e monta o modelo usado pelo canvas e pelas Factories.",
+  "description": "scaffbuilder's neutral core: reads OpenAPI 3.0 specs and builds the model used by the canvas and the Factories.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {

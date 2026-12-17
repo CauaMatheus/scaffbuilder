@@ -1,13 +1,13 @@
-// Validação de um fluxo contra as specs atuais. É o que o canvas mostra como "problemas" e o que
-// a geração de código vai exigir antes de gerar (D35: ligação quebrada bloqueia a geração).
+// Validation of a flow against the current specs. This is what the canvas shows as "problems" and
+// what code generation requires before generating (D35: a broken link blocks generation).
 //
-// Severidades:
-// - error: o fluxo não pode ser gerado (referência que não existe, ligação inválida, ciclo).
-// - warning: dá para gerar, mas com TODO (D11) ou com conversão que ainda não existe.
-// - info: só para chamar atenção.
+// Severities:
+// - error: the flow cannot be generated (reference that does not exist, invalid link, cycle).
+// - warning: it can be generated, but with a TODO (D11) or a conversion that does not exist yet.
+// - info: just to draw attention.
 //
-// Além dos diagnósticos, a análise devolve como cada lista de destino é formada (de qual lista
-// de origem vêm os itens, D8/D9) e se ela pode usar streaming (D30).
+// Besides the diagnostics, the analysis returns how each target list is built (which source list
+// the items come from, D8/D9) and whether it can use streaming (D30).
 
 import { compatibility, conversionMayFail } from './compat.ts';
 import type { Severity } from './diagnostics.ts';
@@ -67,7 +67,7 @@ export interface FlowDiagnostic {
   severity: Severity;
   code: FlowDiagnosticCode;
   message: string;
-  /** `operationId` da operação da principal dona do fluxo. */
+  /** `operationId` of the main API operation that owns the flow. */
   flow: string;
   node?: string;
   field?: string;
@@ -75,20 +75,20 @@ export interface FlowDiagnostic {
 }
 
 export interface StreamingInfo {
-  /** As restrições do D30 permitem streaming. */
+  /** The D30 restrictions allow streaming. */
   possible: boolean;
-  /** Possível e não desligado pela pessoa. */
+  /** Possible and not turned off by the user. */
   enabled: boolean;
-  /** Por que não é possível (vazio quando é). */
+  /** Why it is not possible (empty when it is). */
   reasons: string[];
 }
 
-/** Como uma lista de destino é formada: um elemento por item da lista de origem (D8, D9). */
+/** How a target list is built: one element per item of the source list (D8, D9). */
 export interface ArrayPairing {
   target: FieldRef;
   source: FieldRef;
   loop?: string;
-  /** Só para listas da resposta da principal, as únicas que usam streaming (D30). */
+  /** Only for lists in the main API response, the only ones that use streaming (D30). */
   streaming?: StreamingInfo;
 }
 
@@ -101,7 +101,7 @@ export interface FlowContext {
   flowKey: string;
   flow: Flow;
   principal?: { apiId: string; model: ApiModel };
-  /** Modelos de todas as APIs do projeto (`undefined` para specs que não puderam ser lidas). */
+  /** Models of all the project's APIs (`undefined` for specs that could not be read). */
   models: Map<string, ApiModel | undefined>;
 }
 
@@ -115,7 +115,7 @@ interface Endpoint {
 
 const MAX_DEPTH = 12;
 
-/** Caminho da lista mais interna que contém o campo: `body.data[].id` → `body.data`. */
+/** Path of the innermost list containing the field: `body.data[].id` → `body.data`. */
 export function innermostArray(path: string): string | undefined {
   const index = path.lastIndexOf('[]');
   return index < 0 ? undefined : path.slice(0, index);
@@ -150,7 +150,7 @@ function describeNode(endpoint: Endpoint): string {
   }
 }
 
-/** Funções cuja saída tem o tipo do campo que a recebe: a ligação de saída não precisa de conversão. */
+/** Functions whose output has the type of the field receiving it: the outgoing link needs no conversion. */
 const TARGET_TYPED = new Set(['constant', 'enumTable', 'code']);
 
 function namedEnum(value: TypedValue): boolean {
@@ -183,7 +183,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     return { diagnostics, pairings };
   }
 
-  // Nós e as operações que cada um representa.
+  // Nodes and the operations each one represents.
   const endpoints = new Map<string, Endpoint>();
   const principalEndpoint = (role: NodeRole): Endpoint => ({
     role,
@@ -215,7 +215,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     endpoints.set(call.id, { role: 'call', apiId: call.apiId, model, operation, title: model.info.title });
   }
 
-  /** Resolve um campo de um nó, conferindo se ele está do lado certo para ser origem ou destino. */
+  /** Resolves a field of a node, checking it is on the right side to be a source or target. */
   const resolveEnd = (ref: FieldRef, as: 'source' | 'target') => {
     const role = nodeRole(flow, ref.node);
     const endpoint = endpoints.get(ref.node);
@@ -227,7 +227,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     return field ? { endpoint, field } : { problem: 'field' as const, endpoint };
   };
 
-  // "Para cada".
+  // For-each nodes.
   const callLoop = new Map(flow.calls.filter((c) => c.loop).map((c) => [c.id, c.loop!]));
   const validLoops = new Map<string, Loop>();
   for (const loop of flow.loops) {
@@ -251,7 +251,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
   }
 
-  // Transformações (D10, D42): tipos, opções e o que cada função exige.
+  // Transforms (D10, D42): types, options and what each function requires.
   const transformIds = new Set(flow.transforms.map((t) => t.id));
   const isTransform = (node: string) => transformIds.has(node);
   const typedField = (ref: FieldRef): TypedValue | undefined => {
@@ -268,9 +268,9 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     add('error', 'flow-cycle', `A transformação ${id} depende dela mesma por meio de outras transformações.`, { node: id });
   }
 
-  // Condições (D9).
+  // Guards (D9).
   const usedSources = new Set<string>();
-  /** Chamadas com condição apontando para um nó que não pode ser origem; ficam fora da detecção de ciclos. */
+  /** Calls whose guard points to a node that cannot be a source; left out of cycle detection. */
   const misdirectedGuards = new Set<string>();
   for (const call of flow.calls) {
     if (!call.guard) continue;
@@ -320,7 +320,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
         add('error', 'guard-value-invalid', `A condição da chamada ${callId} usa valor(es) fora do enum: ${outsideEnum.join(', ')}.`, extra);
       }
     }
-    // O campo da condição precisa existir no momento da chamada.
+    // The guard field must exist at the time of the call.
     const item = itemArrayOf(guard.field);
     const loopOfCall = callLoop.get(callId);
     const sourceLoop = callLoop.get(guard.field.node);
@@ -331,18 +331,18 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
   }
 
-  // Ligações.
+  // Links.
   const targets = new Map<string, string>();
   const mappedTargets = new Map<string, Set<string>>();
   const wellDirected: Flow['mappings'] = [];
-  /** Lista de destino → listas de origem dos itens ligados a ela. */
+  /** Target list → source lists of the items linked to it. */
   const itemSources = new Map<string, { target: FieldRef; sources: FieldRef[]; broadcastOnly: boolean; mapping: string }>();
   const guardedCalls = new Set(flow.calls.filter((c) => c.guard).map((c) => c.id));
 
-  /** Ligações entre nós de dados, com as transformações resolvidas até as origens (para listas e streaming). */
+  /** Links between data nodes, with transforms resolved back to the sources (for lists and streaming). */
   const dataMappings: Array<{ source: FieldRef; target: FieldRef }> = [];
 
-  /** Escopo de listas e "Para cada" de um valor que vai de `source` (ausente: constante) para `target`. */
+  /** List and for-each scope of a value going from `source` (absent: constant) to `target`. */
   const checkScope = (source: FieldRef | undefined, target: FieldRef, ref: { mapping: string }, label: string) => {
     const sourceItem = source ? itemArrayOf(source) : undefined;
     const targetItem = itemArrayOf(target);
@@ -352,7 +352,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
       add('error', 'loop-result-outside', `${label} vem de uma chamada que roda por item e só pode ir para dentro do mesmo "Para cada" ou para a lista de resultado dele.`, ref);
     } else if (sourceItem && !sourceLoop) {
       if (targetLoop && sameRef(targetLoop.source, sourceItem)) {
-        // campo do item indo para uma chamada do "Para cada" dessa lista
+        // item field going to a call inside the for-each node of that list
       } else if (targetItem) {
         if (arrayDepth(splitFieldId(source!.field).path) !== arrayDepth(splitFieldId(target.field).path)) {
           add('error', 'array-nesting-mismatch', `${label} e ${target.field} estão em níveis diferentes de listas.`, ref);
@@ -366,7 +366,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
         add('error', 'array-item-to-scalar', `${label} é um campo de cada item de uma lista e não pode ir para um campo único (${target.field}).`, ref);
       }
     } else if (targetItem && !sourceLoop) {
-      // Valor único repetido em todos os itens da lista de destino.
+      // Single value repeated in every item of the target list.
       if (!itemSources.has(fieldKey(targetItem))) {
         itemSources.set(fieldKey(targetItem), { target: targetItem, sources: [], broadcastOnly: true, mapping: ref.mapping });
       }
@@ -381,7 +381,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
     const fromTransform = isTransform(mapping.source.node);
     const toTransform = isTransform(mapping.target.node);
-    if ((!fromTransform && !endpoints.has(mapping.source.node)) || (!toTransform && !endpoints.has(mapping.target.node))) continue; // a chamada já tem erro próprio
+    if ((!fromTransform && !endpoints.has(mapping.source.node)) || (!toTransform && !endpoints.has(mapping.target.node))) continue; // the call already has its own error
 
     const sourceSide = splitFieldId(mapping.source.field).side as FieldSide;
     const targetSide = splitFieldId(mapping.target.field).side as FieldSide;
@@ -422,7 +422,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
 
     usedSources.add(mapping.source.node);
-    // Ligações para uma transformação: o escopo e o tipo são conferidos na saída dela.
+    // Links into a transform: scope and type are checked at its output.
     if (toTransform) continue;
     if (!mappedTargets.has(mapping.target.node)) mappedTargets.set(mapping.target.node, new Set());
     mappedTargets.get(mapping.target.node)!.add(mapping.target.field);
@@ -433,7 +433,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     if (analysis && effective.length === 0) checkScope(undefined, mapping.target, ref, mapping.source.field);
     for (const s of effective) checkScope(s, mapping.target, ref, analysis ? `${s.field} (pela transformação ${mapping.source.node})` : s.field);
 
-    // Resultado de chamada condicional pode não existir (D9).
+    // The result of a guarded call may not exist (D9).
     if (effective.some((s) => guardedCalls.has(s.node)) && target!.field!.required) {
       add('warning', 'mapping-maybe-null', `${mapping.target.field} é obrigatório, mas vem de uma chamada condicional e pode ficar sem valor.`, ref);
     }
@@ -451,7 +451,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
   }
 
-  // Origem de cada lista de destino: o "Para cada" que a tem como resultado, ou os itens ligados.
+  // Source of each target list: the for-each node that has it as its result, or the linked items.
   const fedByLoop = new Map<string, Loop>();
   for (const loop of validLoops.values()) {
     usedSources.add(loop.source.node);
@@ -497,8 +497,8 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     if (flow.calls.some((c) => c.id === sourceNode && c.loop)) {
       reasons.push('A chamada de onde a lista vem está dentro de um "Para cada".');
     }
-    // A resposta é lida uma vez só, enquanto a saída é escrita: ninguém pode precisar dela antes.
-    // Chamadas por item do próprio "Para cada" já têm o motivo acima.
+    // The response is read only once, while the output is written: nobody can need it earlier.
+    // Per-item calls of the for-each node itself are already covered by the reason above.
     const perItem = new Set(loop ? flow.calls.filter((c) => c.loop === loop.id).map((c) => c.id) : []);
     const otherUse =
       dataMappings.some((m) => m.source.node === sourceNode && m.target.node !== FIXED_NODES.output && !perItem.has(m.target.node)) ||
@@ -528,7 +528,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     return { possible, enabled: possible && !flow.streamingOff.includes(fieldKey(pairing.target)), reasons };
   }
 
-  // Ligações e condições na direção errada já foram apontadas e não entram na detecção de ciclos.
+  // Links and guards in the wrong direction were already reported and stay out of cycle detection.
   const cycleFlow: Flow = {
     ...flow,
     mappings: wellDirected,
@@ -538,7 +538,7 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     add('error', 'flow-cycle', `A chamada ${id} depende dela mesma por meio de outras chamadas.`, { node: id });
   }
 
-  // Campos obrigatórios sem origem (D11): saída da principal e entrada de cada chamada.
+  // Required fields with no source (D11): main API output and input of each call.
   const fedArrays = (node: string) =>
     new Set(
       [...fedByLoop.values()].filter((l) => l.target?.node === node).map((l) => l.target!.field),
@@ -568,10 +568,10 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
 }
 
 /**
- * Campos obrigatórios sem origem. Um objeto ligado inteiro cobre seus campos; ligado só em
- * parte, cada campo obrigatório dele precisa de origem. Numa lista com algum campo de item
- * ligado (ou que recebe o resultado de um "Para cada"), cada campo obrigatório do item precisa
- * de origem. Uma união com algum campo interno ligado conta como coberta.
+ * Required fields with no source. An object linked as a whole covers its fields; linked only in
+ * part, each of its required fields needs a source. In a list with some item field linked (or
+ * that receives the result of a for-each node), each required field of the item needs a source.
+ * A union with some inner field linked counts as covered.
  */
 function unmappedRequired(
   model: ApiModel,
@@ -605,7 +605,7 @@ function unmappedRequired(
   return missing;
 }
 
-/** Valida todos os fluxos do projeto. `modelOf` devolve o modelo de uma spec (ou `undefined` se ela não abriu). */
+/** Validates all the project's flows. `modelOf` returns a spec's model (or `undefined` if it did not open). */
 export function validateProject(
   project: Pick<ProjectFile, 'apis' | 'principalId' | 'flows'>,
   modelOf: (api: ProjectApi) => ApiModel | undefined,

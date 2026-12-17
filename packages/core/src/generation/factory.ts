@@ -1,14 +1,14 @@
-// Factories de geração de código (D2).
+// Code generation Factories (D2).
 //
-// O núcleo monta um plano neutro (plan.ts) e cada alvo (linguagem + framework) implementa
-// `GeneratorFactory`, que cria as partes do gerador. Um alvo novo é uma implementação nova
-// desta interface; o núcleo e os outros alvos não mudam.
+// The core builds a neutral plan (plan.ts) and each target (language + framework) implements
+// `GeneratorFactory`, which creates the generator's parts. A new target is a new implementation
+// of this interface; the core and the other targets do not change.
 
 import type { Severity } from '../diagnostics.ts';
 import type { GenerationPlan } from './plan.ts';
 
 export interface GeneratedFile {
-  /** Caminho relativo à raiz do projeto gerado, com `/`. */
+  /** Path relative to the root of the generated project, with `/`. */
   path: string;
   content: string;
 }
@@ -17,58 +17,58 @@ export interface GenerationDiagnostic {
   severity: Severity;
   code: string;
   message: string;
-  /** Operação da principal (fluxo) envolvida. */
+  /** Main API operation (flow) involved. */
   flow?: string;
-  /** API envolvida. */
+  /** API involved. */
   api?: string;
 }
 
-/** Onde as partes do gerador registram avisos e erros. */
+/** Where the generator's parts record warnings and errors. */
 export interface GenerationReport {
   add(diagnostic: GenerationDiagnostic): void;
 }
 
-/** Uma parte do gerador de um alvo: DTOs, clients, endpoints, services, mappers ou projeto. */
+/** One part of a target's generator: DTOs, clients, endpoints, services, mappers or project. */
 export interface ArtifactGenerator<C> {
   generate(context: C): GeneratedFile[];
 }
 
 /**
- * Factory de um alvo. `O` são as opções do alvo (guardadas no arquivo de projeto) e `C` é o
- * contexto que as partes compartilham (nomes de classes, pacotes, tipos).
+ * Factory of a target. `O` are the target's options (stored in the project file) and `C` is the
+ * context the parts share (class names, packages, types).
  */
 export interface GeneratorFactory<O = unknown, C = unknown> {
   readonly id: string;
   readonly label: string;
-  /** Opções padrão para o projeto do plano. */
+  /** Default options for the plan's project. */
   defaultOptions(plan: GenerationPlan): O;
-  /** Lê opções guardadas no projeto, completando com o padrão o que faltar ou for inválido. */
+  /** Reads options stored in the project, filling in defaults for whatever is missing or invalid. */
   normalizeOptions(raw: unknown, plan: GenerationPlan): O;
   createContext(plan: GenerationPlan, options: O, report: GenerationReport): C;
-  /** DTOs e enums. */
+  /** DTOs and enums. */
   createModelGenerator(): ArtifactGenerator<C>;
-  /** Clients das secundárias (com autenticação e tradução de erros). */
+  /** Clients of the secondary APIs (with authentication and error translation). */
   createClientGenerator(): ArtifactGenerator<C>;
-  /** Endpoints expostos pela principal. */
+  /** Endpoints exposed by the main API. */
   createEndpointGenerator(): ArtifactGenerator<C>;
-  /** Orquestração das chamadas de cada endpoint. */
+  /** Orchestration of each endpoint's calls. */
   createServiceGenerator(): ArtifactGenerator<C>;
-  /** Mapeamento entre os campos. */
+  /** Mapping between the fields. */
   createMapperGenerator(): ArtifactGenerator<C>;
-  /** Build, configuração e infraestrutura compartilhada. */
+  /** Build, configuration and shared infrastructure. */
   createProjectGenerator(): ArtifactGenerator<C>;
 }
 
 export interface GenerationResult {
   files: GeneratedFile[];
   diagnostics: GenerationDiagnostic[];
-  /** Há erro: nada deve ser entregue. */
+  /** There is an error: nothing should be delivered. */
   blocked: boolean;
 }
 
 /**
- * Gera o projeto de um alvo. Com erro no plano (fluxo inválido, configuração inválida), não
- * gera nada. Os arquivos saem ordenados pelo caminho (D3).
+ * Generates a target's project. With an error in the plan (invalid flow, invalid settings), it
+ * generates nothing. Files come out sorted by path (D3).
  */
 export function generateProject<O, C>(plan: GenerationPlan, factory: GeneratorFactory<O, C>, options: O): GenerationResult {
   const diagnostics: GenerationDiagnostic[] = [...plan.diagnostics];

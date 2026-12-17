@@ -1,4 +1,4 @@
-// D3: a mesma entrada produz o mesmo modelo, e o modelo é JSON puro.
+// D3: the same input produces the same model, and the model is plain JSON.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ const specs = [
   'fixtures/openapi/open-finance-brasil/automatic-payments/2.2.1.yaml',
 ].map((path) => join(repoRoot, path));
 
-/** Inverte a ordem das chaves de `components.schemas`, sem mudar o conteúdo. */
+/** Reverses the key order of `components.schemas`, without changing the content. */
 function reverseComponentSchemas(text: string): string {
   const document = parse(text) as { components?: { schemas?: Record<string, unknown> } };
   const schemas = document.components?.schemas;
@@ -27,17 +27,17 @@ function reverseComponentSchemas(text: string): string {
 describe.each(specs.filter((path) => existsSync(path)))('%s', (path) => {
   const text = readFileSync(path, 'utf8');
 
-  it('produz o mesmo modelo em leituras repetidas', () => {
+  it('produces the same model on repeated reads', () => {
     expect(JSON.stringify(loadApi(text))).toBe(JSON.stringify(loadApi(text)));
   });
 
-  it('não depende da ordem dos schemas em components', () => {
+  it('does not depend on the order of the schemas in components', () => {
     const original = loadApi(text).model;
     const reordered = loadApi(reverseComponentSchemas(text)).model;
     expect(JSON.stringify(reordered)).toBe(JSON.stringify(original));
   });
 
-  it('é JSON puro, sem campos undefined nem objetos especiais', () => {
+  it('is plain JSON, with no undefined fields or special objects', () => {
     const { model } = loadApi(text);
     expect(JSON.parse(JSON.stringify(model))).toStrictEqual(model);
   });

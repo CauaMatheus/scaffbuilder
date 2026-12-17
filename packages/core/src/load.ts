@@ -1,4 +1,4 @@
-// Ponto de entrada: texto de uma spec → modelo neutro + diagnósticos.
+// Entry point: a spec's text → neutral model + diagnostics.
 
 import { Diagnostics } from './diagnostics.ts';
 import type { ApiInfo, ApiModel, LoadResult, SecuritySchemeModel, ServerModel, TagModel } from './model.ts';
@@ -12,9 +12,9 @@ import { readYaml } from './yaml.ts';
 const SUPPORTED_VERSION = /^3\.0\.\d+$/;
 
 /**
- * Lê uma spec OpenAPI 3.0.x (YAML ou JSON). O resultado é determinístico: o mesmo texto produz
- * o mesmo modelo (D3). `model` só fica ausente quando o documento não pode ser lido; erros que
- * não impedem montar o modelo aparecem em `diagnostics`.
+ * Reads an OpenAPI 3.0.x spec (YAML or JSON). The result is deterministic: the same text produces
+ * the same model (D3). `model` is only absent when the document cannot be read; errors that do
+ * not prevent building the model show up in `diagnostics`.
  */
 export function loadApi(text: string): LoadResult {
   const diagnostics = new Diagnostics();
@@ -105,7 +105,7 @@ function buildServers(raw: unknown): ServerModel[] {
   });
 }
 
-/** Tags declaradas na raiz, mais as usadas nas operações sem declaração, na ordem em que aparecem. */
+/** Tags declared at the root, plus the undeclared ones used in operations, in order of appearance. */
 function buildTags(raw: unknown, used: string[]): TagModel[] {
   const tags: TagModel[] = [];
   const seen = new Set<string>();
@@ -124,7 +124,7 @@ function buildTags(raw: unknown, used: string[]): TagModel[] {
   return tags;
 }
 
-/** Termos de uso, contato e licença do `info`, para a documentação gerada (D47). */
+/** Terms of service, contact and license from `info`, for the generated documentation (D47). */
 function buildInfoExtras(info: Record<string, unknown>): Pick<ApiInfo, 'termsOfService' | 'contact' | 'license'> {
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   const extras: Pick<ApiInfo, 'termsOfService' | 'contact' | 'license'> = {};

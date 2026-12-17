@@ -23,7 +23,7 @@ operations (9):
     201 -> application/jwt[jwt] ResponseCreateEnrollment headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorCreateEnrollment headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   GET /enrollments/{enrollmentId} getEnrollment [Vínculo de dispositivo]
     security (operation): OAuth2ClientCredentialsPayments(payments) OR OAuth2ClientCredentialsRecurringPayments(recurring-payments) OR OAuth2ClientCredentialsPaymentsAndRecurring(payments, recurring-payments)
@@ -34,7 +34,7 @@ operations (9):
     param header x-customer-user-agent: string
     200 -> application/jwt[jwt] ResponseEnrollment headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   PATCH /enrollments/{enrollmentId} deleteEnrollment [Vínculo de dispositivo]
     security (operation): OAuth2ClientCredentialsPayments(payments) OR OAuth2ClientCredentialsRecurringPayments(recurring-payments) OR OAuth2ClientCredentialsPaymentsAndRecurring(payments, recurring-payments)
@@ -45,10 +45,10 @@ operations (9):
     param header x-customer-user-agent: string
     param header x-idempotency-key!: string
     body!: application/jwt[jwt] DeleteEnrollmentRequest
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorCancelEnrollment headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /enrollments/{enrollmentId}/fido-registration-options enrollmentCreateFidoRegistrationOptions [Vínculo de dispositivo]
     security (operation): OAuth2AuthorizationCodePaymentsAndRecurring(openid, enrollment:enrollmentId, payments, recurring-payments) OR OAuth2AuthorizationCodePayments(openid, enrollment:enrollmentId, payments) OR OAuth2AuthorizationCodeRecurringPayments(openid, enrollment:enrollmentId, recurring-payments)
@@ -62,7 +62,7 @@ operations (9):
     201 -> application/jwt[jwt] EnrollmentFidoRegistrationOptions headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorFidoRegistrationOptions headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /enrollments/{enrollmentId}/fido-registration enrollmentRegisterFidoCredential [Vínculo de dispositivo]
     security (operation): OAuth2AuthorizationCodePayments(openid, enrollment:enrollmentId, payments) OR OAuth2AuthorizationCodeRecurringPayments(openid, enrollment:enrollmentId, recurring-payments) OR OAuth2AuthorizationCodePaymentsAndRecurring(openid, enrollment:enrollmentId, recurring-payments, payments)
@@ -73,10 +73,10 @@ operations (9):
     param header x-customer-user-agent: string
     param header x-idempotency-key!: string
     body!: application/jwt[jwt] EnrollmentFidoRegistration
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorFidoRegistration headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /enrollments/{enrollmentId}/fido-sign-options enrollmentCreateFidoSigningOptions [Vínculo de dispositivo]
     security (operation): OAuth2ClientCredentialsPayments(payments) OR OAuth2ClientCredentialsRecurringPayments(recurring-payments) OR OAuth2ClientCredentialsPaymentsAndRecurring(payments, recurring-payments)
@@ -90,7 +90,7 @@ operations (9):
     201 -> application/jwt[jwt] EnrollmentFidoSignOptions headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorFidoSignOptions headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /enrollments/{enrollmentId}/risk-signals riskSignals [Vínculo de dispositivo]
     security (operation): OAuth2ClientCredentialsPayments(payments) OR OAuth2ClientCredentialsRecurringPayments(recurring-payments) OR OAuth2ClientCredentialsPaymentsAndRecurring(payments, recurring-payments)
@@ -101,10 +101,10 @@ operations (9):
     param header x-customer-user-agent: string
     param header x-idempotency-key!: string
     body!: application/jwt[jwt] RiskSignals
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorRiskSignals headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /consents/{consentId}/authorise authorizeConsent [Consentimento]
     security (operation): OAuth2AuthorizationCodePayments(openid, enrollment:enrollmentId, payments) OR OAuth2AuthorizationCodeRecurringPayments(openid, enrollment:enrollmentId, recurring-payments) OR OAuth2AuthorizationCodePaymentsAndRecurring(openid, enrollment:enrollmentId, recurring-payments, payments)
@@ -116,10 +116,10 @@ operations (9):
     param header x-idempotency-key!: string
     param header x-bcb-nfc: boolean
     body!: application/jwt[jwt] ConsentAuthorization
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseConsentsAuthorization headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
   POST /recurring-consents/{recurringConsentId}/authorise authorizeRecurringConsent [Pix Automático]
     security (operation): OAuth2AuthorizationCodePayments(openid, enrollment:enrollmentId, payments) OR OAuth2AuthorizationCodeRecurringPayments(openid, enrollment:enrollmentId, recurring-payments) OR OAuth2AuthorizationCodePaymentsAndRecurring(openid, enrollment:enrollmentId, recurring-payments, payments)
@@ -130,10 +130,10 @@ operations (9):
     param header x-customer-user-agent: string
     param header x-idempotency-key!: string
     body!: application/jwt[jwt] ConsentAuthorization
-    204 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid)}
+    204 -> (no body) headers{x-fapi-interaction-id: string(uuid)}
     400,401,403,404,405,406,415,500,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseRecurringConsentsAuthorization headers{x-fapi-interaction-id: string(uuid)}
-    504 -> (sem corpo)
+    504 -> (no body)
     default -> application/json[json] ResponseError
 
 types (97):

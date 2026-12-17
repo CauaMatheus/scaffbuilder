@@ -10,7 +10,7 @@ function api(operations: Array<[string, string, string]>): ApiModel {
   return loadApi(JSON.stringify({ openapi: '3.0.3', info: { title: 'X', version: '1' }, paths })).model!;
 }
 
-describe('troca de versão de spec', () => {
+describe('spec version replacement', () => {
   const before = api([
     ['get', '/accounts', 'listAccounts'],
     ['get', '/accounts/{accountId}', 'getAccount'],
@@ -24,7 +24,7 @@ describe('troca de versão de spec', () => {
     ['get', '/accounts/{id}/limits', 'getLimits'],
   ]);
 
-  it('casa por operationId e, quando ele muda, por método e path', () => {
+  it('matches by operationId and, when it changes, by method and path', () => {
     expect(diffOperations(before, after)).toEqual({
       added: ['getLimits'],
       removed: ['deleteAccount'],
@@ -32,7 +32,7 @@ describe('troca de versão de spec', () => {
     });
   });
 
-  it('atualiza chamadas e, para a principal, as chaves dos fluxos', () => {
+  it('updates calls and, for the main API, the flow keys', () => {
     const flow = addCall(emptyFlow(), 'contas', 'getAccount', { x: 0, y: 0 }).flow;
     const other = addCall(emptyFlow(), 'outra', 'getAccount', { x: 0, y: 0 }).flow;
     const renames = diffOperations(before, after).renamed;

@@ -1,15 +1,15 @@
-// Configurações de cada API secundária: o que a spec não diz e a geração precisa saber.
+// Settings of each secondary API: what the spec does not say and generation needs to know.
 //
-// - Nome no código (D22): pacote `client/<nome>` e prefixo de classes que colidem.
-// - Endereço: um dos `servers` da spec ou uma URL própria.
-// - Autenticação (D14): escolhida aqui, porque a spec não diz se o serviço gerado deve usar
-//   client credentials, repassar o token recebido etc. A spec só serve de sugestão.
-// - Chamadas: timeout e limite de concorrência do fan-out (D9).
-// - DTOs: projeção (D31) e validação das respostas (D36).
-// - Tradução de erros (D23): status da secundária → status da principal.
+// - Code name (D22): `client/<name>` package and prefix for classes that collide.
+// - Address: one of the spec's `servers` or a custom URL.
+// - Authentication (D14): chosen here, because the spec does not say whether the generated service
+//   should use client credentials, forward the received token etc. The spec is only a suggestion.
+// - Calls: timeout and fan-out concurrency limit (D9).
+// - DTOs: projection (D31) and response validation (D36).
+// - Error translation (D23): secondary API status → main API status.
 //
-// Segredos (senhas, chaves, client secret) nunca ficam no projeto: a geração lê variáveis de
-// ambiente, cujos nomes saem do nome no código.
+// Secrets (passwords, keys, client secret) never stay in the project: generation reads environment
+// variables, whose names come from the code name.
 
 import type { Severity } from './diagnostics.ts';
 import type { ApiModel, SecuritySchemeModel } from './model.ts';
@@ -27,7 +27,7 @@ export type ApiAuth =
 
 export type AuthKind = ApiAuth['kind'];
 
-/** `from`: status da secundária (`404`), faixa (`4XX`), `timeout` ou `default`. `to`: status da principal. */
+/** `from`: secondary API status (`404`), range (`4XX`), `timeout` or `default`. `to`: main API status. */
 export interface ErrorRule {
   from: string;
   to: number;
@@ -37,9 +37,9 @@ export type Projection = 'used-fields' | 'full';
 
 export interface ApiSettings {
   codeName?: string;
-  /** Índice do servidor em `servers` da spec. */
+  /** Index of the server in the spec's `servers`. */
   server?: number;
-  /** URL própria; tem prioridade sobre `server`. */
+  /** Custom URL; takes precedence over `server`. */
   baseUrl?: string;
   auth?: ApiAuth;
   timeoutMs?: number;
@@ -58,7 +58,7 @@ export const SETTINGS_DEFAULTS = {
   mtls: false,
 };
 
-/** Tabela padrão (D23): recurso não encontrado continua 404; outros erros viram 500; timeout vira 504. */
+/** Default table (D23): resource not found stays 404; other errors become 500; timeout becomes 504. */
 export const DEFAULT_ERROR_RULES: ErrorRule[] = [
   { from: '404', to: 404 },
   { from: '4XX', to: 500 },
@@ -71,7 +71,7 @@ export interface EffectiveSettings {
   baseUrl?: string;
   baseUrlSource: 'custom' | 'spec' | 'none';
   auth: ApiAuth;
-  /** `true` quando a autenticação não foi escolhida e veio da sugestão da spec. */
+  /** `true` when authentication was not chosen and came from the spec's suggestion. */
   authSuggested: boolean;
   authReason: string;
   timeoutMs: number;
@@ -80,7 +80,7 @@ export interface EffectiveSettings {
   validateResponses: boolean;
   mtls: boolean;
   errorRules: ErrorRule[];
-  /** Variáveis de ambiente que a geração vai pedir para os segredos. */
+  /** Environment variables that generation will require for the secrets. */
   secrets: string[];
 }
 
@@ -133,8 +133,8 @@ const AUTH_REASONS: Record<AuthKind, string> = {
 };
 
 /**
- * Autenticação sugerida pela spec: o tipo usado pela maioria das operações (na primeira
- * alternativa de cada uma). Escopos parametrizados (`consent:consentId`) ficam de fora.
+ * Authentication suggested by the spec: the type used by most operations (in the first
+ * alternative of each one). Parameterized scopes (`consent:consentId`) are left out.
  */
 export function suggestAuth(model: ApiModel): { auth: ApiAuth; reason: string } {
   const schemes = new Map(model.securitySchemes.map((s) => [s.name, s]));
@@ -183,7 +183,7 @@ function resolveServer(model: ApiModel | undefined, index: number): string | und
   return server.url.replace(/\{([^}]+)\}/g, (whole, name: string) => server.variables?.[name] ?? whole);
 }
 
-/** Configurações de uma API com os padrões e sugestões aplicados. */
+/** Settings of an API with defaults and suggestions applied. */
 export function effectiveSettings(api: ProjectApi, model: ApiModel | undefined): EffectiveSettings {
   const settings = api.settings ?? {};
   const codeName = settings.codeName ?? defaultCodeName(model?.info.title ?? '', api.id);
@@ -233,7 +233,7 @@ function isHttpUrl(text: string): boolean {
   return /^https?:\/\/[^\s/]+/i.test(text);
 }
 
-/** Valida as configurações das APIs secundárias do projeto. */
+/** Validates the settings of the project's secondary APIs. */
 export function validateSettings(
   project: { apis: ProjectApi[]; principalId?: string; flows: Record<string, Flow> },
   modelOf: (api: ProjectApi) => ApiModel | undefined,
@@ -301,7 +301,7 @@ export function validateSettings(
       }
     }
 
-    // O status traduzido precisa estar declarado nas operações da principal que chamam esta API.
+    // The translated status must be declared in the main API operations that call this API.
     if (principalModel) {
       const usedBy = Object.entries(project.flows)
         .filter(([, flow]) => flow.calls.some((c) => c.apiId === api.id))
@@ -343,7 +343,7 @@ function normalizeAuth(raw: unknown): ApiAuth | undefined {
   }
 }
 
-/** Lê as configurações de um arquivo de projeto, descartando o que for inválido. */
+/** Reads the settings from a project file, discarding whatever is invalid. */
 export function normalizeSettings(raw: unknown): ApiSettings | undefined {
   if (!isRecord(raw)) return undefined;
   const settings: ApiSettings = {};

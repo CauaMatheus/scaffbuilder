@@ -1,19 +1,19 @@
-// Modelo neutro de uma API (docs/decisions.md, D2).
+// Neutral model of an API (docs/decisions.md, D2).
 //
-// É o que o canvas mostra e o que as Factories consomem. Não depende de linguagem de destino:
-// nomes de tipo são PascalCase sem caracteres inválidos, e cada Factory decide sufixos,
-// prefixos e palavras reservadas da sua linguagem.
+// It is what the canvas shows and what the Factories consume. It does not depend on the target
+// language: type names are PascalCase without invalid characters, and each Factory decides the
+// suffixes, prefixes and reserved words of its language.
 //
-// O modelo é JSON puro (sem classes nem funções), para poder ir no arquivo de projeto (D34)
-// e em snapshots. Coleções seguem a ordem do documento, exceto `types`, ordenado por nome.
+// The model is plain JSON (no classes or functions), so it can go into the project file (D34)
+// and into snapshots. Collections follow document order, except `types`, sorted by name.
 
 import type { Diagnostic } from './diagnostics.ts';
 
-/** Extensões `x-*` do OpenAPI, preservadas como vieram (D25). */
+/** OpenAPI `x-*` extensions, preserved as they came (D25). */
 export type Extensions = Record<string, unknown>;
 
 export interface ApiModel {
-  /** Versão do formato deste modelo, para o arquivo de projeto. */
+  /** Format version of this model, for the project file. */
   modelVersion: 1;
   openapiVersion: string;
   info: ApiInfo;
@@ -21,7 +21,7 @@ export interface ApiModel {
   tags: TagModel[];
   securitySchemes: SecuritySchemeModel[];
   operations: OperationModel[];
-  /** Tipos nomeados (objetos, enums e uniões), ordenados por nome. */
+  /** Named types (objects, enums and unions), sorted by name. */
   types: NamedType[];
   extensions?: Extensions;
 }
@@ -38,7 +38,7 @@ export interface ApiInfo {
 export interface ServerModel {
   url: string;
   description?: string;
-  /** Valor padrão de cada variável de `{variavel}` na URL. */
+  /** Default value of each `{variable}` in the URL. */
   variables?: Record<string, string>;
 }
 
@@ -48,7 +48,7 @@ export interface TagModel {
 }
 
 // ---------------------------------------------------------------------------
-// Tipos
+// Types
 
 export interface Constraints {
   minLength?: number;
@@ -67,21 +67,21 @@ export interface Constraints {
 
 export type PrimitiveKind = 'string' | 'integer' | 'number' | 'boolean';
 
-/** Uso de um tipo: inline (primitivo, array, mapa, qualquer) ou referência a um tipo nomeado. */
+/** Use of a type: inline (primitive, array, map, any) or a reference to a named type. */
 export type TypeRef = PrimitiveRef | ArrayRef | MapRef | NamedRef | AnyRef;
 
 interface TypeRefBase {
   nullable?: boolean;
-  /** `description` do schema, quando ele não é um tipo nomeado (primitivo, lista ou mapa). */
+  /** The schema's `description`, when it is not a named type (primitive, list or map). */
   description?: string;
-  /** `example` do schema (só em schemas inline; um `$ref` não tem irmãos no OpenAPI 3.0). */
+  /** The schema's `example` (only in inline schemas; a `$ref` has no siblings in OpenAPI 3.0). */
   example?: unknown;
 }
 
 export interface PrimitiveRef extends TypeRefBase {
   kind: 'primitive';
   type: PrimitiveKind;
-  /** `format` como veio da spec (`date-time`, `int64`, `double`…); cada Factory decide o que fazer. */
+  /** `format` as it came from the spec (`date-time`, `int64`, `double`…); each Factory decides what to do. */
   format?: string;
   constraints?: Constraints;
   extensions?: Extensions;
@@ -93,7 +93,7 @@ export interface ArrayRef extends TypeRefBase {
   constraints?: Constraints;
 }
 
-/** Objeto livre com chaves arbitrárias (`additionalProperties` com schema, ou objeto sem propriedades). */
+/** Free-form object with arbitrary keys (`additionalProperties` with a schema, or an object without properties). */
 export interface MapRef extends TypeRefBase {
   kind: 'map';
   values: TypeRef;
@@ -105,7 +105,7 @@ export interface NamedRef extends TypeRefBase {
   name: string;
 }
 
-/** Schema sem informação de tipo (`{}`). */
+/** Schema with no type information (`{}`). */
 export interface AnyRef extends TypeRefBase {
   kind: 'any';
 }
@@ -114,11 +114,11 @@ export type NamedType = ObjectType | EnumType | UnionType;
 
 interface NamedTypeBase {
   name: string;
-  /** Nome original na spec, quando o nome teve de ser ajustado. */
+  /** Original name in the spec, when the name had to be adjusted. */
   originalName?: string;
-  /** JSON pointer do schema que originou o tipo. */
+  /** JSON pointer of the schema the type came from. */
   origin: string;
-  /** `true` para tipos que não vêm de `components/schemas` (schemas inline). */
+  /** `true` for types that do not come from `components/schemas` (inline schemas). */
   synthetic: boolean;
   description?: string;
   example?: unknown;
@@ -127,7 +127,7 @@ interface NamedTypeBase {
 
 export interface ObjectType extends NamedTypeBase {
   kind: 'object';
-  /** Tipos herdados via `allOf` (D18). As propriedades deles não são repetidas em `properties`. */
+  /** Types inherited via `allOf` (D18). Their properties are not repeated in `properties`. */
   parents: string[];
   properties: PropertyModel[];
   additionalProperties: AdditionalProperties;
@@ -139,7 +139,7 @@ export type AdditionalProperties =
   | { kind: 'typed'; type: TypeRef };
 
 export interface PropertyModel {
-  /** Nome da propriedade no JSON. */
+  /** Property name in the JSON. */
   name: string;
   type: TypeRef;
   required: boolean;
@@ -161,18 +161,18 @@ export interface UnionType extends NamedTypeBase {
   mode: 'oneOf' | 'anyOf';
   variants: TypeRef[];
   discriminator?: { propertyName: string; mapping?: Record<string, string> };
-  /** Propriedades declaradas ao lado do `oneOf`, comuns a todas as variantes. */
+  /** Properties declared next to the `oneOf`, common to all variants. */
   commonProperties: PropertyModel[];
 }
 
 // ---------------------------------------------------------------------------
-// Operações
+// Operations
 
 export type HttpMethod = 'get' | 'put' | 'post' | 'delete' | 'options' | 'head' | 'patch' | 'trace';
 
 export interface OperationModel {
   operationId: string;
-  /** `true` quando a spec não tinha `operationId` e o nome foi gerado. */
+  /** `true` when the spec had no `operationId` and the name was generated. */
   operationIdGenerated?: boolean;
   method: HttpMethod;
   path: string;
@@ -183,9 +183,9 @@ export interface OperationModel {
   parameters: ParameterModel[];
   requestBody?: RequestBodyModel;
   responses: ResponseModel[];
-  /** Alternativas (OU); dentro de cada uma, esquemas exigidos juntos (E) (D13). */
+  /** Alternatives (OR); within each one, schemes required together (AND) (D13). */
   security: SecurityRequirementModel[];
-  /** De onde veio a segurança efetiva: da operação, da raiz da spec, ou de nenhum lugar. */
+  /** Where the effective security came from: the operation, the spec root, or nowhere. */
   securitySource: 'operation' | 'global' | 'none';
   origin: string;
   extensions?: Extensions;
@@ -202,9 +202,9 @@ export interface ParameterModel {
   deprecated?: boolean;
   style?: string;
   explode?: boolean;
-  /** `example` do próprio parâmetro (o do schema fica no `type`). */
+  /** The parameter's own `example` (the schema's one stays in `type`). */
   example?: unknown;
-  /** Nome em `components/parameters`, quando a operação usa `$ref`. */
+  /** Name in `components/parameters`, when the operation uses `$ref`. */
   component?: string;
   origin: string;
   extensions?: Extensions;
@@ -214,17 +214,17 @@ export interface RequestBodyModel {
   required: boolean;
   description?: string;
   contents: ContentModel[];
-  /** Nome em `components/requestBodies`, quando a operação usa `$ref`. */
+  /** Name in `components/requestBodies`, when the operation uses `$ref`. */
   component?: string;
 }
 
 export interface ResponseModel {
-  /** `200`, `2XX` ou `default`. */
+  /** `200`, `2XX` or `default`. */
   status: string;
   description?: string;
   headers: HeaderModel[];
   contents: ContentModel[];
-  /** Nome em `components/responses`, quando a operação usa `$ref`. */
+  /** Name in `components/responses`, when the operation uses `$ref`. */
   component?: string;
 }
 
@@ -234,27 +234,27 @@ export interface HeaderModel {
   type: TypeRef;
   description?: string;
   example?: unknown;
-  /** Nome em `components/headers`, quando a resposta usa `$ref`. */
+  /** Name in `components/headers`, when the response uses `$ref`. */
   component?: string;
 }
 
 /**
- * Como o corpo é codificado. Na v1 só `json` e `jwt` são mapeáveis (D15, D25);
- * os outros aparecem no canvas como não suportados.
+ * How the body is encoded. In v1 only `json` and `jwt` can be mapped (D15, D25);
+ * the others show up on the canvas as unsupported.
  */
 export type MediaKind = 'json' | 'jwt' | 'xml' | 'form' | 'multipart' | 'text' | 'binary' | 'other';
 
 export interface ContentModel {
-  /** Media type normalizado, sem parâmetros e em minúsculas (`application/json`). */
+  /** Normalized media type, without parameters and in lowercase (`application/json`). */
   mediaType: string;
-  /** Media type como veio na spec (`application/json; charset=utf-8`). */
+  /** Media type as it came in the spec (`application/json; charset=utf-8`). */
   rawMediaType: string;
   kind: MediaKind;
   type?: TypeRef;
 }
 
 // ---------------------------------------------------------------------------
-// Segurança
+// Security
 
 export type SecuritySchemeModel =
   | ApiKeySchemeModel
@@ -276,7 +276,7 @@ export interface ApiKeySchemeModel extends SecuritySchemeBase {
 
 export interface HttpSchemeModel extends SecuritySchemeBase {
   type: 'http';
-  /** `bearer`, `basic`… em minúsculas. */
+  /** `bearer`, `basic`… in lowercase. */
   scheme: string;
   bearerFormat?: string;
 }
@@ -304,8 +304,8 @@ export interface SecurityRequirementModel {
 }
 
 /**
- * Um escopo exigido. Escopos com `:` que não estão declarados no esquema são tratados como
- * parametrizados: `consent:consentId` vira base `consent` e parâmetro `consentId` (D7).
+ * A required scope. Scopes with `:` that are not declared in the scheme are treated as
+ * parameterized: `consent:consentId` becomes base `consent` and parameter `consentId` (D7).
  */
 export interface ScopeModel {
   raw: string;
@@ -316,7 +316,7 @@ export interface ScopeModel {
 // ---------------------------------------------------------------------------
 
 export interface LoadResult {
-  /** Ausente quando o documento não pôde ser lido (erro de YAML, versão não suportada…). */
+  /** Absent when the document could not be read (YAML error, unsupported version…). */
   model?: ApiModel;
   diagnostics: Diagnostic[];
 }

@@ -51,7 +51,7 @@ operations (7):
     param path consentId!: string
     param header x-idempotency-key!: string
     body!: application/jwt[jwt] PatchPixPayment
-    202 -> (sem corpo) headers{x-fapi-interaction-id: string(uuid), x-v!: string}
+    202 -> (no body) headers{x-fapi-interaction-id: string(uuid), x-v!: string}
     400,401,403,404,405,406,500,504,529 -> application/json[json] ResponseError headers{x-fapi-interaction-id: string(uuid)}
     422 -> application/jwt[jwt] T422ResponseErrorCreatePixPayment headers{x-fapi-interaction-id: string(uuid)}
     default -> application/json[json] ResponseError

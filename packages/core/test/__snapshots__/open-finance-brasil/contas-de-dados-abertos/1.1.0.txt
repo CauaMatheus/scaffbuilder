@@ -8,14 +8,14 @@ security schemes (2):
 
 operations (2):
   GET /personal-accounts getPersonalAccounts [Accounts]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] ResponsePersonalAccounts
     400,404,405,429,500,504,default -> application/json[json] ResponseError
     529 -> application/json[json] ResponseErrorMetaSingle
   GET /business-accounts getBusinessAccounts [Accounts]
-    security (none): (nenhuma)
+    security (none): (none)
     param query page: integer(int32)
     param query page-size: integer(int32)
     200 -> application/json[json] ResponseBusinessAccounts

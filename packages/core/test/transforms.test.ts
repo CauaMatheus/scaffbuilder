@@ -20,7 +20,7 @@ import {
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', required, properties });
 const json = (schema: unknown) => ({ '200': { description: 'ok', content: { 'application/json': { schema } } } });
 
-// Principal: GET /contas?limite → { total, contas: [{ id, tipo (enum A/B), saldo (number), aberta (date) }] }
+// Main API: GET /contas?limite → { total, contas: [{ id, tipo (enum A/B), saldo (number), aberta (date) }] }
 const principal = loadApi(
   JSON.stringify({
     openapi: '3.0.3',
@@ -54,7 +54,7 @@ const principal = loadApi(
   }),
 ).model!;
 
-// Secundária: GET /contas → { contas: [{ id, tipo (enum X/Y/Z), saldo (string) }] }; GET /contas/{id}
+// Secondary API: GET /contas → { contas: [{ id, tipo (enum X/Y/Z), saldo (string) }] }; GET /contas/{id}
 const banco = loadApi(
   JSON.stringify({
     openapi: '3.0.3',
@@ -99,7 +99,7 @@ function messages(diagnostics: FlowDiagnostic[], severity: FlowDiagnostic['sever
   return diagnostics.filter((d) => d.severity === severity).map((d) => d.message);
 }
 
-/** call-1 lista as contas; transform-1 converte um campo do item e vai para a saída. */
+/** call-1 lists the accounts; transform-1 converts an item field and goes to the output. */
 function withTransform(fn: Parameters<typeof addTransform>[1]): Flow {
   let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
   flow = addTransform(flow, fn, at).flow;
@@ -107,8 +107,8 @@ function withTransform(fn: Parameters<typeof addTransform>[1]): Flow {
   return flow;
 }
 
-describe('transformações (D10, D42)', () => {
-  it('converte sozinha na ligação quando os tipos são diferentes (D45)', () => {
+describe('transforms (D10, D42)', () => {
+  it('converts on its own in the link when the types differ (D45)', () => {
     let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
     flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].saldo' }, { node: 'output', field: 'res:body.contas[].saldo' });
     const { diagnostics, pairings } = analyze(flow);
@@ -119,7 +119,7 @@ describe('transformações (D10, D42)', () => {
     expect(pairings.map((p) => p.source.field)).toEqual(['res:body.contas']);
   });
 
-  it('pede uma transformação quando a ligação não converte sozinha, como enums com valores diferentes', () => {
+  it('asks for a transform when the link does not convert on its own, like enums with different values', () => {
     let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
     flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].tipo' }, { node: 'output', field: 'res:body.contas[].tipo' });
     expect(messages(analyze(flow).diagnostics, 'warning')).toEqual([
@@ -127,7 +127,7 @@ describe('transformações (D10, D42)', () => {
     ]);
   });
 
-  it('migra o antigo "Converter" para uma ligação direta', () => {
+  it('migrates the old `convert` into a direct link', () => {
     const text = JSON.stringify({
       format: 'scaffbuilder-project',
       formatVersion: 6,
@@ -154,7 +154,7 @@ describe('transformações (D10, D42)', () => {
     expect(parsed.warnings[0]).toContain('viraram ligações diretas');
   });
 
-  it('exige que a tabela de valores cubra todos os valores de origem (D42)', () => {
+  it('requires the value table to cover every source value (D42)', () => {
     let flow = withTransform('enumTable');
     flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].tipo' }, { node: 'transform-1', field: 'in:valor' });
     flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'output', field: 'res:body.contas[].tipo' });
@@ -167,7 +167,7 @@ describe('transformações (D10, D42)', () => {
     expect(messages(analyze(flow).diagnostics, 'error')).toEqual([]);
   });
 
-  it('confere o valor de uma constante pelo tipo do campo que a recebe', () => {
+  it('checks the value of a constant against the type of the field receiving it', () => {
     let flow = addTransform(emptyFlow(), 'constant', at).flow;
     flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'output', field: 'res:body.total' });
     flow = updateTransform(flow, 'transform-1', { value: 'muitos' });
@@ -176,7 +176,7 @@ describe('transformações (D10, D42)', () => {
     expect(messages(analyze(flow).diagnostics, 'error')).toEqual([]);
   });
 
-  it('não deixa um campo de item ir para um campo único só porque passou por uma transformação', () => {
+  it('does not let an item field go to a single field just because it went through a transform', () => {
     let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
     flow = addTransform(flow, 'concat', at).flow;
     flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].id' }, { node: 'transform-1', field: 'in:1' });
@@ -184,7 +184,7 @@ describe('transformações (D10, D42)', () => {
     expect(analyze(flow).diagnostics.map((d) => d.code)).toContain('array-item-to-scalar');
   });
 
-  it('faz a chamada depender da que alimenta a transformação, e o streaming ver esse uso', () => {
+  it('makes the call depend on the one feeding the transform, and streaming see that use', () => {
     let flow = withTransform('default');
     flow = updateTransform(flow, 'transform-1', { value: '0' });
     flow = addCall(flow, 'banco', 'conta', at).flow; // call-2
@@ -196,7 +196,7 @@ describe('transformações (D10, D42)', () => {
     );
   });
 
-  it('aponta entrada inexistente, ciclo entre transformações e condição sobre a saída', () => {
+  it('reports a missing input, a cycle between transforms and a guard on the output', () => {
     let flow = addTransform(emptyFlow(), 'default', at).flow;
     flow = addTransform(flow, 'default', at).flow;
     flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'transform-2', field: 'in:valor' });
@@ -208,7 +208,7 @@ describe('transformações (D10, D42)', () => {
     expect(codes).toEqual(expect.arrayContaining(['flow-cycle', 'mapping-field-missing', 'guard-transform-unsupported']));
   });
 
-  it('renomeia e remove entradas levando as ligações junto', () => {
+  it('renames and removes inputs, carrying the links along', () => {
     let flow = addTransform(emptyFlow(), 'code', at).flow;
     flow = setTransformInputs(flow, 'transform-1', ['a', 'b']);
     flow = connect(flow, { node: 'input', field: 'req:query.limite' }, { node: 'transform-1', field: 'in:a' });
@@ -217,7 +217,7 @@ describe('transformações (D10, D42)', () => {
     expect(flow.mappings.map((m) => m.target.field)).toEqual(['in:limite']);
   });
 
-  it('guarda as transformações no arquivo de projeto (formato 6)', () => {
+  it('stores the transforms in the project file (format 6)', () => {
     let flow = addTransform(emptyFlow(), 'formatNumber', at).flow;
     flow = updateTransform(flow, 'transform-1', { decimals: 3 });
     const text = serializeProject({ apis: [], flows: { listar: flow } });

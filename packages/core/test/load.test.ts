@@ -9,26 +9,26 @@ import {
   type OperationModel,
 } from '../src/index.ts';
 
-/** Monta uma spec 3.0.3 mínima a partir de um objeto (JSON também é YAML válido). */
+/** Builds a minimal 3.0.3 spec from an object (JSON is also valid YAML). */
 function load(document: Record<string, unknown>) {
   return loadApi(JSON.stringify({ openapi: '3.0.3', info: { title: 'Teste', version: '1.0.0' }, ...document }));
 }
 
 function modelOf(document: Record<string, unknown>): ApiModel {
   const { model } = load(document);
-  if (!model) throw new Error('modelo ausente');
+  if (!model) throw new Error('missing model');
   return model;
 }
 
 function typeNamed(model: ApiModel, name: string): NamedType {
   const type = model.types.find((t) => t.name === name);
-  if (!type) throw new Error(`tipo ${name} não encontrado; existentes: ${model.types.map((t) => t.name).join(', ')}`);
+  if (!type) throw new Error(`type ${name} not found; existing: ${model.types.map((t) => t.name).join(', ')}`);
   return type;
 }
 
 function operation(model: ApiModel, operationId: string): OperationModel {
   const op = model.operations.find((o) => o.operationId === operationId);
-  if (!op) throw new Error(`operação ${operationId} não encontrada`);
+  if (!op) throw new Error(`operation ${operationId} not found`);
   return op;
 }
 
@@ -38,19 +38,19 @@ function codes(diagnostics: Diagnostic[]): string[] {
 
 const ok = { '200': { description: 'ok' } };
 
-describe('leitura do documento', () => {
-  it('rejeita YAML inválido apontando a linha', () => {
-    const result = loadApi('openapi: 3.0.3\ninfo: [sem fechar\n');
+describe('document reading', () => {
+  it('rejects invalid YAML pointing at the line', () => {
+    const result = loadApi('openapi: 3.0.3\ninfo: [unclosed\n');
     expect(result.model).toBeUndefined();
     expect(result.diagnostics[0]?.code).toBe('yaml-syntax');
     expect(result.diagnostics[0]?.message).toMatch(/linha \d+/);
   });
 
-  it('rejeita documento que não é objeto', () => {
+  it('rejects a document that is not an object', () => {
     expect(codes(loadApi('- a\n- b\n').diagnostics)).toEqual(['error:document-not-object']);
   });
 
-  it('interrompe expansão exponencial de aliases', () => {
+  it('stops exponential alias expansion', () => {
     const bomb = [
       'a: &a [x, x, x, x, x, x, x, x, x]',
       'b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a]',
@@ -68,21 +68,21 @@ describe('leitura do documento', () => {
     ['openapi: 3.1.0\ninfo: {title: T, version: "1"}', 'version-unsupported', /3\.1\.0/],
     ['openapi: 3.0\ninfo: {title: T, version: "1"}', 'version-unsupported', /aspas/],
     ['info: {title: T, version: "1"}', 'version-missing', /openapi/],
-  ])('recusa versões que não são 3.0.x: %s', (text, code, message) => {
+  ])('refuses versions other than 3.0.x: %s', (text, code, message) => {
     const result = loadApi(text);
     expect(result.model).toBeUndefined();
     expect(result.diagnostics.map((d) => d.code)).toEqual([code]);
     expect(result.diagnostics[0]?.message).toMatch(message);
   });
 
-  it('converte versões numéricas de info para texto', () => {
+  it('converts numeric info versions to text', () => {
     const { model } = loadApi('openapi: 3.0.1\ninfo: {title: T, version: 2.5}\npaths: {}');
     expect(model?.info.version).toBe('2.5');
   });
 });
 
-describe('referências', () => {
-  it('não segue referências externas e continua montando o modelo', () => {
+describe('references', () => {
+  it('does not follow external references and keeps building the model', () => {
     const result = load({
       paths: {},
       components: { schemas: { A: { type: 'object', properties: { b: { $ref: 'outro.yaml#/B' } } } } },
@@ -92,12 +92,12 @@ describe('referências', () => {
     expect(a.kind === 'object' && a.properties[0]?.type).toEqual({ kind: 'any' });
   });
 
-  it('aponta referências que não existem', () => {
+  it('reports references that do not exist', () => {
     const result = load({ paths: {}, components: { schemas: { A: { $ref: '#/components/schemas/Nada' } } } });
     expect(codes(result.diagnostics)).toEqual(['error:ref-not-found']);
   });
 
-  it('detecta ciclos de $ref sem objeto no meio', () => {
+  it('detects $ref cycles with no object in between', () => {
     const result = load({
       paths: {},
       components: { schemas: { A: { $ref: '#/components/schemas/B' }, B: { $ref: '#/components/schemas/A' } } },
@@ -105,7 +105,7 @@ describe('referências', () => {
     expect(result.diagnostics.map((d) => d.code)).toContain('ref-cycle');
   });
 
-  it('aceita schemas recursivos através de objetos', () => {
+  it('accepts recursive schemas through objects', () => {
     const result = load({
       paths: {},
       components: {
@@ -125,7 +125,7 @@ describe('referências', () => {
     });
   });
 
-  it('dá um só nome a um schema inline compartilhado, a partir do componente onde ele está', () => {
+  it('gives a single name to a shared inline schema, based on the component it lives in', () => {
     const model = modelOf({
       paths: {
         '/a': { get: { operationId: 'getA', responses: { default: { $ref: '#/components/responses/Erro' } } } },
@@ -145,8 +145,8 @@ describe('referências', () => {
   });
 });
 
-describe('tipos', () => {
-  it('trata componentes primitivos como transparentes, preservando extensões', () => {
+describe('types', () => {
+  it('treats primitive components as transparent, keeping extensions', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -166,7 +166,7 @@ describe('tipos', () => {
     });
   });
 
-  it('trata allOf de um $ref com descrição como alias', () => {
+  it('treats allOf of a $ref with a description as an alias', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -182,7 +182,7 @@ describe('tipos', () => {
     expect(holder.kind === 'object' && holder.properties[0]?.type).toEqual({ kind: 'named', name: 'Base' });
   });
 
-  it('trata allOf com propriedades próprias como herança', () => {
+  it('treats allOf with its own properties as inheritance', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -204,7 +204,7 @@ describe('tipos', () => {
     });
   });
 
-  it('monta uniões com discriminator', () => {
+  it('builds unions with a discriminator', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -229,7 +229,7 @@ describe('tipos', () => {
     });
   });
 
-  it('dá nome a variantes inline de uma união', () => {
+  it('names inline variants of a union', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -246,7 +246,7 @@ describe('tipos', () => {
     expect(model.types.map((t) => t.name)).toEqual(['Reason', 'ReasonVariant1', 'ReasonVariant2']);
   });
 
-  it('monta enums inline com nome derivado do dono e infere o tipo base', () => {
+  it('builds inline enums named after their owner and infers the base type', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -272,7 +272,7 @@ describe('tipos', () => {
     });
   });
 
-  it('distingue mapas, objetos fechados e objetos livres', () => {
+  it('tells maps, closed objects and free-form objects apart', () => {
     const model = modelOf({
       paths: {},
       components: {
@@ -294,7 +294,7 @@ describe('tipos', () => {
       },
     });
     const holder = typeNamed(model, 'Holder');
-    if (holder.kind !== 'object') throw new Error('Holder deveria ser objeto');
+    if (holder.kind !== 'object') throw new Error('Holder should be an object');
     expect(holder.properties.map((p) => p.type)).toEqual([
       { kind: 'map', values: { kind: 'primitive', type: 'string' } },
       { kind: 'map', values: { kind: 'any' } },
@@ -307,7 +307,7 @@ describe('tipos', () => {
     });
   });
 
-  it('ajusta nomes de componente inválidos e guarda o original', () => {
+  it('adjusts invalid component names and keeps the original', () => {
     const result = load({
       paths: {},
       components: {
@@ -324,7 +324,7 @@ describe('tipos', () => {
     expect(codes(result.diagnostics)).toEqual(['info:type-name-adjusted', 'info:type-name-adjusted']);
   });
 
-  it('não deixa um nome sintético tomar o nome de um componente', () => {
+  it('does not let a synthetic name take a component name', () => {
     const model = modelOf({
       paths: {
         '/a': {
@@ -347,7 +347,7 @@ describe('tipos', () => {
     ]);
   });
 
-  it('marca nullable e avisa sobre not e tipos desconhecidos', () => {
+  it('marks nullable and warns about not and unknown types', () => {
     const result = load({
       paths: {},
       components: {
@@ -373,8 +373,8 @@ describe('tipos', () => {
   });
 });
 
-describe('operações', () => {
-  it('junta parâmetros do path e da operação, com a operação sobrescrevendo', () => {
+describe('operations', () => {
+  it('merges path and operation parameters, with the operation overriding', () => {
     const model = modelOf({
       paths: {
         '/items/{id}': {
@@ -400,7 +400,7 @@ describe('operações', () => {
     ]);
   });
 
-  it('ignora headers reservados declarados como parâmetro', () => {
+  it('ignores reserved headers declared as parameters', () => {
     const result = load({
       paths: {
         '/a': {
@@ -419,7 +419,7 @@ describe('operações', () => {
     expect(codes(result.diagnostics)).toEqual(['info:parameter-header-reserved', 'info:parameter-header-reserved']);
   });
 
-  it('valida parâmetros de path contra o template', () => {
+  it('validates path parameters against the template', () => {
     const result = load({
       paths: {
         '/a/{id}/{other}': {
@@ -446,7 +446,7 @@ describe('operações', () => {
     ]);
   });
 
-  it('gera operationId ausente e renomeia repetidos', () => {
+  it('generates a missing operationId and renames duplicates', () => {
     const result = load({
       paths: {
         '/users/{userId}/orders': {
@@ -461,7 +461,7 @@ describe('operações', () => {
     expect(codes(result.diagnostics)).toEqual(['warning:operation-id-missing', 'error:operation-id-duplicate']);
   });
 
-  it('dá nomes a corpos e respostas inline a partir da operação ou do componente', () => {
+  it('names inline bodies and responses after the operation or the component', () => {
     const inline = { type: 'object', properties: { v: { type: 'string' } } };
     const model = modelOf({
       paths: {
@@ -484,7 +484,7 @@ describe('operações', () => {
     expect(operation(model, 'createA').requestBody?.required).toBe(true);
   });
 
-  it('normaliza e classifica media types', () => {
+  it('normalizes and classifies media types', () => {
     expect(normalizeMediaType('Application/JSON; charset=utf-8')).toEqual({ mediaType: 'application/json', kind: 'json' });
     expect(
       [
@@ -501,7 +501,7 @@ describe('operações', () => {
   });
 });
 
-describe('segurança', () => {
+describe('security', () => {
   const schemes = {
     Key: { type: 'apiKey', in: 'header', name: 'X-Key' },
     Bearer: { type: 'http', scheme: 'Bearer' },
@@ -513,7 +513,7 @@ describe('segurança', () => {
     },
   };
 
-  it('distingue segurança da operação, global e ausente', () => {
+  it('tells operation, global and absent security apart', () => {
     const withGlobal = modelOf({
       security: [{ Key: [] }],
       paths: {
@@ -529,7 +529,7 @@ describe('segurança', () => {
     expect(operation(without, 'a')).toMatchObject({ securitySource: 'none', security: [] });
   });
 
-  it('representa alternativas (OU) de esquemas combinados (E)', () => {
+  it('represents alternatives (OR) of combined schemes (AND)', () => {
     const model = modelOf({
       paths: { '/a': { get: { operationId: 'a', security: [{ Bearer: [] }, { Key: [], OAuth: [] }, {}], responses: ok } } },
       components: { securitySchemes: schemes },
@@ -542,7 +542,7 @@ describe('segurança', () => {
     expect(model.securitySchemes.find((s) => s.name === 'Bearer')).toMatchObject({ type: 'http', scheme: 'bearer' });
   });
 
-  it('separa escopos parametrizados dos declarados com dois-pontos', () => {
+  it('separates parameterized scopes from those declared with a colon', () => {
     const result = load({
       paths: {
         '/a': {
@@ -556,11 +556,11 @@ describe('segurança', () => {
       { raw: 'consent:consentId', base: 'consent', parameter: 'consentId' },
       { raw: 'openId', base: 'openId' },
     ]);
-    // `openId` está declarado no esquema, mas o OpenID Connect só conhece `openid`.
+    // `openId` is declared in the scheme, but OpenID Connect only knows `openid`.
     expect(codes(result.diagnostics)).toEqual(['warning:scope-case-mismatch']);
   });
 
-  it('aponta esquemas desconhecidos e inválidos', () => {
+  it('reports unknown and invalid schemes', () => {
     const result = load({
       paths: { '/a': { get: { operationId: 'a', security: [{ Nada: [] }], responses: ok } } },
       components: { securitySchemes: { Mtls: { type: 'mutualTLS' }, Broken: { type: 'apiKey' } } },
@@ -573,8 +573,8 @@ describe('segurança', () => {
   });
 });
 
-describe('documentação (D47)', () => {
-  it('guarda contato, licença, termos e exemplos', () => {
+describe('documentation (D47)', () => {
+  it('keeps contact, license, terms and examples', () => {
     const { model } = loadApi(
       JSON.stringify({
         openapi: '3.0.3',
@@ -616,7 +616,7 @@ describe('documentação (D47)', () => {
     expect(type.kind === 'object' && type.properties.map((p) => p.type.example)).toEqual([1, ['a']]);
   });
 
-  it('guarda o nome do componente de parâmetros, corpos, respostas e headers usados por $ref', () => {
+  it('keeps the component name of parameters, bodies, responses and headers used via $ref', () => {
     const model = modelOf({
       paths: {
         '/a': {

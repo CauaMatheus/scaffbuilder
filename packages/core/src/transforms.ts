@@ -1,6 +1,6 @@
-// Nós de transformação (D10) e tabela de valores de enum (D42): entradas e saída de cada função,
-// os tipos que entram e saem e o que cada função exige. A validação do fluxo e as Factories usam
-// esta análise; o código de cada função fica com a Factory.
+// Transform nodes (D10) and enum value table (D42): inputs and output of each function, the
+// types that go in and out, and what each function requires. Flow validation and the Factories use
+// this analysis; the code for each function is up to the Factory.
 
 import { compatibility } from './compat.ts';
 import type { Severity } from './diagnostics.ts';
@@ -8,7 +8,7 @@ import { splitFieldId } from './fields.ts';
 import type { ApiModel, EnumType, TypeRef } from './model.ts';
 import type { FieldRef, Flow, Transform, TransformFunction } from './project.ts';
 
-/** Campo de saída de todo nó de transformação. */
+/** Output field of every transform node. */
 export const TRANSFORM_OUTPUT = 'out:valor';
 
 export const TRANSFORM_LABELS: Record<TransformFunction, string> = {
@@ -22,10 +22,10 @@ export const TRANSFORM_LABELS: Record<TransformFunction, string> = {
   code: 'Código livre',
 };
 
-/** Funções com entradas que a pessoa acrescenta (e, no código livre, nomeia). */
+/** Functions whose inputs the user adds (and, in free code, names). */
 export const VARIADIC_FUNCTIONS: ReadonlySet<TransformFunction> = new Set(['concat', 'coalesce', 'code']);
 
-/** Nomes das entradas de um nó, na ordem. */
+/** Input names of a node, in order. */
 export function transformPorts(transform: Pick<Transform, 'fn' | 'inputs'>): string[] {
   switch (transform.fn) {
     case 'constant':
@@ -44,7 +44,7 @@ export function transformInputField(port: string): string {
   return `in:${port}`;
 }
 
-/** Valores iniciais de um nó novo de cada função. */
+/** Initial values of a new node of each function. */
 export function transformDefaults(fn: TransformFunction): Omit<Transform, 'id' | 'fn'> {
   switch (fn) {
     case 'formatNumber':
@@ -64,12 +64,12 @@ export function transformDefaults(fn: TransformFunction): Omit<Transform, 'id' |
   }
 }
 
-/** Nome de entrada válido para o código livre: vira nome de parâmetro. */
+/** Valid input name for free code: it becomes a parameter name. */
 export function isPortName(name: string): boolean {
   return /^[A-Za-z][A-Za-z0-9]*$/.test(name);
 }
 
-/** Tipo de um valor, com a API dona (para tipos nomeados, como enums). */
+/** Type of a value, with its owning API (for named types, such as enums). */
 export interface TypedValue {
   apiId: string;
   model: ApiModel;
@@ -83,15 +83,15 @@ export interface TransformProblem {
 
 export interface TransformAnalysis {
   transform: Transform;
-  /** Origem ligada a cada entrada. */
+  /** Source linked to each input. */
   sources: Map<string, FieldRef>;
-  /** Tipo de cada entrada ligada (`undefined` se não deu para saber). */
+  /** Type of each linked input (`undefined` if it could not be determined). */
   inputs: Map<string, TypedValue | undefined>;
-  /** Tipo da saída (`undefined` se não deu para saber; há um problema explicando). */
+  /** Output type (`undefined` if it could not be determined; a problem explains why). */
   output?: TypedValue;
-  /** Campos de dados (não transformações) de onde vêm, no fim, as entradas. */
+  /** Data fields (not transforms) the inputs ultimately come from. */
   effectiveSources: FieldRef[];
-  /** Campos de dados (não transformações) que recebem, no fim, a saída. */
+  /** Data fields (not transforms) that ultimately receive the output. */
   finalTargets: FieldRef[];
   problems: TransformProblem[];
 }
@@ -111,7 +111,7 @@ function isScalar(value: TypedValue | undefined): boolean {
   return value?.type.kind === 'primitive' || !!enumOf(value);
 }
 
-/** Descrição curta de um tipo, para mensagens. */
+/** Short description of a type, for messages. */
 export function describeType(value: TypedValue | undefined): string {
   if (!value) return 'desconhecido';
   const type = value.type;
@@ -122,7 +122,7 @@ export function describeType(value: TypedValue | undefined): string {
   return 'qualquer';
 }
 
-/** Por que `value` não serve como valor de `type`, ou `undefined` se serve. */
+/** Why `value` is not a valid value of `type`, or `undefined` if it is. */
 export function constantProblem(value: string, typed: TypedValue): string | undefined {
   const enumType = enumOf(typed);
   if (enumType) {
@@ -150,8 +150,8 @@ export function constantProblem(value: string, typed: TypedValue): string | unde
 }
 
 /**
- * Analisa os nós de transformação de um fluxo. `resolve` devolve o tipo de um campo de um nó de
- * dados (entrada, Contexto, chamada ou saída); as transformações são resolvidas aqui.
+ * Analyzes the transform nodes of a flow. `resolve` returns the type of a field of a data node
+ * (input, Context, call or output); transforms are resolved here.
  */
 export function analyzeTransforms(
   flow: Flow,
@@ -179,10 +179,10 @@ export function analyzeTransforms(
   const outputs = new Map<string, TypedValue | undefined>();
   const visiting = new Set<string>();
 
-  /** Tipo de uma origem: campo de dados ou saída de outra transformação. */
+  /** Type of a source: a data field or the output of another transform. */
   const typeOf = (ref: FieldRef): TypedValue | undefined => (isTransform(ref.node) ? outputOf(ref.node) : resolve(ref));
 
-  /** Primeiro campo de dados que recebe a saída diretamente. */
+  /** First data field that receives the output directly. */
   const directTarget = (id: string): TypedValue | undefined => {
     for (const target of outgoing.get(id) ?? []) {
       if (!isTransform(target.node)) {
@@ -195,7 +195,7 @@ export function analyzeTransforms(
 
   function outputOf(id: string): TypedValue | undefined {
     if (outputs.has(id)) return outputs.get(id);
-    if (visiting.has(id)) return undefined; // ciclo: apontado pela validação
+    if (visiting.has(id)) return undefined; // cycle: reported by validation
     visiting.add(id);
     const transform = byId.get(id)!;
     const first = (incoming.get(id) ?? new Map<string, FieldRef>()).values().next().value as FieldRef | undefined;
@@ -290,7 +290,7 @@ export function analyzeTransforms(
         break;
       }
       case 'coalesce': {
-        // As outras entradas são convertidas para o tipo da primeira, como numa ligação (D45).
+        // The other inputs are converted to the type of the first one, as in a link (D45).
         const linked = [...inputs.values()];
         const first = linked[0];
         const stuck = first ? linked.slice(1).filter((t) => t && compatibility(t, first) === 'transform') : [];
@@ -335,7 +335,7 @@ export function analyzeTransforms(
   return result;
 }
 
-/** Transformações que dependem delas mesmas (uma saída que volta como entrada). */
+/** Transforms that depend on themselves (an output that comes back as an input). */
 export function transformsInCycles(flow: Flow): string[] {
   const ids = new Set(flow.transforms.map((t) => t.id));
   const next = new Map<string, string[]>();

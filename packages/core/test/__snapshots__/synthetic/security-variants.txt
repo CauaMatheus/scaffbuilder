@@ -18,12 +18,12 @@ operations (4):
     param path reportId!: string(uuid)
     200 -> application/json[json] Report
   GET /health health
-    security (operation): (nenhuma)
-    204 -> (sem corpo)
+    security (operation): (none)
+    204 -> (no body)
   POST /exports createExport [Reports]
     security (operation): ClientCredentials(reports:write) OR AuthCode(reports:write, tenant:{tenantId}, openId)
     body!: application/json[json] CreateExportRequest
-    202 -> (sem corpo)
+    202 -> (no body)
 
 types (2):
   object CreateExportRequest { reportId!: string(uuid) } <- #/paths/~1exports/post/requestBody/content/application~1json/schema

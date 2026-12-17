@@ -1,10 +1,10 @@
-// Troca de uma spec por outra versão (D35).
+// Replacing a spec with another version (D35).
 //
-// Operações são casadas por `operationId`. Uma operação que sumiu é procurada na versão nova
-// pelo método e pelo path (com os nomes dos parâmetros ignorados); se aparecer com outro
-// `operationId`, é tratada como renomeada e as referências a ela são atualizadas. Operações e
-// campos que sumiram de vez não são apagados dos fluxos: a validação os aponta como quebrados
-// e eles bloqueiam a geração até alguém resolver.
+// Operations are matched by `operationId`. An operation that disappeared is looked up in the new
+// version by method and path (ignoring parameter names); if it shows up with another
+// `operationId`, it is treated as renamed and the references to it are updated. Operations and
+// fields that are gone for good are not deleted from the flows: validation reports them as broken
+// and they block generation until someone resolves them.
 
 import type { ApiModel, OperationModel } from './model.ts';
 import type { Flow } from './project.ts';
@@ -50,8 +50,8 @@ export function diffOperations(before: ApiModel, after: ApiModel): OperationDiff
 }
 
 /**
- * Atualiza os fluxos para operações renomeadas: nas chamadas à API e, quando ela é a principal,
- * nas chaves dos fluxos.
+ * Updates the flows for renamed operations: in the calls to the API and, when it is the main
+ * API, in the flow keys.
  */
 export function applyOperationRenames(
   flows: Record<string, Flow>,

@@ -22,7 +22,7 @@ import {
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', required, properties });
 const json = (schema: unknown) => ({ '200': { description: 'ok', content: { 'application/json': { schema } } } });
 
-// Principal: GET /summary/accounts → { title!, accounts!: [{ accountId!, available!, reserved, count }] }
+// Main API: GET /summary/accounts → { title!, accounts!: [{ accountId!, available!, reserved, count }] }
 function principalSpec(mediaType = 'application/json'): ApiModel {
   return loadApi(
     JSON.stringify({
@@ -66,7 +66,7 @@ function principalSpec(mediaType = 'application/json'): ApiModel {
   ).model!;
 }
 
-// Secundária "Contas": lista de contas, saldo por conta e saldo reservado por conta.
+// Secondary API "Contas": list of accounts, balance per account and reserved balance per account.
 const contas = loadApi(
   JSON.stringify({
     openapi: '3.0.3',
@@ -129,7 +129,7 @@ function codes(diagnostics: FlowDiagnostic[], severity?: FlowDiagnostic['severit
 const at = { x: 0, y: 0 };
 const size = { width: 600, height: 400 };
 
-/** Lista de contas → "Para cada" conta → saldo (e, se houver, saldo reservado) → saída. */
+/** List of accounts → for-each account → balance (and, if any, reserved balance) → output. */
 function fanOut(): Flow {
   let flow = addCall(emptyFlow(), 'contas', 'listAccounts', at).flow; // call-1
   flow = addLoop(flow, { node: 'call-1', field: 'res:body.data' }, { x: 400, y: 0 }, size).flow; // loop-1
@@ -147,8 +147,8 @@ function fanOut(): Flow {
   return flow;
 }
 
-describe('operações de "Para cada" e condição', () => {
-  it('cria, preenche e remove um "Para cada", devolvendo as chamadas para posições absolutas', () => {
+describe('for-each and guard operations', () => {
+  it('creates, fills and removes a for-each node, returning the calls to absolute positions', () => {
     let flow = addLoop(emptyFlow(), { node: 'call-1', field: 'res:body.data' }, { x: 400, y: 100 }, size).flow;
     flow = addCall(flow, 'contas', 'getBalances', { x: 900, y: 900 }).flow;
     flow = setCallLoop(flow, 'call-1', 'loop-1', { x: 20, y: 30 });
@@ -163,7 +163,7 @@ describe('operações de "Para cada" e condição', () => {
     expect(flow.layout.sizes).toEqual({});
   });
 
-  it('remove o "Para cada" e as condições que dependiam de uma chamada removida', () => {
+  it('removes the for-each node and the guards that depended on a removed call', () => {
     const flow = removeCall(fanOut(), 'call-1');
     expect(flow.loops).toEqual([]);
     expect(flow.calls.map((c) => [c.id, c.loop])).toEqual([
@@ -173,23 +173,23 @@ describe('operações de "Para cada" e condição', () => {
     expect(removeCall(fanOut(), 'call-2').calls.find((c) => c.id === 'call-3')?.guard).toBeUndefined();
   });
 
-  it('põe e tira condições e o resultado do "Para cada"', () => {
+  it('sets and clears guards and the for-each result', () => {
     let flow = setGuard(fanOut(), 'call-3', undefined);
     expect(flow.calls.find((c) => c.id === 'call-3')).not.toHaveProperty('guard');
     flow = setLoopTarget(flow, 'loop-1', undefined);
     expect(flow.loops[0]).toEqual({ id: 'loop-1', source: { node: 'call-1', field: 'res:body.data' } });
   });
 
-  it('conta "Para cada" e condições como dependências das etapas', () => {
+  it('counts for-each nodes and guards as stage dependencies', () => {
     expect(Object.fromEntries(callStages(fanOut()))).toEqual({ 'call-1': 1, 'call-2': 2, 'call-3': 3 });
   });
 });
 
-describe('validação de "Para cada" e condição', () => {
-  it('aceita o fan-out com chamada condicional por item', () => {
+describe('for-each and guard validation', () => {
+  it('accepts the fan-out with a guarded call per item', () => {
     const { diagnostics, pairings } = analyze(fanOut());
     expect(codes(diagnostics, 'error')).toEqual([]);
-    // available (number) → available (texto): a ligação converte sozinha, sem perda (D45).
+    // available (number) → available (text): the link converts on its own, losslessly (D45).
     expect(codes(diagnostics, 'warning')).toEqual([]);
     expect(pairings).toEqual([
       {
@@ -205,7 +205,7 @@ describe('validação de "Para cada" e condição', () => {
     ]);
   });
 
-  it('exige os campos obrigatórios do item de uma lista que recebe o resultado', () => {
+  it('requires the required item fields of a list that receives the result', () => {
     let flow = addCall(emptyFlow(), 'contas', 'listAccounts', at).flow;
     flow = addLoop(flow, { node: 'call-1', field: 'res:body.data' }, at, size).flow;
     flow = setLoopTarget(flow, 'loop-1', { node: 'output', field: 'res:body.accounts' });
@@ -216,7 +216,7 @@ describe('validação de "Para cada" e condição', () => {
     ]);
   });
 
-  it('recusa campo de item indo para um campo único e resultado por item saindo do "Para cada"', () => {
+  it('refuses an item field going to a single field and a per-item result leaving the for-each node', () => {
     let flow = connect(fanOut(), { node: 'call-1', field: 'res:body.data[].type' }, { node: 'output', field: 'res:body.title' });
     expect(codes(analyze(flow).diagnostics, 'error')).toEqual(['array-item-to-scalar']);
 
@@ -224,7 +224,7 @@ describe('validação de "Para cada" e condição', () => {
     expect(codes(analyze(flow).diagnostics, 'error')).toEqual(['loop-result-outside']);
   });
 
-  it('confere a condição: campo, operador, valor e escopo', () => {
+  it('checks the guard: field, operator, value and scope', () => {
     const guarded = (guard: Parameters<typeof setGuard>[2]) => codes(analyze(setGuard(fanOut(), 'call-3', guard)).diagnostics, 'error');
     const item = (field: string) => ({ node: 'call-1', field });
     expect(guarded({ field: item('res:body.data[].type'), operator: 'isTrue' })).toEqual(['guard-operator-invalid']);
@@ -235,18 +235,18 @@ describe('validação de "Para cada" e condição', () => {
     expect(guarded({ field: item('res:body.nada'), operator: 'exists' })).toEqual(['guard-field-missing']);
     expect(guarded({ field: { node: 'output', field: 'res:body.title' }, operator: 'exists' })).toEqual(['guard-direction-invalid']);
 
-    // Condição sobre um campo de item numa chamada fora do "Para cada".
-    let flow = addCall(fanOut(), 'contas', 'getBalances', at).flow; // call-4, fora do loop
+    // Guard on an item field in a call outside the for-each node.
+    let flow = addCall(fanOut(), 'contas', 'getBalances', at).flow; // call-4, outside the loop
     flow = setGuard(flow, 'call-4', { field: item('res:body.data[].hasReserved'), operator: 'isTrue' });
     expect(codes(analyze(flow).diagnostics, 'error')).toEqual(['guard-item-outside']);
   });
 
-  it('avisa quando um campo obrigatório vem de uma chamada condicional', () => {
+  it('warns when a required field comes from a guarded call', () => {
     const flow = connect(fanOut(), { node: 'call-3', field: 'res:body.data.amount' }, { node: 'output', field: 'res:body.accounts[].available' });
     expect(codes(analyze(flow).diagnostics, 'warning')).toEqual(['mapping-maybe-null']);
   });
 
-  it('aponta "Para cada" e listas mal formados', () => {
+  it('reports malformed for-each nodes and lists', () => {
     let flow = addCall(emptyFlow(), 'contas', 'listAccounts', at).flow;
     flow = addLoop(flow, { node: 'call-1', field: 'res:body.meta' }, at, size).flow;
     flow = addLoop(flow, { node: 'call-1', field: 'res:body.data' }, at, size).flow;
@@ -255,9 +255,9 @@ describe('validação de "Para cada" e condição', () => {
     expect(codes(analyze(flow).diagnostics, 'error')).toEqual(['call-loop-missing', 'loop-source-invalid', 'loop-target-invalid']);
   });
 
-  it('aponta lista de destino com duas origens ou sem nenhuma', () => {
+  it('reports a target list with two sources or none', () => {
     let flow = connect(fanOut(), { node: 'input', field: 'req:x' }, { node: 'output', field: 'res:body.accounts[].count' });
-    flow = addLoop(flow, { node: 'call-1', field: 'res:body.data' }, at, size).flow; // loop-2, mesma origem: ok
+    flow = addLoop(flow, { node: 'call-1', field: 'res:body.data' }, at, size).flow; // loop-2, same source: ok
     flow = setLoopTarget(flow, 'loop-2', { node: 'output', field: 'res:body.accounts' });
     expect(codes(analyze(flow).diagnostics, 'error')).toEqual(['mapping-field-missing req:x']);
 
@@ -274,14 +274,14 @@ describe('streaming (D30)', () => {
     return flow;
   }
 
-  it('fica ligado por padrão quando a lista vem de uma secundária e só usa os próprios itens', () => {
+  it('is on by default when the list comes from a secondary API and only uses its own items', () => {
     const [pairing] = analyze(itemCopy()).pairings;
     expect(pairing).toMatchObject({ source: { node: 'call-1', field: 'res:body.data' }, streaming: { possible: true, enabled: true, reasons: [] } });
     const [off] = analyze(toggleStreaming(itemCopy(), { node: 'output', field: 'res:body.accounts' })).pairings;
     expect(off?.streaming).toEqual({ possible: true, enabled: false, reasons: [] });
   });
 
-  it('explica por que não é possível', () => {
+  it('explains why it is not possible', () => {
     const sameResponse = connect(itemCopy(), { node: 'call-1', field: 'res:body.meta.total' }, { node: 'output', field: 'res:body.accounts[].count' });
     expect(analyze(sameResponse).pairings[0]?.streaming?.reasons).toEqual([
       'Um item usa um campo da mesma resposta fora da lista; a ordem dos campos no JSON não é garantida.',
@@ -291,7 +291,7 @@ describe('streaming (D30)', () => {
     ]);
   });
 
-  it('não liga quando outra chamada ou condição precisa da mesma resposta', () => {
+  it('stays off when another call or guard needs the same response', () => {
     let flow = addCall(itemCopy(), 'contas', 'getBalances', at).flow; // call-2
     const reason = 'Outra chamada, condição ou "Para cada" usa a mesma resposta; ela precisa ser lida inteira antes.';
     const used = connect(flow, { node: 'call-1', field: 'res:body.data[].accountId' }, { node: 'call-2', field: 'req:path.accountId' });

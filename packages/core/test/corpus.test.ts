@@ -1,5 +1,5 @@
-// Snapshot do modelo de cada spec real (Open Finance) e sintética. Uma mudança no parser que
-// altere o modelo aparece como diff nesses arquivos e precisa ser revisada.
+// Snapshot of the model of each real (Open Finance) and synthetic spec. A parser change that
+// alters the model shows up as a diff in these files and must be reviewed.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,19 +16,19 @@ const manifest = JSON.parse(readFileSync(join(ofbDir, 'manifest.json'), 'utf8'))
 const missing = manifest.specs.filter((spec) => !existsSync(join(ofbDir, spec.file)));
 
 if (missing.length > 0) {
-  const message = `${missing.length} specs do Open Finance não foram baixadas; rode \`pnpm fixtures\`.`;
+  const message = `${missing.length} Open Finance specs were not downloaded; run \`pnpm fixtures\`.`;
   if (process.env.CI) throw new Error(message);
-  console.warn(`${message} Os testes do corpus foram pulados.`);
+  console.warn(`${message} The corpus tests were skipped.`);
 }
 
 async function expectSnapshot(file: string, snapshot: string): Promise<void> {
   const result = loadApi(readFileSync(file, 'utf8'));
-  expect(result.model, 'o modelo deveria ter sido montado').toBeDefined();
+  expect(result.model, 'the model should have been built').toBeDefined();
   expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   await expect(summarize(result.model, result.diagnostics)).toMatchFileSnapshot(snapshot);
 }
 
-describe.skipIf(missing.length > 0)('corpus do Open Finance Brasil', () => {
+describe.skipIf(missing.length > 0)('Open Finance Brasil corpus', () => {
   for (const spec of manifest.specs) {
     it(spec.file, async () => {
       await expectSnapshot(
@@ -39,7 +39,7 @@ describe.skipIf(missing.length > 0)('corpus do Open Finance Brasil', () => {
   }
 });
 
-describe('specs sintéticas', () => {
+describe('synthetic specs', () => {
   for (const file of readdirSync(syntheticDir).filter((f) => f.endsWith('.yaml')).sort()) {
     it(file, async () => {
       await expectSnapshot(join(syntheticDir, file), `__snapshots__/synthetic/${file.replace(/\.yaml$/, '.txt')}`);

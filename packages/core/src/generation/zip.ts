@@ -1,5 +1,5 @@
-// Zip determinístico (D3, D26): sem compressão, com data fixa e entradas na ordem recebida.
-// O mesmo conjunto de arquivos produz sempre os mesmos bytes.
+// Deterministic zip (D3, D26): no compression, a fixed date and entries in the order received.
+// The same set of files always produces the same bytes.
 
 import type { GeneratedFile } from './factory.ts';
 
@@ -19,12 +19,12 @@ export function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** 1980-01-01 00:00, a menor data do formato. */
+/** 1980-01-01 00:00, the earliest date in the format. */
 const DOS_TIME = 0;
 const DOS_DATE = (0 << 9) | (1 << 5) | 1;
 const UTF8_FLAG = 0x0800;
 
-/** UTF-8 sem depender de `TextEncoder`, que não existe em todo ambiente sem DOM. */
+/** UTF-8 without relying on `TextEncoder`, which does not exist in every non-DOM environment. */
 export function utf8(text: string): Uint8Array {
   const bytes: number[] = [];
   for (const char of text) {
@@ -64,7 +64,7 @@ export function createZip(files: GeneratedFile[]): Uint8Array {
 
     const entry = new DataView(new ArrayBuffer(46));
     entry.setUint32(0, 0x02014b50, true);
-    entry.setUint16(4, 0x0314, true); // feito em Unix, versão 2.0
+    entry.setUint16(4, 0x0314, true); // made on Unix, version 2.0
     entry.setUint16(6, 20, true);
     entry.setUint16(8, UTF8_FLAG, true);
     entry.setUint16(10, 0, true);
@@ -74,7 +74,7 @@ export function createZip(files: GeneratedFile[]): Uint8Array {
     entry.setUint32(20, data.length, true);
     entry.setUint32(24, data.length, true);
     entry.setUint16(28, name.length, true);
-    entry.setUint32(38, (0o100644 << 16) >>> 0, true); // arquivo comum, rw-r--r--
+    entry.setUint32(38, (0o100644 << 16) >>> 0, true); // regular file, rw-r--r--
     entry.setUint32(42, offset, true);
     central.push(new Uint8Array(entry.buffer), name);
 

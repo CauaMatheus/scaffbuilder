@@ -1,10 +1,10 @@
-// Plano neutro de geração (D2): tudo o que a geração precisa e não depende da linguagem.
+// Neutral generation plan (D2): everything generation needs that does not depend on the language.
 //
-// - quais endpoints a principal expõe, agrupados por tag (D22), e quais têm fluxo (D11);
-// - a ordem das chamadas de cada endpoint, por etapa, e os "Para cada" (D6, D9);
-// - quais secundárias e operações são chamadas, com as configurações efetivas (D43);
-// - quais tipos de cada API a geração precisa e, com projeção (D31), quais propriedades;
-// - os erros que impedem a geração (D35: ligação quebrada bloqueia).
+// - which endpoints the main API exposes, grouped by tag (D22), and which ones have a flow (D11);
+// - the order of each endpoint's calls, by stage, and the for-each nodes (D6, D9);
+// - which secondary APIs and operations are called, with their effective settings (D43);
+// - which types of each API generation needs and, with projection (D31), which properties;
+// - the errors that prevent generation (D35: a broken link blocks it).
 
 import { childrenOf, fieldRoots, isAncestorPath, mappableContent, splitFieldId, successResponse } from '../fields.ts';
 import { callStages } from '../flow.ts';
@@ -14,15 +14,15 @@ import { defaultCodeName, effectiveSettings, SETTINGS_DEFAULTS, validateSettings
 import { analyzeFlow, innermostArray, type ArrayPairing } from '../validate.ts';
 import type { GenerationDiagnostic } from './factory.ts';
 
-/** Um tipo nomeado que a geração precisa; `all` ou só as propriedades listadas (projeção, D31). */
+/** A named type that generation needs; `all` or only the listed properties (projection, D31). */
 export interface TypeUse {
   name: string;
   properties: 'all' | string[];
 }
 
-/** Grupo de operações da principal: vira um resource e um service (D22). */
+/** Group of main API operations: becomes a resource and a service (D22). */
 export interface GroupPlan {
-  /** Tag, ou o primeiro segmento do path para operações sem tag. */
+  /** Tag, or the first path segment for operations without a tag. */
   name: string;
   operations: string[];
 }
@@ -33,7 +33,7 @@ export interface PrincipalPlan {
   codeName: string;
   groups: GroupPlan[];
   types: TypeUse[];
-  /** Tipo do envelope de erro da spec: o mais usado nas respostas de erro (D23). */
+  /** Type of the spec's error envelope: the one most used in error responses (D23). */
   errorType?: string;
 }
 
@@ -41,10 +41,10 @@ export interface ClientPlan {
   apiId: string;
   model: ApiModel;
   settings: EffectiveSettings;
-  /** Operações chamadas em algum fluxo, na ordem da spec. */
+  /** Operations called in some flow, in spec order. */
   operations: string[];
   types: TypeUse[];
-  /** Operações cujos headers de resposta são usados em ligações. */
+  /** Operations whose response headers are used in links. */
   headersUsed: string[];
 }
 
@@ -57,28 +57,28 @@ export interface CallPlan {
   guard?: Guard;
 }
 
-/** Unidade de execução de primeiro nível: uma chamada ou um "Para cada" com chamadas dentro. */
+/** Top-level execution unit: a call or a for-each node with calls inside. */
 export type UnitPlan = { kind: 'call'; id: string } | { kind: 'loop'; id: string };
 
 export interface LoopPlan {
   id: string;
   source: FieldRef;
   target?: FieldRef;
-  /** Chamadas de dentro, por etapa. */
+  /** Calls inside, by stage. */
   stages: string[][];
-  /** Menor limite de concorrência entre as APIs chamadas dentro (D9, D43). */
+  /** Lowest concurrency limit among the APIs called inside (D9, D43). */
   concurrency: number;
 }
 
 export interface EndpointPlan {
   operationId: string;
   group: string;
-  /** `false` quando não há chamadas nem ligações para a saída: o endpoint responde 501 (D11). */
+  /** `false` when there are no calls nor links to the output: the endpoint responds 501 (D11). */
   implemented: boolean;
   flow: Flow;
-  /** Chamadas ordenadas por etapa e número. */
+  /** Calls sorted by stage and number. */
   calls: CallPlan[];
-  /** Unidades de primeiro nível, por etapa; unidades da mesma etapa rodam em paralelo (D6). */
+  /** Top-level units, by stage; units in the same stage run in parallel (D6). */
   stages: UnitPlan[][];
   loops: LoopPlan[];
   pairings: ArrayPairing[];
@@ -89,7 +89,7 @@ export interface GenerationPlan {
   principal: PrincipalPlan;
   clients: ClientPlan[];
   endpoints: EndpointPlan[];
-  /** Diagnósticos da validação do projeto e do próprio plano. */
+  /** Diagnostics from project validation and from the plan itself. */
   diagnostics: GenerationDiagnostic[];
 }
 
@@ -106,18 +106,18 @@ function callNumber(id: string): number {
   return Number(id.replace(/^\D+/, '')) || 0;
 }
 
-/** Grupo da operação: a primeira tag, ou o primeiro segmento fixo do path (D22). */
+/** Group of the operation: the first tag, or the first fixed path segment (D22). */
 export function operationGroup(operation: OperationModel): string {
   const tag = operation.tags[0];
   if (tag) return tag;
   return operation.path.split('/').find((s) => s.length > 0 && !s.startsWith('{')) ?? 'root';
 }
 
-/** Tipos usados e, com projeção, as propriedades usadas de cada um. */
+/** Types used and, with projection, the properties used of each one. */
 class TypeSelection {
   private readonly selected = new Map<string, 'all' | Set<string>>();
   private readonly byName: Map<string, NamedType>;
-  /** Tipos com herança: projeção desligada, porque a classe filha estende a mãe (D18). */
+  /** Types with inheritance: projection off, because the child class extends the parent (D18). */
   private readonly inheritance = new Set<string>();
 
   private readonly projected: boolean;
@@ -137,7 +137,7 @@ class TypeSelection {
     return this.byName.get(name);
   }
 
-  /** O tipo inteiro, com tudo o que ele alcança. */
+  /** The whole type, with everything it reaches. */
   all(ref: TypeRef | undefined): void {
     if (!ref) return;
     switch (ref.kind) {
@@ -167,7 +167,7 @@ class TypeSelection {
     }
   }
 
-  /** O tipo é necessário, mesmo sem nenhuma propriedade usada. */
+  /** The type is needed, even with no property used. */
   touch(name: string): void {
     const type = this.byName.get(name);
     if (!type) return;
@@ -178,7 +178,7 @@ class TypeSelection {
     if (!this.selected.has(name)) this.selected.set(name, new Set());
   }
 
-  /** Os tipos nomeados alcançados só desembrulhando listas e mapas. */
+  /** The named types reached just by unwrapping lists and maps. */
   touchRef(ref: TypeRef | undefined): void {
     if (!ref) return;
     if (ref.kind === 'array') this.touchRef(ref.items);
@@ -210,9 +210,9 @@ function ownerName(ref: TypeRef): string | undefined {
 }
 
 /**
- * Marca o que um campo usa: os objetos atravessados pelo caminho e a propriedade usada em cada
- * um. `value`: o valor do campo é lido ou escrito inteiro. `container`: só a lista é percorrida
- * ("Para cada"); os campos do item entram pelas ligações deles.
+ * Marks what a field uses: the objects traversed by the path and the property used in each one.
+ * `value`: the field's value is read or written as a whole. `container`: only the list is
+ * iterated (for-each node); the item's fields come in through their own links.
  */
 function useField(selection: TypeSelection, model: ApiModel, operation: OperationModel, id: string, mode: 'value' | 'container'): void {
   const { side, path } = splitFieldId(id);
@@ -266,7 +266,7 @@ function errorType(model: ApiModel): string | undefined {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
 }
 
-/** Monta o plano de geração do projeto. Sem principal legível, não há plano. */
+/** Builds the project's generation plan. Without a readable main API, there is no plan. */
 export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => ApiModel | undefined): PlanResult {
   const diagnostics: GenerationDiagnostic[] = [];
   const principalApi = project.apis.find((a) => a.id === project.principalId);
@@ -285,7 +285,7 @@ export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => Ap
     .filter(([, flow]) => !isEmptyFlow(flow))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
-  // Validação: erros bloqueiam (D35); avisos viram TODO no código (D11).
+  // Validation: errors block (D35); warnings become a TODO in the code (D11).
   const analyses = new Map<string, ArrayPairing[]>();
   for (const [key, flow] of flows) {
     const analysis = analyzeFlow({ flowKey: key, flow, models, principal: { apiId: principalApi.id, model: principalModel } });
@@ -296,7 +296,7 @@ export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => Ap
     diagnostics.push({ severity: d.severity, code: d.code, message: d.message, api: d.api });
   }
 
-  // Secundárias chamadas e o que é usado de cada uma.
+  // Secondary APIs called and what is used from each one.
   const selections = new Map<string, TypeSelection>();
   const usedOperations = new Map<string, Set<string>>();
   const headersUsed = new Map<string, Set<string>>();
@@ -350,7 +350,7 @@ export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => Ap
     });
   }
 
-  // Endpoints da principal.
+  // Main API endpoints.
   const groups = new Map<string, string[]>();
   const endpoints: EndpointPlan[] = [];
   for (const operation of principalModel.operations) {
@@ -428,7 +428,7 @@ function endpointPlan(
     });
   }
 
-  // Unidades de primeiro nível: chamadas fora de "Para cada" e "Para cada" com chamadas dentro.
+  // Top-level units: calls outside for-each nodes, and for-each nodes with calls inside.
   const units = new Map<number, UnitPlan[]>();
   const addUnit = (stage: number, unit: UnitPlan) => units.set(stage, [...(units.get(stage) ?? []), unit]);
   for (const call of calls) if (!call.loop) addUnit(call.stage, { kind: 'call', id: call.id });
