@@ -10,7 +10,7 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
-/* Alças de campo: pequenas, alinhadas à borda do nó. */
+/* Field handles: small, aligned with the node's edge. */
 .react-flow__handle.field-handle {
   width: 8px;
   height: 8px;

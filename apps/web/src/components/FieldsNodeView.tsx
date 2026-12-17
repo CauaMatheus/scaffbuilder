@@ -18,7 +18,7 @@ export function FieldsNodeView({ id, data, selected, positionAbsoluteX, position
   const updateNodeInternals = useUpdateNodeInternals();
   const rowsKey = `${data.rows.map((r) => r.id).join('|')}|${data.guard ? 'g' : ''}`;
 
-  // As alças mudam de lugar quando um campo é aberto ou fechado, ou quando a condição aparece.
+  // Handles move when a field is expanded or collapsed, or when the guard appears.
   useEffect(() => {
     updateNodeInternals(id);
   }, [id, rowsKey, updateNodeInternals]);
@@ -112,7 +112,7 @@ function parseValue(text: string, kind: GuardView['valueKind'], enumValues?: Gua
   return text;
 }
 
-/** Editor da condição de uma chamada (D9): "executa se <campo> <operador> <valor>". */
+/** Editor for a call's guard (D9): "runs if <field> <operator> <value>". */
 function GuardEditor({ callId, operationKey, guard }: { callId: string; operationKey: string; guard: GuardView }) {
   const setGuard = useFlows((s) => s.setGuard);
   const operators = OPERATORS_BY_KIND[guard.valueKind];

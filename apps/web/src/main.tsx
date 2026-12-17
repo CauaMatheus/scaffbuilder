@@ -6,7 +6,7 @@ import { App } from './App.tsx';
 import { useFlows } from './state/flows.ts';
 import { useSpecs } from './state/specs.ts';
 
-// Em desenvolvimento, expõe o estado para inspeção e testes no navegador.
+// In development, exposes the state for inspection and testing in the browser.
 if (import.meta.env.DEV) {
   Object.assign(window, { __scaffbuilder: { specs: useSpecs, flows: useFlows } });
 }

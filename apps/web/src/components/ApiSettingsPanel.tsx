@@ -25,7 +25,7 @@ const AUTH_LABELS: Record<AuthKind, string> = {
 
 const SEVERITY_STYLE = { error: 'text-rose-700', warning: 'text-amber-700', info: 'text-slate-600' } as const;
 
-/** Remove chaves `undefined`, para o arquivo de projeto guardar só o que foi escolhido. */
+/** Drops `undefined` keys, so the project file stores only what was chosen. */
 function clean(settings: ApiSettings): ApiSettings {
   return Object.fromEntries(Object.entries(settings).filter(([, v]) => v !== undefined)) as ApiSettings;
 }
@@ -36,8 +36,8 @@ function parseNumber(text: string): number | undefined {
 }
 
 /**
- * Painel com as configurações de uma API secundária: o que a spec não diz e a geração precisa
- * saber. Campos de texto gravam ao sair do campo, para não regravar o projeto a cada tecla.
+ * Panel with the settings of a secondary API: what the spec doesn't say and generation needs to
+ * know. Text fields save on blur, so the project isn't saved again on every keystroke.
  */
 export function ApiSettingsPanel({ apiId, onClose }: { apiId: string; onClose: () => void }) {
   const apis = useSpecs((s) => s.apis);
@@ -46,7 +46,7 @@ export function ApiSettingsPanel({ apiId, onClose }: { apiId: string; onClose: (
   const flows = useFlows((s) => s.flows);
   const api = apis.find((a) => a.id === apiId);
   const model = modelOf(api);
-  // A principal não tem essas configurações: ela é o contrato exposto, não uma API chamada.
+  // The main API has no such settings: it is the exposed contract, not an API being called.
   if (!api || !model || apiId === principalId) return null;
 
   const settings = api.settings ?? {};

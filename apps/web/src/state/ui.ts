@@ -1,19 +1,19 @@
-// Estado só da tela, que não vai para o projeto: qual painel está aberto.
+// UI-only state, which doesn't go into the project: which panel is open.
 
 import { create } from 'zustand';
 
 interface UiState {
-  /** API cujo painel de configurações está aberto. */
+  /** API whose settings panel is open. */
   settingsApiId?: string;
   openSettings(apiId: string): void;
   closeSettings(): void;
-  /** Painel "Gerar código" aberto. */
+  /** Whether the code generation panel is open. */
   generationOpen: boolean;
   openGeneration(): void;
   closeGeneration(): void;
 }
 
-// Um painel lateral por vez: abrir um fecha o outro.
+// One side panel at a time: opening one closes the other.
 export const useUi = create<UiState>((set) => ({
   openSettings: (apiId) => set({ settingsApiId: apiId, generationOpen: false }),
   closeSettings: () => set({ settingsApiId: undefined }),

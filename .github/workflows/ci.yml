@@ -20,9 +20,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # As specs do Open Finance não ficam no repositório (docs/decisions.md, D27):
-      # são baixadas do commit fixado no manifest e guardadas em cache.
-      - name: Cache das specs do Open Finance
+      # The Open Finance specs are not kept in the repository (docs/decisions.md, D27):
+      # they are downloaded from the commit pinned in the manifest and cached.
+      - name: Cache Open Finance specs
         uses: actions/cache@v6
         with:
           path: fixtures/openapi/open-finance-brasil/**/*.yaml
@@ -36,8 +36,8 @@ jobs:
 
       - run: pnpm build
 
-  # O código Java gerado dos cenários de referência (D40) precisa compilar e passar pelo
-  # build do Quarkus: pega o que os snapshots não pegam (tipos, CDI, config).
+  # The Java code generated from the reference scenarios (D40) must compile and pass the
+  # Quarkus build: it catches what the snapshots don't (types, CDI, config).
   java:
     runs-on: ubuntu-latest
     steps:
@@ -55,9 +55,9 @@ jobs:
           distribution: temurin
           java-version: 25
 
-      # Não há pom.xml no repositório (os projetos são gerados na hora); a chave sai das
-      # versões que o gerador escreve no pom.
-      - name: Cache do Maven
+      # There is no pom.xml in the repository (projects are generated on the fly); the key
+      # comes from the versions the generator writes into the pom.
+      - name: Cache Maven repository
         uses: actions/cache@v6
         with:
           path: ~/.m2/repository
@@ -66,7 +66,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Cache das specs do Open Finance
+      - name: Cache Open Finance specs
         uses: actions/cache@v6
         with:
           path: fixtures/openapi/open-finance-brasil/**/*.yaml

@@ -10,7 +10,7 @@ import { modelOf, useSpecs } from './state/specs.ts';
 import { useStorageStatus } from './state/storage.ts';
 import { useUi } from './state/ui.ts';
 
-// O gerador (núcleo + alvo Java) só é carregado quando o painel abre.
+// The generator (core + Java target) is only loaded when the panel opens.
 const GenerationPanel = lazy(() => import('./components/GenerationPanel.tsx').then((m) => ({ default: m.GenerationPanel })));
 
 export function App() {
@@ -22,7 +22,7 @@ export function App() {
   const closeGeneration = useUi((s) => s.closeGeneration);
   const closeSettings = useUi((s) => s.closeSettings);
 
-  // Arquivos podem ser soltos em qualquer lugar da tela.
+  // Files can be dropped anywhere on the page.
   useEffect(() => {
     let depth = 0;
     const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;

@@ -1,5 +1,5 @@
-// Cenários de referência (docs/decisions.md, D40), montados com as mesmas operações que a tela usa.
-// Servem aos testes do plano de geração, aos snapshots do código gerado e à checagem de compilação.
+// Reference scenarios (docs/decisions.md, D40), built with the same operations the UI uses.
+// They feed the generation plan tests, the generated code snapshots and the compilation check.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -67,9 +67,9 @@ class FlowBuilder {
     return result.id;
   }
 
-  /** Acrescenta uma transformação (D10) com as opções dadas; devolve o id. */
+  /** Adds a transform (D10) with the given options; returns its id. */
   transform(fn: TransformFunction, options: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>> = {}, inputs?: string[]): string {
-    // Numa coluna entre a entrada e a saída, para o canvas ficar legível.
+    // In a column between the input and the output, so the canvas stays readable.
     const result = addTransform(this.flow, fn, { x: 520, y: 40 + this.flow.transforms.length * 260 });
     this.flow = updateTransform(result.flow, result.id, options);
     if (inputs) this.flow = setTransformInputs(this.flow, result.id, inputs);
@@ -91,10 +91,10 @@ function split(ref: string): [string, string] {
 }
 
 /**
- * Resumo financeiro (principal fictícia) sobre o Core Bancário (secundária fictícia):
- * lista as contas do consentimento e, para cada uma, consulta o saldo e, só nas contas
- * correntes, o limite. Também tem um endpoint que repassa uma lista grande (streaming) e um
- * endpoint sem fluxo (501).
+ * Resumo financeiro (fictional main API) over Core Bancário (fictional secondary API): lists
+ * the consent's accounts and, for each one, fetches the balance and, for checking accounts
+ * only, the overdraft limit. It also has an endpoint that passes on a large list (streaming)
+ * and an endpoint with no flow (501).
  */
 export function resumoScenario(): Scenario {
   const resumo = new FlowBuilder();
@@ -115,7 +115,7 @@ export function resumoScenario(): Scenario {
     .link('context ctx:now', 'output res:body.geradoEm')
     .link('context ctx:request.uri', 'output res:body.origem')
     .link('input req:header.x-correlation-id', 'output res:header.x-correlation-id');
-  // Os tipos de conta das duas APIs têm nomes diferentes: tabela de valores (D42).
+  // The account types of the two APIs have different names: value table (D42).
   const tipo = resumo.transform('enumTable', { table: { CORRENTE: 'CONTA_CORRENTE', POUPANCA: 'CONTA_POUPANCA', PAGAMENTO: 'CONTA_PAGAMENTO' } });
   resumo.link(`${listar} res:body.contas[].tipo`, `${tipo} in:valor`).link(`${tipo} out:valor`, 'output res:body.contas[].tipo');
 
@@ -144,8 +144,8 @@ export function hasAccountsSpec(): boolean {
 }
 
 /**
- * Cenário A do D40: Accounts 2.5.1 do Open Finance como principal, sobre o Core Bancário.
- * A spec do Open Finance vem de `pnpm fixtures`.
+ * Scenario A of D40: Open Finance Accounts 2.5.1 as the main API, over Core Bancário.
+ * The Open Finance spec comes from `pnpm fixtures`.
  */
 export function accountsScenario(): Scenario {
   const list = new FlowBuilder();
@@ -205,13 +205,13 @@ export function accountsScenario(): Scenario {
   );
 }
 
-/** Tipos e nomes difíceis para a geração Java (D18, D22, D24, D36): só a principal, ecoando o corpo. */
+/** Hard types and names for Java generation (D18, D22, D24, D36): main API only, echoing the body. */
 export function casosScenario(): Scenario {
   const flow = new FlowBuilder();
   for (const field of ['class', 'default', 'resposta', 'filho', 'pets', 'quando', 'dia', 'etiquetas']) {
     flow.link(`input req:body.${field}`, `output res:body.${field}`);
   }
-  // Uma transformação de cada função do catálogo (D10) e a tabela de valores (D42).
+  // One transform for each catalog function (D10) and the value table (D42).
   const out = (field: string) => `output res:body.transformacoes.${field}`;
   const numero = flow.transform('formatNumber', { decimals: 2, rounding: 'HALF_EVEN' });
   const data = flow.transform('formatDate', { pattern: 'dd/MM/yyyy HH:mm' });
@@ -222,7 +222,7 @@ export function casosScenario(): Scenario {
   const situacao = flow.transform('enumTable', { table: { sim: 'SIM', não: 'NAO', '1 dia': 'UM_DIA' } });
   const dobro = flow.transform('code', { code: 'return valor == null ? null : valor * 2;' }, ['valor']);
   flow
-    // Texto para inteiro: a própria ligação converte (D45); um valor que não é número dá 400.
+    // Text to integer: the link itself converts (D45); a value that isn't a number yields 400.
     .link('input req:body.texto', out('convertido'))
     .link('input req:body.x-valor', `${numero} in:valor`)
     .link(`${numero} out:valor`, out('numero'))

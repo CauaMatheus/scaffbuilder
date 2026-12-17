@@ -1,12 +1,12 @@
-// Mostra a árvore de campos (endereçamento lado:caminho) de operações de uma spec.
-// Uso: node scripts/print-fields.ts <spec.yaml> <operationId> [operationId…]
+// Prints the field tree (side:path addressing) of operations in a spec.
+// Usage: node scripts/print-fields.ts <spec.yaml> <operationId> [operationId…]
 
 import { readFileSync } from 'node:fs';
 import { childrenOf, fieldRoots, loadApi, type FieldInfo, type TypeRef } from '../packages/core/src/index.ts';
 
 const [file, ...operations] = process.argv.slice(2);
 if (!file) {
-  console.error('Uso: node scripts/print-fields.ts <spec.yaml> <operationId> [operationId…]');
+  console.error('Usage: node scripts/print-fields.ts <spec.yaml> <operationId> [operationId…]');
   process.exit(2);
 }
 const model = loadApi(readFileSync(file, 'utf8')).model;

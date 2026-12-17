@@ -9,12 +9,12 @@ interface Props {
   missing?: 'exact' | 'inside' | undefined;
   streaming?: StreamingBadge | undefined;
   onToggle: () => void;
-  /** Cria um "Para cada" sobre esta lista (só em listas que são origem). */
+  /** Creates a for-each node over this list (only on lists that are sources). */
   onLoop?: (() => void) | undefined;
   onToggleStreaming?: ((badge: StreamingBadge) => void) | undefined;
 }
 
-/** Uma linha de campo, com a alça onde as ligações se prendem. */
+/** A field row, with the handle the links attach to. */
 export function FieldRowView({ row, isSource, isTarget, missing, streaming, onToggle, onLoop, onToggleStreaming }: Props) {
   const section = row.kind === 'section';
   const isList = row.type?.kind === 'array';
@@ -93,7 +93,7 @@ const STREAMING_OFF =
   'Streaming desligado: a lista inteira é montada em memória antes de a resposta sair, e um erro no meio vira a resposta de erro da spec. ' +
   'Custo: a memória cresce com o tamanho da lista, e listas muito grandes podem estourar o heap. Clique para ligar.';
 
-/** Situação do streaming de uma lista (D30): ligado, desligado pela pessoa, ou impossível e por quê. */
+/** Streaming status of a list (D30): on, turned off by the user, or impossible and why. */
 export function StreamingBadgeView({ badge, onToggle }: { badge: StreamingBadge; onToggle?: ((badge: StreamingBadge) => void) | undefined }) {
   if (!badge.possible) {
     return (

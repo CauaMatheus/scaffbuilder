@@ -1,4 +1,4 @@
-// Alvo e opções da geração de código (D2, D34): vão para o arquivo de projeto.
+// Code generation target and options (D2, D34): they go into the project file.
 
 import type { GenerationSettings } from '@scaffbuilder/core';
 import { create } from 'zustand';

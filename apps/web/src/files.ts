@@ -1,4 +1,4 @@
-// Leitura de arquivos soltos na tela ou escolhidos no seletor: specs OpenAPI ou um projeto.
+// Reads files dropped on the page or picked in the file chooser: OpenAPI specs or a project.
 
 import { parseProject, PROJECT_FORMAT } from '@scaffbuilder/core';
 import { hasMappings, loadProject } from './state/project.ts';

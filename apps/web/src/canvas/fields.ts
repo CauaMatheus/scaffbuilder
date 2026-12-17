@@ -1,6 +1,6 @@
-// Linhas de campos mostradas em cada nó do canvas. O endereçamento dos campos (o id de cada
-// linha, que também é o id da alça onde as ligações se prendem) vem do núcleo; aqui ficam só
-// as questões de tela: seções, o que está aberto ou fechado e os rótulos.
+// Field rows shown in each canvas node. Field addressing (each row's id, which is also the id
+// of the handle the links attach to) comes from the core; only UI concerns live here: sections,
+// what is expanded or collapsed, and the labels.
 
 import {
   childrenOf,
@@ -22,7 +22,7 @@ export type Side = FieldSide;
 export interface FieldRow {
   id: string;
   side: Side;
-  /** Caminho sem o prefixo do lado: `body.data[].accountId`. */
+  /** Path without the side prefix: `body.data[].accountId`. */
   path: string;
   label: string;
   typeLabel: string;
@@ -32,7 +32,7 @@ export interface FieldRow {
   kind: 'section' | 'field';
   expandable: boolean;
   expanded: boolean;
-  /** Texto de aviso, como corpo em formato não suportado. */
+  /** Warning text, such as a body in an unsupported format. */
   note?: string;
 }
 
@@ -73,7 +73,7 @@ class RowBuilder {
     this.toggled = new Set(toggled);
   }
 
-  /** Seções e campos no primeiro nível ficam abertos por padrão; o resto, fechado. */
+  /** Sections and first-level fields are expanded by default; everything else is collapsed. */
   private isExpanded(path: string, depth: number, kind: FieldRow['kind']): boolean {
     const byDefault = kind === 'section' || depth <= 1;
     return this.toggled.has(path) ? !byDefault : byDefault;
@@ -160,9 +160,9 @@ export function responseRows(model: ApiModel, operation: OperationModel, side: S
 }
 
 /**
- * Campos de cada item de uma lista, mostrados no nó "Para cada". Os ids são os mesmos do campo no
- * nó de origem (`res:body.data[].accountId`), então uma ligação feita a partir do "Para cada" é
- * guardada como ligação a partir do campo de item.
+ * Fields of each item of a list, shown in the for-each node. The ids are the same as the field's in
+ * the source node (`res:body.data[].accountId`), so a link drawn from the for-each node is stored
+ * as a link from the item field.
  */
 export function itemRows(model: ApiModel, arrayType: TypeRef, arrayId: string, toggled: Iterable<string>): FieldRow[] {
   const { side, path } = splitFieldId(arrayId);
@@ -171,7 +171,7 @@ export function itemRows(model: ApiModel, arrayType: TypeRef, arrayId: string, t
   return builder.rows;
 }
 
-/** Linhas do nó Contexto (D7). */
+/** Rows of the Context node (D7). */
 export function contextRows(principal: OperationModel): FieldRow[] {
   return contextFields(principal).map((field) => ({
     id: `ctx:${field.path}`,
@@ -189,8 +189,8 @@ export function contextRows(principal: OperationModel): FieldRow[] {
 }
 
 /**
- * Alça visível mais próxima de um campo. Quando o campo está dentro de algo fechado, a ligação
- * aparece presa ao ancestral visível (e o mapeamento continua apontando para o campo real).
+ * Nearest visible handle for a field. When the field is inside something collapsed, the link is
+ * shown attached to the visible ancestor (and the mapping still points at the real field).
  */
 export function visibleHandle(rows: FieldRow[], fieldId: string): { id: string; exact: boolean } | undefined {
   if (rows.some((r) => r.id === fieldId)) return { id: fieldId, exact: true };

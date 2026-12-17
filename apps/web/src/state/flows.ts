@@ -1,5 +1,5 @@
-// Fluxos de cada endpoint da principal. O formato e as operações vêm do núcleo
-// (`@scaffbuilder/core`, D34); este store só guarda o estado e o salva no navegador.
+// Flows of each main API endpoint. The format and the operations come from the core
+// (`@scaffbuilder/core`, D34); this store only holds the state and saves it in the browser.
 
 import {
   addCall,
@@ -37,10 +37,10 @@ import { safeStorage } from './storage.ts';
 
 interface FlowsState {
   selectedOperationId?: string;
-  /** Chave: `operationId` da operação da principal. */
+  /** Key: `operationId` of the main API operation. */
   flows: Record<string, Flow>;
   select(operationId: string | undefined): void;
-  /** `loop`: "Para cada" onde a chamada entra; `position` é relativa a ele. */
+  /** `loop`: the for-each node the call goes into; `position` is relative to it. */
   addCall(key: string, apiId: string, operationId: string, position: XY, loop?: string): string;
   moveNode(key: string, nodeId: string, position: XY): void;
   removeCall(key: string, nodeId: string): void;
@@ -57,9 +57,9 @@ interface FlowsState {
   addTransform(key: string, fn: TransformFunction, position: XY): string;
   removeTransform(key: string, id: string): void;
   updateTransform(key: string, id: string, changes: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>>): void;
-  /** `renamed`: nome antigo de cada entrada que continua, para as ligações acompanharem. */
+  /** `renamed`: old name of each input that remains, so the links follow it. */
   setTransformInputs(key: string, id: string, inputs: string[], renamed?: Record<string, string>): void;
-  /** Redimensiona um nó; `position` muda quando o canto de cima ou da esquerda é arrastado. */
+  /** Resizes a node; `position` changes when the top or left edge is dragged. */
   resizeNode(key: string, nodeId: string, size: Size, position: XY): void;
   replaceAll(flows: Record<string, Flow>, selectedOperationId?: string): void;
 }
@@ -108,9 +108,9 @@ export const useFlows = create<FlowsState>()(
       replaceAll: (flows, selectedOperationId) => set({ flows, selectedOperationId }),
     }),
     {
-      // A chave é a mesma do formato 1, para o que já estava salvo ser migrado.
+      // The key is the same as in format 1, so whatever was already saved gets migrated.
       name: 'scaffbuilder:canvas',
-      // 3: "Para cada", condições e streaming; 4: transformações (D10). Versões anteriores são completadas.
+      // 3: for-each nodes, guards and streaming; 4: transforms (D10). Older versions are filled in.
       version: 4,
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({ flows: state.flows, selectedOperationId: state.selectedOperationId }),
@@ -119,7 +119,7 @@ export const useFlows = create<FlowsState>()(
   ),
 );
 
-/** Converte o estado salvo por versões anteriores da tela. */
+/** Converts the state saved by older versions of the UI. */
 export function migratePersistedFlows(persisted: unknown, version: number): Pick<FlowsState, 'flows' | 'selectedOperationId'> {
   const old = (persisted ?? {}) as { canvases?: unknown; flows?: unknown; selectedOperationId?: unknown };
   const raw = version < 2 ? migrateFlowsV1(old.canvases) : ((old.flows ?? {}) as Record<string, unknown>);

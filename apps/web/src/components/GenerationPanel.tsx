@@ -21,7 +21,7 @@ const SEVERITY = {
   info: { label: 'Notas', style: 'text-slate-600', dot: 'bg-slate-400' },
 } as const;
 
-/** Pacotes Java dos arquivos gerados, relativos ao pacote raiz. */
+/** Java packages of the generated files, relative to the base package. */
 function packages(result: GenerationResult | undefined, base: string): string[] {
   if (!result) return [];
   const all = new Set<string>();
@@ -43,8 +43,8 @@ function download(name: string, bytes: Uint8Array): void {
 }
 
 /**
- * Painel de geração de código (D2, D4, D21, D26): opções do alvo, problemas que impedem ou
- * afetam a geração, os arquivos que vão no zip e o download.
+ * Code generation panel (D2, D4, D21, D26): target options, problems that block or affect
+ * generation, the files that go into the zip, and the download.
  */
 export function GenerationPanel({ onClose }: { onClose: () => void }) {
   const apis = useSpecs((s) => s.apis);
@@ -88,7 +88,7 @@ export function GenerationPanel({ onClose }: { onClose: () => void }) {
     if (!result || blocked || !options) return;
     download(`${options.artifactId}.zip`, createZip(result.files));
     setDownloaded(options.includeInitialFiles ? 'initial' : 'generated');
-    // D4: os arquivos iniciais só vêm marcados na primeira geração.
+    // D4: the initial files option only comes checked on the first generation.
     if (options.includeInitialFiles) setOptions(factory.id, { ...options, includeInitialFiles: false });
   };
 

@@ -1,5 +1,5 @@
-// Ações que envolvem specs e fluxos ao mesmo tempo: arquivo de projeto (D34), remoção de API,
-// troca da principal e troca de versão de spec (D35).
+// Actions that involve specs and flows at once: project file (D34), API removal, changing the
+// main API, and replacing a spec version (D35).
 
 import {
   applyOperationRenames,
@@ -49,13 +49,13 @@ export function removeApi(id: string): void {
   useSpecs.getState().removeApi(id);
 }
 
-/** Trocar a principal descarta os fluxos, que só fazem sentido para os endpoints dela. */
+/** Changing the main API discards the flows, which only make sense for its endpoints. */
 export function changePrincipal(id: string | undefined): void {
   useFlows.getState().replaceAll({}, undefined);
   useSpecs.getState().setPrincipal(id);
 }
 
-/** Diagnósticos que indicam referência quebrada (o que a troca de versão pode causar). */
+/** Diagnostics that signal a broken reference (what a version change can cause). */
 const BREAKING = new Set(['mapping-field-missing', 'call-operation-missing', 'flow-operation-missing']);
 
 export interface SpecReplacement {
@@ -66,15 +66,15 @@ export interface SpecReplacement {
   fromVersion: string;
   toVersion: string;
   diff: OperationDiff;
-  /** Chamadas que usam operações removidas. */
+  /** Calls that use removed operations. */
   callsToRemovedOperations: number;
-  /** Referências que passam a apontar para algo que não existe. */
+  /** References that now point at something that doesn't exist. */
   newlyBroken: FlowDiagnostic[];
 }
 
 export type ReplacementCheck = { ok: true; replacement: SpecReplacement } | { ok: false; error: string };
 
-/** Calcula o efeito de trocar uma spec por outra versão, sem aplicar nada. */
+/** Computes the effect of replacing a spec with another version, without applying anything. */
 export function checkSpecReplacement(apiId: string, fileName: string, text: string): ReplacementCheck {
   const { apis, principalId } = useSpecs.getState();
   const current = apis.find((a) => a.id === apiId);
@@ -137,7 +137,7 @@ export function applySpecReplacement(replacement: SpecReplacement): void {
   useSpecs.getState().replaceSpec(replacement.apiId, replacement.fileName, replacement.text);
 }
 
-/** Texto do pedido de confirmação de uma troca de versão. */
+/** Text of the confirmation prompt for a version change. */
 export function describeReplacement(r: SpecReplacement): string {
   const lines = [`Atualizar ${r.title} da versão ${r.fromVersion} para ${r.toVersion}?`, ''];
   if (r.diff.renamed.length > 0) {

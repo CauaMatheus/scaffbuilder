@@ -5,9 +5,9 @@ import { useFlows } from '../state/flows.ts';
 import { FieldRowView, StreamingBadgeView } from './FieldRowView.tsx';
 
 /**
- * Nó "Para cada" (D9): um grupo cujas chamadas rodam uma vez por item da lista de origem. À
- * esquerda ficam os campos do item, que podem ser ligados às chamadas de dentro e à lista de
- * resultado; a alça de resultado, no cabeçalho, liga o grupo à lista que recebe um elemento por
+ * For-each node (D9): a group whose calls run once per item of the source list. The item's
+ * fields sit on the left and can be linked to the calls inside and to the result list; the
+ * result handle, in the header, links the group to the list that receives one element per
  * item.
  */
 export function LoopNodeView({ id, data, selected }: NodeProps<LoopNode>) {

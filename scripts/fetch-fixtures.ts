@@ -1,8 +1,8 @@
-// Baixa as specs do Open Finance Brasil listadas no manifest.json, fixadas num commit,
-// e confere o sha256 de cada arquivo. Os YAMLs não vão para o repositório (docs/decisions.md, D27).
+// Downloads the Open Finance Brasil specs listed in manifest.json, pinned to a commit,
+// and checks the sha256 of each file. The YAMLs are not committed (docs/decisions.md, D27).
 //
-// Uso: pnpm fixtures
-// Arquivos que já existem com o hash certo não são baixados de novo.
+// Usage: pnpm fixtures
+// Files that already exist with the right hash are not downloaded again.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -47,11 +47,11 @@ async function fetchEntry(manifest: Manifest, entry: ManifestEntry): Promise<'ke
 
   const url = `${RAW_BASE}/${manifest.commit}/${entry.upstream.split('/').map(encodeURIComponent).join('/')}`;
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`${entry.file}: HTTP ${response.status} em ${url}`);
+  if (!response.ok) throw new Error(`${entry.file}: HTTP ${response.status} at ${url}`);
   const data = new Uint8Array(await response.arrayBuffer());
   const actual = sha256(data);
   if (actual !== entry.sha256) {
-    throw new Error(`${entry.file}: sha256 esperado ${entry.sha256}, recebido ${actual}`);
+    throw new Error(`${entry.file}: expected sha256 ${entry.sha256}, got ${actual}`);
   }
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, data);
@@ -79,9 +79,9 @@ async function main(): Promise<void> {
 
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-  console.log(`Specs do Open Finance (commit ${manifest.commit.slice(0, 7)}): ${downloaded} baixadas, ${kept} já estavam certas.`);
+  console.log(`Open Finance specs (commit ${manifest.commit.slice(0, 7)}): ${downloaded} downloaded, ${kept} already up to date.`);
   if (failures.length > 0) {
-    for (const failure of failures) console.error(`  falhou: ${failure}`);
+    for (const failure of failures) console.error(`  failed: ${failure}`);
     process.exitCode = 1;
   }
 }

@@ -4,6 +4,6 @@ coverage/
 *.log
 .DS_Store
 
-# Specs do Open Finance Brasil: baixadas por `pnpm fixtures` e conferidas pelo manifest.json.
-# Não vão para o repositório porque os repositórios de origem não declaram licença (docs/decisions.md, D27).
+# Open Finance Brasil specs: downloaded by `pnpm fixtures` and checked against manifest.json.
+# Not committed because the source repositories declare no license (docs/decisions.md, D27).
 fixtures/openapi/open-finance-brasil/**/*.yaml

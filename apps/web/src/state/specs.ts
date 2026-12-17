@@ -1,14 +1,14 @@
-// Specs carregadas e qual delas é a principal.
+// Loaded specs and which of them is the main API.
 //
-// O texto de cada spec fica guardado (o browser não guarda o caminho dos arquivos, D34);
-// o modelo é recalculado a partir dele e mantido num cache em memória.
+// The text of each spec is stored (the browser doesn't keep the file paths, D34);
+// the model is recomputed from it and kept in an in-memory cache.
 
 import { loadApi, slugifyText, type ApiModel, type ApiSettings, type LoadResult, type ProjectApi } from '@scaffbuilder/core';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from './storage.ts';
 
-/** Spec guardada no projeto (D34); o formato é o do núcleo. */
+/** Spec stored in the project (D34); the format is the core's. */
 export type StoredApi = ProjectApi;
 
 interface SpecsState {
@@ -16,9 +16,9 @@ interface SpecsState {
   principalId?: string;
   addSpecs(files: Array<{ name: string; text: string }>): StoredApi[];
   removeApi(id: string): void;
-  /** Troca o conteúdo de uma spec por outra versão, mantendo o id e as configurações (D35). */
+  /** Replaces a spec's content with another version, keeping its id and settings (D35). */
   replaceSpec(id: string, fileName: string, text: string): void;
-  /** Substitui as configurações de uma API; `undefined` volta tudo ao padrão. */
+  /** Replaces an API's settings; `undefined` resets everything to the defaults. */
   updateSettings(id: string, settings: ApiSettings | undefined): void;
   setPrincipal(id: string | undefined): void;
   replaceAll(apis: StoredApi[], principalId: string | undefined): void;
@@ -26,7 +26,7 @@ interface SpecsState {
 
 const cache = new Map<string, LoadResult>();
 
-/** Resultado da leitura de uma spec, calculado uma vez por texto. */
+/** Result of loading a spec, computed once per text. */
 export function loadResultOf(api: StoredApi): LoadResult {
   let result = cache.get(api.text);
   if (!result) {

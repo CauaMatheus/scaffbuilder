@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 describe('specs', () => {
-  it('cria ids a partir do título, sem acentos e sem repetir', () => {
+  it('creates ids from the title, without accents and without repeats', () => {
     const spec = specText('API Contas - Open Finance Brasil', []);
     const added = useSpecs.getState().addSpecs([
       { name: 'a.json', text: spec },
@@ -52,8 +52,8 @@ describe('specs', () => {
   });
 });
 
-describe('configurações por API', () => {
-  it('guarda só o que foi escolhido e mantém as configurações ao trocar de versão', () => {
+describe('per-API settings', () => {
+  it('stores only what was chosen and keeps the settings when the version changes', () => {
     const [api] = useSpecs.getState().addSpecs([{ name: 'core.json', text: specText('Core', []) }]);
     const specs = useSpecs.getState();
     specs.updateSettings(api!.id, { codeName: 'core', timeoutMs: 3000 });
@@ -67,8 +67,8 @@ describe('configurações por API', () => {
   });
 });
 
-describe('opções de geração', () => {
-  it('vão e voltam no arquivo de projeto e somem com um projeto novo', () => {
+describe('generation options', () => {
+  it('round-trip through the project file and are cleared by a new project', () => {
     const generation = { target: 'java-quarkus', options: { basePackage: 'br.com.exemplo', layout: 'feature' } };
     loadProject({ format: PROJECT_FORMAT, formatVersion: PROJECT_FORMAT_VERSION, apis: [], flows: {}, generation });
     expect(useGeneration.getState().settings).toEqual(generation);
@@ -79,8 +79,8 @@ describe('opções de geração', () => {
   });
 });
 
-describe('fluxos', () => {
-  it('usa as operações do núcleo e remove chamadas de uma API retirada', () => {
+describe('flows', () => {
+  it('uses the core operations and removes calls to a removed API', () => {
     const flows = useFlows.getState();
     const kept = flows.addCall('op', 'outra', 'x', { x: 0, y: 0 });
     const dropped = flows.addCall('op', 'core', 'y', { x: 10, y: 10 });
@@ -94,7 +94,7 @@ describe('fluxos', () => {
     expect(flow.layout).toEqual({ positions: { 'call-1': { x: 0, y: 0 } }, sizes: {}, toggled: { 'call-1': ['body.data'] } });
   });
 
-  it('migra o que a versão anterior da tela salvou no navegador', () => {
+  it('migrates what the previous version of the UI saved in the browser', () => {
     const migrated = migratePersistedFlows(
       {
         selectedOperationId: 'op',
@@ -116,14 +116,14 @@ describe('fluxos', () => {
     expect(migrated.flows.op?.layout.positions).toEqual({ 'call-1': { x: 1, y: 2 } });
   });
 
-  it('completa com transformações vazias os fluxos salvos antes delas (versão 3)', () => {
+  it('fills in empty transforms for flows saved before them (version 3)', () => {
     const migrated = migratePersistedFlows({ flows: { op: { calls: [], loops: [], mappings: [], nextCall: 1, nextLoop: 1 } } }, 3);
     expect(migrated.flows.op?.transforms).toEqual([]);
     expect(migrated.flows.op?.nextTransform).toBe(1);
   });
 });
 
-describe('troca de versão de spec', () => {
+describe('spec version change', () => {
   const principalV1 = specText('Contas', [
     ['get', '/accounts/{accountId}', 'getAccount'],
     ['get', '/accounts', 'listAccounts'],
@@ -137,7 +137,7 @@ describe('troca de versão de spec', () => {
     '2',
   );
 
-  it('mostra o efeito antes de aplicar e atualiza as referências renomeadas', () => {
+  it('shows the effect before applying and updates the renamed references', () => {
     useSpecs.getState().replaceAll([{ id: 'contas', fileName: 'v1.json', text: principalV1 }], 'contas');
     const flows = useFlows.getState();
     flows.select('getAccount');
@@ -160,7 +160,7 @@ describe('troca de versão de spec', () => {
     expect(useFlows.getState().selectedOperationId).toBe('accountsGetAccount');
   });
 
-  it('recusa uma nova versão que não pode ser lida', () => {
+  it('rejects a new version that cannot be read', () => {
     useSpecs.getState().replaceAll([{ id: 'contas', fileName: 'v1.json', text: principalV1 }], 'contas');
     const check = checkSpecReplacement('contas', 'ruim.yaml', 'openapi: 3.1.0\ninfo: {title: X, version: "1"}');
     expect(check).toEqual({ ok: false, error: expect.stringMatching(/não pôde ser lida: OpenAPI 3\.1\.0/) });

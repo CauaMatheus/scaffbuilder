@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { TransformNode } from '../canvas/flow.ts';
 import { useFlows } from '../state/flows.ts';
 
-/** O que cada função faz, para o menu e para a dica do nó (D10, D42). */
+/** What each function does, for the menu and the node's tooltip (D10, D42). */
 export const TRANSFORM_HINTS: Record<Transform['fn'], string> = {
   formatNumber: 'Número (ou texto com número) com casas decimais fixas.',
   formatDate: 'Data ou data/hora (em UTC) num padrão, como dd/MM/yyyy.',
@@ -29,7 +29,7 @@ const SEVERITY_STYLE = { error: 'text-rose-700', warning: 'text-amber-700', info
 
 const input = 'nodrag w-full rounded border border-slate-300 bg-white px-1 py-0.5';
 
-/** Nó de transformação (D10): entradas à esquerda, saída à direita e o editor da função. */
+/** Transform node (D10): inputs on the left, output on the right, and the function's editor. */
 export function TransformNodeView({ id, data, selected }: NodeProps<TransformNode>) {
   const { removeTransform, updateTransform, setTransformInputs } = useFlows.getState();
   const updateNodeInternals = useUpdateNodeInternals();
@@ -38,7 +38,7 @@ export function TransformNodeView({ id, data, selected }: NodeProps<TransformNod
   const portsKey = data.ports.map((p) => p.handle).join('|');
   const update = (changes: Parameters<typeof updateTransform>[2]) => updateTransform(key, id, changes);
 
-  // As alças mudam de lugar quando entradas são acrescentadas ou removidas.
+  // Handles move when inputs are added or removed.
   useEffect(() => {
     updateNodeInternals(id);
   }, [id, portsKey, updateNodeInternals]);
@@ -106,7 +106,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Texto que só é gravado ao sair do campo, para não validar a cada tecla. */
+/** Text that is only saved on blur, so it isn't validated on every keystroke. */
 function TextField({ label, value, placeholder, onCommit }: { label: string; value: string | undefined; placeholder?: string; onCommit: (value: string | undefined) => void }) {
   return (
     <Field label={label}>
@@ -181,7 +181,7 @@ function Editor({
   }
 }
 
-/** Entradas numeradas de "Concatenar" e "Primeiro não nulo". */
+/** Numbered inputs of `concat` and `coalesce`. */
 function NumberedInputs({ inputs, setInputs }: { inputs: string[]; setInputs: (inputs: string[], renamed?: Record<string, string>) => void }) {
   const next = String(Math.max(0, ...inputs.map(Number).filter(Number.isFinite)) + 1);
   return (
@@ -203,7 +203,7 @@ function NumberedInputs({ inputs, setInputs }: { inputs: string[]; setInputs: (i
   );
 }
 
-/** Tabela de valores (D42): para cada valor do enum de origem, o valor do enum de destino. */
+/** Value table (D42): for each value of the source enum, the value of the target enum. */
 function EnumTable({
   transform: t,
   source,
@@ -219,7 +219,7 @@ function EnumTable({
     return <p className="text-slate-500">Ligue a entrada a um campo de enum e a saída a outro enum para preencher a tabela.</p>;
   }
   const table = t.table ?? {};
-  // Valor de destino com o mesmo nome do de origem: sugestão para os que faltam.
+  // A target value with the same name as the source one: suggestion for the missing ones.
   const suggest = () => update({ table: { ...Object.fromEntries(source.filter((v) => target.includes(v)).map((v) => [v, v])), ...table } });
   return (
     <div className="space-y-1">
@@ -263,7 +263,7 @@ function EnumTable({
   );
 }
 
-/** Código livre (D10): nomes das entradas e o trecho Java. */
+/** Free-form code (D10): the input names and the Java snippet. */
 function CodeEditor({
   transform: t,
   update,
@@ -289,7 +289,7 @@ function CodeEditor({
               .map((n) => n.trim())
               .filter((n) => n.length > 0);
             if (names.length === 0 || names.some((n) => !isPortName(n))) return;
-            // A entrada na mesma posição continua ligada, mesmo com outro nome.
+            // The input at the same position stays linked, even under another name.
             const renamed = Object.fromEntries(names.map((name, i) => [name, inputs[i]]).filter((e): e is [string, string] => e[1] !== undefined));
             setInputs(names, renamed);
           }}

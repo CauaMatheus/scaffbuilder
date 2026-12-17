@@ -1,25 +1,25 @@
-// Compara a spec da principal com o documento OpenAPI que o Quarkus gera das anotações (D47).
-// A comparação é semântica: `$ref` são seguidos, `allOf` é juntado e a ordem de tags, parâmetros
-// e propriedades não importa. Diferenças aceitas de propósito estão em `NORMALIZAÇÕES`.
+// Compares the main API spec with the OpenAPI document Quarkus generates from annotations (D47).
+// The comparison is semantic: `$ref`s are followed, `allOf` is merged, and the order of tags,
+// parameters and properties doesn't matter. Differences accepted on purpose: `NORMALIZATIONS`.
 
 type Node = Record<string, unknown>;
 
 const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Diferenças que não contam, cada uma com o motivo. */
-export const NORMALIZAÇÕES = [
-  '`integer` sem `format` equivale a `int32`: é o tipo que o código gerado aceita (D24).',
-  'um schema inline da spec pode virar um schema nomeado no documento gerado (cada DTO é um schema).',
-  'descrições são comparadas sem espaços no fim das linhas.',
-  'exemplos são comparados pelo valor em texto (`1` equivale a `"1"`).',
-  'uma união (`oneOf`/`anyOf`) pode ganhar `type: object`: o gerador só cria a interface quando todas as variantes são objetos (D18).',
-  'parâmetros de header `Accept`, `Content-Type` e `Authorization` são ignorados, como manda o OpenAPI 3.0.',
+/** Differences that don't count, each with its reason. */
+export const NORMALIZATIONS = [
+  '`integer` without `format` is equivalent to `int32`: it is the type the generated code accepts (D24).',
+  'an inline schema in the spec may become a named schema in the generated document (each DTO is a schema).',
+  'descriptions are compared without trailing whitespace on each line.',
+  'examples are compared by their text value (`1` is equivalent to `"1"`).',
+  'a union (`oneOf`/`anyOf`) may gain `type: object`: the generator only creates the interface when all variants are objects (D18).',
+  '`Accept`, `Content-Type` and `Authorization` header parameters are ignored, as OpenAPI 3.0 requires.',
 ];
 
-/** Headers que o OpenAPI 3.0 manda ignorar quando declarados como parâmetro. */
+/** Headers that OpenAPI 3.0 says to ignore when declared as a parameter. */
 const IGNORED_HEADERS = new Set(['accept', 'content-type', 'authorization']);
 
-/** JSON com as chaves ordenadas, para comparar objetos sem depender da ordem. */
+/** JSON with sorted keys, to compare objects regardless of order. */
 function stable(value: unknown): string {
   return JSON.stringify(value, (_, v: unknown) =>
     isNode(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v,
@@ -32,7 +32,7 @@ class Document {
     this.root = root;
   }
 
-  /** Segue `$ref` locais; devolve o nó e o nome do último componente seguido. */
+  /** Follows local `$ref`s; returns the node and the name of the last component followed. */
   follow(value: unknown): { node: Node; ref?: string } {
     let current = value;
     let ref: string | undefined;
@@ -82,8 +82,8 @@ export class OpenApiDiff {
   }
 
   private report(where: string, what: string, a: unknown, b: unknown): void {
-    const show = (v: unknown) => (v === undefined ? '(ausente)' : JSON.stringify(v));
-    this.differences.push(`${where}: ${what}: spec=${show(a)} gerado=${show(b)}`);
+    const show = (v: unknown) => (v === undefined ? '(absent)' : JSON.stringify(v));
+    this.differences.push(`${where}: ${what}: spec=${show(a)} generated=${show(b)}`);
   }
 
   private same(where: string, what: string, a: unknown, b: unknown): void {
@@ -93,10 +93,10 @@ export class OpenApiDiff {
   run(): string[] {
     const a = this.a.root;
     const b = this.b.root;
-    this.same('documento', 'openapi', a.openapi, b.openapi);
+    this.same('document', 'openapi', a.openapi, b.openapi);
     this.info(isNode(a.info) ? a.info : {}, isNode(b.info) ? b.info : {});
-    this.same('documento', 'servers', servers(a.servers), servers(b.servers));
-    this.same('documento', 'tags', tags(a.tags), tags(b.tags));
+    this.same('document', 'servers', servers(a.servers), servers(b.servers));
+    this.same('document', 'tags', tags(a.tags), tags(b.tags));
     this.securitySchemes();
     this.paths();
     return this.differences;
@@ -116,7 +116,7 @@ export class OpenApiDiff {
     };
     const a = of(this.a);
     const b = of(this.b);
-    this.same('securitySchemes', 'nomes', Object.keys(a).sort(), Object.keys(b).sort());
+    this.same('securitySchemes', 'names', Object.keys(a).sort(), Object.keys(b).sort());
     for (const name of Object.keys(a)) {
       const sa = this.a.follow(a[name]).node;
       const sb = this.b.follow(b[name]).node;
@@ -130,13 +130,13 @@ export class OpenApiDiff {
   private paths(): void {
     const a = isNode(this.a.root.paths) ? this.a.root.paths : {};
     const b = isNode(this.b.root.paths) ? this.b.root.paths : {};
-    this.same('paths', 'caminhos', Object.keys(a).sort(), Object.keys(b).sort());
+    this.same('paths', 'paths', Object.keys(a).sort(), Object.keys(b).sort());
     for (const path of Object.keys(a)) {
       if (!isNode(b[path])) continue;
       const pa = this.a.follow(a[path]).node;
       const pb = this.b.follow(b[path]).node;
       const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
-      this.same(path, 'métodos', methods.filter((m) => isNode(pa[m])), methods.filter((m) => isNode(pb[m])));
+      this.same(path, 'methods', methods.filter((m) => isNode(pa[m])), methods.filter((m) => isNode(pb[m])));
       for (const method of methods) {
         if (isNode(pa[method]) && isNode(pb[method])) this.operation(`${method.toUpperCase()} ${path}`, pa, pa[method], pb, pb[method]);
       }
@@ -154,10 +154,10 @@ export class OpenApiDiff {
 
     const pa = this.parameters(pathA, a, this.a);
     const pb = this.parameters(pathB, b, this.b);
-    this.same(where, 'parâmetros', [...pa.keys()].sort(), [...pb.keys()].sort());
+    this.same(where, 'parameters', [...pa.keys()].sort(), [...pb.keys()].sort());
     for (const [key, parameter] of pa) {
       const other = pb.get(key);
-      if (other) this.parameter(`${where} parâmetro ${key}`, parameter, other);
+      if (other) this.parameter(`${where} parameter ${key}`, parameter, other);
     }
 
     const ba = a.requestBody === undefined ? undefined : this.a.follow(a.requestBody).node;
@@ -171,12 +171,12 @@ export class OpenApiDiff {
 
     const ra = isNode(a.responses) ? a.responses : {};
     const rb = isNode(b.responses) ? b.responses : {};
-    this.same(where, 'respostas', Object.keys(ra).sort(), Object.keys(rb).sort());
+    this.same(where, 'responses', Object.keys(ra).sort(), Object.keys(rb).sort());
     for (const status of Object.keys(ra)) {
       if (rb[status] === undefined) continue;
       const x = this.a.follow(ra[status]);
       const y = this.b.follow(rb[status]);
-      const at = `${where} resposta ${status}`;
+      const at = `${where} response ${status}`;
       this.same(at, 'description', text(x.node.description), text(y.node.description));
       this.headers(at, x.node.headers, y.node.headers);
       this.content(at, x.node.content, y.node.content);
@@ -239,16 +239,16 @@ export class OpenApiDiff {
 
   private extensions(where: string, a: Node, b: Node): void {
     const pick = (n: Node) => Object.fromEntries(Object.entries(n).filter(([k]) => k.startsWith('x-')).sort(([x], [y]) => x.localeCompare(y)));
-    this.same(where, 'extensões', pick(a), pick(b));
+    this.same(where, 'extensions', pick(a), pick(b));
   }
 
-  /** Compara dois schemas; `seen` evita repetir (e entrar em ciclo) pares de schemas nomeados. */
+  /** Compares two schemas; `seen` avoids repeating (and looping over) pairs of named schemas. */
   private schema(where: string, rawA: unknown, rawB: unknown, seen: Set<string>): void {
     if (rawA === undefined && rawB === undefined) return;
     const x = this.a.follow(rawA);
     const y = this.b.follow(rawB);
     if (x.ref !== undefined && y.ref !== undefined) {
-      if (x.ref !== y.ref) this.report(where, 'nome do schema', x.ref, y.ref);
+      if (x.ref !== y.ref) this.report(where, 'schema name', x.ref, y.ref);
       const pair = `${x.ref}→${y.ref}`;
       if (seen.has(pair)) return;
       seen.add(pair);
@@ -277,7 +277,7 @@ export class OpenApiDiff {
 
     const pa = isNode(a.properties) ? a.properties : {};
     const pb = isNode(b.properties) ? b.properties : {};
-    this.same(at, 'propriedades', Object.keys(pa).sort(), Object.keys(pb).sort());
+    this.same(at, 'properties', Object.keys(pa).sort(), Object.keys(pb).sort());
     for (const name of Object.keys(pa)) if (pb[name] !== undefined) this.schema(`${at}.${name}`, pa[name], pb[name], seen);
 
     if (a.items !== undefined || b.items !== undefined) this.schema(`${at}[]`, a.items, b.items, seen);
@@ -288,7 +288,7 @@ export class OpenApiDiff {
     for (const key of ['oneOf', 'anyOf'] as const) {
       const la = Array.isArray(a[key]) ? (a[key] as unknown[]) : [];
       const lb = Array.isArray(b[key]) ? (b[key] as unknown[]) : [];
-      this.same(at, `${key} (quantidade)`, la.length, lb.length);
+      this.same(at, `${key} (count)`, la.length, lb.length);
       la.forEach((item, i) => this.schema(`${at} ${key}[${i}]`, item, lb[i], seen));
     }
     const da = isNode(a.discriminator) ? a.discriminator : undefined;
@@ -302,7 +302,7 @@ export class OpenApiDiff {
   }
 }
 
-/** Junta as partes de um `allOf` num só schema (propriedades, `required` e o resto das chaves). */
+/** Merges the parts of an `allOf` into a single schema (properties, `required` and the other keys). */
 function flatten(doc: Document, node: Node, depth = 0): Node {
   if (!Array.isArray(node.allOf) || depth > 10) return node;
   const merged: Node = { ...node };

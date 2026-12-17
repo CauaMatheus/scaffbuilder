@@ -1,9 +1,9 @@
-// Alvos de geração disponíveis na tela (D2). Um alvo novo é mais uma Factory nesta lista.
+// Generation targets available in the UI (D2). A new target is one more Factory in this list.
 
 import type { GeneratorFactory } from '@scaffbuilder/core';
 import { javaQuarkusFactory } from '@scaffbuilder/java-quarkus';
 
-/** Cada alvo tem as próprias opções e contexto; a tela só repassa o que a Factory devolve. */
+/** Each target has its own options and context; the UI just passes on what the Factory returns. */
 export type AnyFactory = GeneratorFactory<any, any>;
 
 export const TARGETS: AnyFactory[] = [javaQuarkusFactory];

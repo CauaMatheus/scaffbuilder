@@ -1,6 +1,6 @@
-// Armazenamento local do projeto (D34: "autosave no navegador"). Falhas de gravação, como
-// estourar o limite do localStorage com specs grandes, não podem derrubar a tela: elas são
-// registradas e mostradas num aviso.
+// Local storage of the project (D34: "autosave in the browser"). Write failures, such as
+// exceeding the localStorage quota with large specs, must not bring down the UI: they are
+// recorded and shown in a warning.
 
 import type { StateStorage } from 'zustand/middleware';
 import { create } from 'zustand';

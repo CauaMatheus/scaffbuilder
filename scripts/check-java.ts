@@ -1,7 +1,7 @@
-// Gera os cenários de referência (D40) e roda o build do Maven em cada projeto gerado
-// (`mvn package`, que inclui o build do Quarkus: pega erros de compilação, CDI e config). Depois
-// compara o documento OpenAPI que o Quarkus monta das anotações com a spec da principal (D47).
-// Uso: pnpm check:java   (precisa de Java 25 e Maven; o cenário accounts precisa de `pnpm fixtures`)
+// Generates the reference scenarios (D40) and runs the Maven build on each generated project
+// (`mvn package`, which includes the Quarkus build: catches compilation, CDI and config errors).
+// Then compares the OpenAPI document Quarkus builds from the annotations with the main spec (D47).
+// Usage: pnpm check:java   (needs Java 25 and Maven; the accounts scenario needs `pnpm fixtures`)
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { OpenApiDiff } from './openapi-diff.ts';
 
 function parse(text: string): Record<string, unknown> {
   const root = readYaml(text, new Diagnostics());
-  if (!root) throw new Error('documento OpenAPI ilegível');
+  if (!root) throw new Error('unreadable OpenAPI document');
   return root;
 }
 
@@ -27,19 +27,19 @@ const scenarios: Array<[string, Scenario, Record<string, unknown>]> = [
   ['casos', casosScenario(), {}],
   ...(hasAccountsSpec() ? [['accounts', accountsScenario(), {}] as [string, Scenario, Record<string, unknown>]] : []),
 ];
-if (!hasAccountsSpec()) console.log('aviso: sem as specs do Open Finance (pnpm fixtures); o cenário accounts fica de fora');
+if (!hasAccountsSpec()) console.log('warning: no Open Finance specs (pnpm fixtures); the accounts scenario is skipped');
 
 let failed = 0;
 for (const [name, scenario, overrides] of scenarios) {
   const { plan, diagnostics } = buildPlan(scenario.project, scenario.modelOf);
   if (!plan) {
-    console.error(`${name}: sem plano`, diagnostics);
+    console.error(`${name}: no plan`, diagnostics);
     failed++;
     continue;
   }
   const result = generateProject(plan, javaQuarkusFactory, { ...javaQuarkusFactory.defaultOptions(plan), ...overrides });
   if (result.blocked) {
-    console.error(`${name}: geração bloqueada`, result.diagnostics.filter((d) => d.severity === 'error'));
+    console.error(`${name}: generation blocked`, result.diagnostics.filter((d) => d.severity === 'error'));
     failed++;
     continue;
   }
@@ -56,7 +56,7 @@ for (const [name, scenario, overrides] of scenarios) {
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   if (build.status !== 0) {
     failed++;
-    console.error(`${name}: FALHOU em ${dir}`);
+    console.error(`${name}: FAILED in ${dir}`);
     console.error(`${build.stdout}\n${build.stderr}`.split('\n').filter((l) => /ERROR|error:/.test(l)).slice(0, 30).join('\n'));
     continue;
   }
@@ -64,12 +64,12 @@ for (const [name, scenario, overrides] of scenarios) {
   const generated = readFileSync(join(dir, 'target/openapi/openapi.yaml'), 'utf8');
   const differences = new OpenApiDiff(parse(spec), parse(generated)).run();
   if (differences.length === 0) {
-    console.log(`${name}: ok (${result.files.length} arquivos, ${seconds}s, documentação equivalente à spec)`);
+    console.log(`${name}: ok (${result.files.length} files, ${seconds}s, documentation equivalent to the spec)`);
   } else {
     failed++;
-    console.error(`${name}: a documentação gerada difere da spec (${differences.length}):`);
+    console.error(`${name}: the generated documentation differs from the spec (${differences.length}):`);
     console.error(differences.slice(0, 30).map((d) => `  ${d.slice(0, 400)}`).join('\n'));
   }
 }
-console.log(`projetos em ${root}`);
+console.log(`projects in ${root}`);
 process.exit(failed > 0 ? 1 : 0);

@@ -2,7 +2,7 @@
   "name": "@scaffbuilder/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Tela do scaffbuilder: carrega specs OpenAPI e mapeia campos num canvas.",
+  "description": "scaffbuilder UI: loads OpenAPI specs and maps fields on a canvas.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

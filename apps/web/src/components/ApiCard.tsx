@@ -14,7 +14,7 @@ import { useUi } from '../state/ui.ts';
 import { MethodBadge } from './MethodBadge.tsx';
 import { OPERATION_DRAG_TYPE } from './OperationCanvasView.tsx';
 
-/** A operação tem algum corpo que a v1 não mapeia (D25)? */
+/** Does the operation have any body that v1 doesn't map (D25)? */
 function unsupportedBody(operation: OperationModel): boolean {
   const bodies = [
     ...(operation.requestBody ? [operation.requestBody.contents] : []),
@@ -51,7 +51,7 @@ export function ApiCard({ api, principal }: { api: StoredApi; principal: boolean
     return { errors: own.filter((d) => d.severity === 'error').length, warnings: own.filter((d) => d.severity === 'warning').length };
   }, [principal, apis, flows, principalId, api.id]);
 
-  // Situação de cada endpoint da principal: o pior problema encontrado no fluxo dele.
+  // Status of each main API endpoint: the worst problem found in its flow.
   const flowStatus = useMemo(() => {
     const status = new Map<string, 'error' | 'warning'>();
     if (!principal || !model) return status;

@@ -1,5 +1,5 @@
-// Monta os nós e as ligações do React Flow a partir de um fluxo do núcleo, junto com os
-// problemas e a análise de listas (streaming) que o núcleo calcula.
+// Builds the React Flow nodes and links from a core flow, together with the problems and the
+// list (streaming) analysis that the core computes.
 
 import {
   analyzeFlow,
@@ -37,7 +37,7 @@ import type { Edge, Node } from '@xyflow/react';
 import type { StoredApi } from '../state/specs.ts';
 import { contextRows, formatType, itemRows, requestRows, responseRows, visibleHandle, type FieldRow, type Side } from './fields.ts';
 
-/** Ids das alças especiais do nó "Para cada" e da condição de uma chamada. */
+/** Ids of the special handles of the for-each node and of a call's guard. */
 export const HANDLES = {
   loopSource: 'loop:source',
   loopResult: 'loop:result',
@@ -56,7 +56,7 @@ export interface GuardView {
   fieldLabel: string;
   operator: GuardOperator;
   value?: GuardValue | GuardValue[];
-  /** Que tipo de valor o campo tem, para o editor da condição. */
+  /** What kind of value the field holds, for the guard editor. */
   valueKind: 'boolean' | 'number' | 'string' | 'enum' | 'object';
   enumValues?: Array<string | number | boolean>;
 }
@@ -68,13 +68,13 @@ export interface FieldsNodeData extends Record<string, unknown> {
   subtitle: string;
   badge?: string;
   rows: FieldRow[];
-  /** Lados cujas linhas são origem de ligações (alça à direita). */
+  /** Sides whose rows are link sources (handle on the right). */
   sourceSides: Side[];
-  /** Lados cujas linhas são destino de ligações (alça à esquerda). */
+  /** Sides whose rows are link targets (handle on the left). */
   targetSides: Side[];
-  /** Linhas com campo obrigatório sem origem: `exact` no próprio campo, `inside` num campo fechado dentro dela. */
+  /** Rows whose required field has no source: `exact` on the row's own field, `inside` on a collapsed child. */
   missing: Record<string, 'exact' | 'inside'>;
-  /** Listas da saída formadas item a item, com a situação do streaming (D30). */
+  /** Output lists built item by item, with their streaming status (D30). */
   streaming: Record<string, StreamingBadge>;
   guard?: GuardView;
   problem?: string;
@@ -93,10 +93,10 @@ export interface TransformNodeData extends Record<string, unknown> {
   operationKey: string;
   transform: Transform;
   label: string;
-  /** Entradas, com o tipo do que está ligado nelas. */
+  /** Inputs, with the type of whatever is linked to them. */
   ports: Array<{ name: string; handle: string; type?: string }>;
   output?: string;
-  /** Tabela de valores (D42): valores do enum de origem e do de destino, quando as duas pontas estão ligadas. */
+  /** Value table (D42): values of the source enum and of the target enum, when both ends are linked. */
   enumSource?: string[];
   enumTarget?: string[];
   problems: Array<{ severity: FlowDiagnostic['severity']; message: string }>;
@@ -110,7 +110,7 @@ export type CanvasNode = FieldsNode | LoopNode | TransformNode;
 export interface MappingEdgeData extends Record<string, unknown> {
   kind: 'mapping' | 'loop-source' | 'loop-target' | 'guard';
   compatibility?: Compatibility;
-  /** A ligação está presa a um ancestral porque o campo real está fechado. */
+  /** The link is attached to an ancestor because the real field is collapsed. */
   collapsed?: boolean;
 }
 
@@ -184,7 +184,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     return result;
   };
 
-  // Nós de campos: os três fixos e as chamadas.
+  // Field nodes: the three fixed ones and the calls.
   const endpoints = new Map<string, Endpoint>();
   const principalEndpoint = (rows: FieldRow[]): Endpoint => ({
     apiId: principal.api.id,
@@ -214,7 +214,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     return pairing?.streaming ? { ...pairing.streaming, target: pairing.target } : undefined;
   };
 
-  // "Para cada" primeiro: o React Flow exige que o nó pai venha antes dos filhos.
+  // For-each nodes first: React Flow requires a parent node to come before its children.
   const nodes: CanvasNode[] = [];
   const loopRows = new Map<string, FieldRow[]>();
   for (const loop of flow.loops) {
@@ -246,7 +246,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
   const outputStreaming: Record<string, StreamingBadge> = {};
   const outputRows = endpoints.get(FIXED_NODES.output)!.rows;
   for (const pairing of pairings) {
-    if (!pairing.streaming || pairing.loop) continue; // o do "Para cada" aparece no próprio nó
+    if (!pairing.streaming || pairing.loop) continue; // the for-each one is shown on its own node
     const handle = visibleHandle(outputRows, pairing.target.field);
     if (handle?.exact) outputStreaming[handle.id] = { ...pairing.streaming, target: pairing.target };
   }
@@ -306,7 +306,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     });
   }
 
-  // Transformações (D10): tipos das entradas e da saída e valores dos enums da tabela (D42).
+  // Transforms (D10): input and output types, and the enum values for the table (D42).
   const typed = (ref: FieldRef): TypedValue | undefined => {
     const endpoint = endpoints.get(ref.node);
     const field = endpoint && resolveField(endpoint.model, endpoint.operation, ref.field);
@@ -369,12 +369,12 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     };
   }
 
-  // Ligações.
+  // Links.
   const edges: MappingEdge[] = [];
   const loopOf = new Map(flow.calls.filter((c) => c.loop).map((c) => [c.id, c.loop!]));
   const loops = new Map(flow.loops.map((l) => [l.id, l]));
 
-  /** "Para cada" do qual a origem é um campo de item, quando a ligação acontece dentro dele. */
+  /** The for-each node whose item field is the source, when the link is drawn inside it. */
   const drawingLoop = (source: FieldRef, target: { node: string; field?: string }): Loop | undefined => {
     const item = itemArray(source);
     if (!item) return undefined;
@@ -428,7 +428,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     const fromTransform = transforms.get(mapping.source.node);
     const toTransform = transforms.has(mapping.target.node);
     if (fromTransform || toTransform) {
-      // Ligações de e para transformações: a cor diz se a saída precisa de outra conversão.
+      // Links to and from transforms: the color tells whether the output needs another conversion.
       const from = fromTransform
         ? mapping.source.field === TRANSFORM_OUTPUT
           ? { node: mapping.source.node, handle: { id: TRANSFORM_OUTPUT, exact: true } }
@@ -498,7 +498,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
   return { nodes, edges, diagnostics };
 }
 
-/** Traduz uma origem desenhada a partir de um "Para cada" para o campo de item que ela representa. */
+/** Translates a source drawn from a for-each node into the item field it stands for. */
 export function sourceFromHandle(flow: Flow, node: string, handle: string): FieldRef {
   const loop = flow.loops.find((l) => l.id === node);
   return loop ? { node: loop.source.node, field: handle } : { node, field: handle };

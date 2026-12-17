@@ -22,8 +22,8 @@ function ids(rows: FieldRow[]): string[] {
   return rows.map((r) => `${'  '.repeat(r.depth)}${r.id}`);
 }
 
-describe('linhas de campos', () => {
-  it('mostra seções e o primeiro nível aberto, e o resto fechado', () => {
+describe('field rows', () => {
+  it('shows sections and the first level expanded, and the rest collapsed', () => {
     const rows = responseRows(features, op(features, 'listPets'), 'res', []);
     expect(ids(rows)).toEqual([
       'res:section:body',
@@ -37,7 +37,7 @@ describe('linhas de campos', () => {
     expect(rows.find((r) => r.id === 'res:body.tags')).toMatchObject({ typeLabel: 'map<string>', expandable: false });
   });
 
-  it('abre arrays mostrando os campos do item, e uniões mostrando as variantes', () => {
+  it('expands arrays showing the item fields, and unions showing the variants', () => {
     const rows = responseRows(features, op(features, 'listPets'), 'res', ['body.items', 'body.items[]<Dog>']);
     expect(ids(rows).slice(2, 10)).toEqual([
       '    res:body.items',
@@ -49,16 +49,16 @@ describe('linhas de campos', () => {
       '        res:body.items[]<Dog>.birthDate',
       '        res:body.items[]<Dog>.updatedAt',
     ]);
-    // Propriedades herdadas (BasePet) vêm antes das próprias (goodBoy, size).
+    // Inherited properties (BasePet) come before the own ones (goodBoy, size).
     expect(rows.map((r) => r.label)).toContain('goodBoy');
   });
 
-  it('esconde o conteúdo de uma seção fechada', () => {
+  it('hides the content of a collapsed section', () => {
     const rows = responseRows(features, op(features, 'listPets'), 'res', ['section:body']);
     expect(ids(rows)).toEqual(['res:section:body']);
   });
 
-  it('lista parâmetros por local e o corpo JSON da requisição', () => {
+  it('lists parameters by location and the JSON request body', () => {
     const rows = requestRows(features, op(features, 'createPet'), 'req', []);
     expect(rows[0]).toMatchObject({ kind: 'section', label: 'Corpo · application/json' });
     expect(rows[1]).toMatchObject({ id: 'req:body', typeLabel: 'Pet', expanded: true });
@@ -67,12 +67,12 @@ describe('linhas de campos', () => {
     expect(ids(trees)).toEqual(['req:section:path', '  req:path.treeId']);
   });
 
-  it('mostra headers da resposta de sucesso', () => {
+  it('shows the headers of the success response', () => {
     const rows = responseRows(features, op(features, 'createPet'), 'res', []);
     expect(rows.find((r) => r.id === 'res:header.Location')).toMatchObject({ typeLabel: 'string', required: false });
   });
 
-  it('avisa quando o corpo está num formato que a v1 não mapeia', () => {
+  it("warns when the body is in a format v1 doesn't map", () => {
     const model = loadApi(
       JSON.stringify({
         openapi: '3.0.3',
@@ -93,28 +93,28 @@ describe('linhas de campos', () => {
   });
 });
 
-describe('alça visível', () => {
+describe('visible handle', () => {
   const listPets = op(features, 'listPets');
 
-  it('prende a ligação ao ancestral aberto mais próximo', () => {
+  it('attaches the link to the nearest expanded ancestor', () => {
     const rows = responseRows(features, listPets, 'res', []);
     expect(visibleHandle(rows, 'res:body.items[]<Dog>.goodBoy')).toEqual({ id: 'res:body.items', exact: false });
     expect(visibleHandle(rows, 'res:body.page')).toEqual({ id: 'res:body.page', exact: true });
   });
 
-  it('usa a seção quando ela está fechada', () => {
+  it('uses the section when it is collapsed', () => {
     const rows = responseRows(features, listPets, 'res', ['section:body']);
     expect(visibleHandle(rows, 'res:body.page.total')).toEqual({ id: 'res:section:body', exact: false });
   });
 
-  it('não confunde nomes com o mesmo começo', () => {
+  it('does not mix up names with the same prefix', () => {
     const rows = responseRows(features, listPets, 'res', []);
     expect(visibleHandle(rows, 'res:body.pages')).toEqual({ id: 'res:body', exact: false });
   });
 });
 
-describe('contexto', () => {
-  it('expõe URI, data/hora e parâmetros de escopo do token', () => {
+describe('context', () => {
+  it('exposes the URI, date/time and token scope parameters', () => {
     const model = loadApi(
       JSON.stringify({
         openapi: '3.0.3',

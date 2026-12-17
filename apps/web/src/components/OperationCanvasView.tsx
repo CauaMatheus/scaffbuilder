@@ -24,7 +24,7 @@ import { FieldsNodeView } from './FieldsNodeView.tsx';
 import { LoopNodeView } from './LoopNodeView.tsx';
 import { TRANSFORM_HINTS, TransformNodeView } from './TransformNodeView.tsx';
 
-/** Tipo MIME usado ao arrastar uma operação da barra lateral para o canvas. */
+/** MIME type used when dragging an operation from the sidebar onto the canvas. */
 export const OPERATION_DRAG_TYPE = 'application/x-scaffbuilder-operation';
 
 const nodeTypes: NodeTypes = { fields: FieldsNodeView, loop: LoopNodeView, transform: TransformNodeView };
@@ -81,7 +81,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
   useEffect(() => setNodes((previous) => mergeNodes(previous, graph?.nodes ?? [])), [graph]);
   useEffect(() => setEdges((previous) => mergeEdges(previous, graph?.edges ?? [])), [graph]);
 
-  // Enquadra os nós uma vez, depois que eles foram medidos (antes disso o tamanho é desconhecido).
+  // Fits the nodes into view once, after they are measured (before that their size is unknown).
   useEffect(() => {
     if (!nodesInitialized || fitted.current) return;
     fitted.current = true;
@@ -118,7 +118,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
     [operationKey, store],
   );
 
-  /** Ao soltar uma chamada sobre um "Para cada", ela passa a rodar por item; ao tirá-la de lá, deixa de rodar. */
+  /** Dropping a call onto a for-each node makes it run per item; moving it out makes it stop. */
   const onNodeDragStop: OnNodeDrag<CanvasNode> = useCallback(
     (_, node) => {
       if (node.type !== 'fields' || node.data.role !== 'call') return;
@@ -138,10 +138,10 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
       const { source, target, sourceHandle, targetHandle } = connection;
       if (!sourceHandle || !targetHandle || sourceHandle.includes(':section:') || targetHandle.includes(':section:')) return false;
       if (sourceHandle === HANDLES.loopItems || targetHandle === HANDLES.loopSource) return false;
-      // A condição de uma chamada usa o campo de origem, não a saída de uma transformação.
+      // A call's guard uses the source field, not the output of a transform.
       if (targetHandle === HANDLES.guard && flow.transforms.some((t) => t.id === source)) return false;
       if (sourceHandle === HANDLES.loopResult) {
-        // O resultado de um "Para cada" só vai para um campo de lista.
+        // A for-each node's result only goes to a list field.
         return rowsOf(nodes.find((n) => n.id === target)).find((r) => r.id === targetHandle)?.type?.kind === 'array';
       }
       return !wouldCreateCycle(flow, sourceFromHandle(flow, source, sourceHandle).node, target);
@@ -182,7 +182,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
       event.preventDefault();
       const { apiId, operationId } = JSON.parse(raw) as { apiId: string; operationId: string };
       const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      // Solta dentro de um "Para cada" quando o ponto cai sobre ele.
+      // Drops inside a for-each node when the point falls on it.
       const loop = getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 }).find((n) => n.type === 'loop');
       if (loop) store.addCall(operationKey, apiId, operationId, { x: at.x - loop.position.x, y: at.y - loop.position.y }, loop.id);
       else store.addCall(operationKey, apiId, operationId, at);
@@ -192,7 +192,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
 
   const focusNode = useCallback((node: string) => void fitView({ nodes: [{ id: node }], duration: 300, maxZoom: 1 }), [fitView]);
 
-  /** Nova transformação no meio da área visível do canvas. */
+  /** New transform in the middle of the visible canvas area. */
   const addTransformAtCenter = useCallback(
     (fn: TransformFunction) => {
       const bounds = document.querySelector('.react-flow')?.getBoundingClientRect();
@@ -284,7 +284,7 @@ const SEVERITY_STYLE = {
 const SEVERITY_LABEL = { error: 'erro', warning: 'aviso', info: 'nota' } as const;
 
 function ProblemsPanel({ diagnostics, onFocus }: { diagnostics: FlowDiagnostic[]; onFocus: (node: string) => void }) {
-  // Começa fechado para não cobrir os nós; o resumo já mostra quantos problemas há.
+  // Starts collapsed so it doesn't cover the nodes; the summary already shows the problem count.
   const [open, setOpen] = useState(false);
   if (diagnostics.length === 0) {
     return (
