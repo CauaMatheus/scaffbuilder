@@ -205,7 +205,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
 
   if (!graph) return null;
 
-  const counts = { ok: 0, conversion: 0, object: 0 };
+  const counts = { ok: 0, conversion: 0, transform: 0, object: 0 };
   for (const edge of graph.edges) if (edge.data?.compatibility) counts[edge.data.compatibility]++;
 
   return (
@@ -230,6 +230,7 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
         <div className="mb-1 font-medium">Ligações</div>
         <Legend className="bg-slate-600" label={`${COMPATIBILITY_LABELS.ok} (${counts.ok})`} />
         <Legend className="border-t-2 border-dashed border-amber-600" label={`${COMPATIBILITY_LABELS.conversion} (${counts.conversion})`} />
+        <Legend className="border-t-2 border-dashed border-rose-600" label={`${COMPATIBILITY_LABELS.transform} (${counts.transform})`} />
         <Legend className="bg-violet-600" label={`${COMPATIBILITY_LABELS.object} (${counts.object})`} />
         <Legend className="border-t-2 border-dashed border-violet-600" label="Lista do “Para cada”" />
         <Legend className="border-t-2 border-dotted border-amber-600" label="Condição" />

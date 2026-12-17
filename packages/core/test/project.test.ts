@@ -210,9 +210,13 @@ const str = (format?: string) => ({ kind: 'primitive' as const, type: 'string' a
 describe('compatibilidade de tipos', () => {
   it.each([
     ['mesmo primitivo', end(str()), end(str()), 'ok'],
-    ['formato só de um lado', end(str('uuid')), end(str()), 'ok'],
-    ['formatos diferentes', end(str('date-time')), end(str('date')), 'conversion'],
-    ['inteiro para número', end({ kind: 'primitive', type: 'integer' }), end({ kind: 'primitive', type: 'number' }), 'ok'],
+    ['texto com formato que continua texto', end(str('double')), end(str()), 'ok'],
+    ['UUID para texto', end(str('uuid')), end(str()), 'conversion'],
+    ['texto para número', end(str()), end({ kind: 'primitive', type: 'integer' }), 'conversion'],
+    ['data/hora para data', end(str('date-time')), end(str('date')), 'conversion'],
+    ['data para data/hora', end(str('date')), end(str('date-time')), 'transform'],
+    ['booleano para número', end({ kind: 'primitive', type: 'boolean' }), end({ kind: 'primitive', type: 'number' }), 'transform'],
+    ['inteiro para número', end({ kind: 'primitive', type: 'integer' }), end({ kind: 'primitive', type: 'number' }), 'conversion'],
     ['número para texto', end({ kind: 'primitive', type: 'number' }), end(str()), 'conversion'],
     ['mesmo tipo nomeado da mesma API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }), 'ok'],
     ['mesmo nome em outra API', end({ kind: 'named', name: 'Money' }), end({ kind: 'named', name: 'Money' }, 'b'), 'object'],
@@ -226,7 +230,9 @@ describe('compatibilidade de tipos', () => {
       end({ kind: 'array', items: { kind: 'named', name: 'Other' } }),
       'object',
     ],
-    ['qualquer coisa', end({ kind: 'any' }), end(str()), 'conversion'],
+    ['texto para enum', end(str()), end({ kind: 'named', name: 'Status' }), 'conversion'],
+    ['objeto para texto', end({ kind: 'named', name: 'Money' }), end(str()), 'transform'],
+    ['qualquer coisa', end({ kind: 'any' }), end(str()), 'transform'],
   ] as const)('%s', (_, source, target, expected) => {
     expect(compatibility(source, target)).toBe(expected);
   });

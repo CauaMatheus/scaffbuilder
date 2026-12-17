@@ -162,29 +162,33 @@ describe('parâmetros do resource (D49)', () => {
 function chainedTransforms(): Scenario {
   const scenario = resumoScenario();
   let flow = scenario.project.flows.listarLancamentosDaConta!;
-  flow = addTransform(flow, 'convert', { x: 0, y: 0 }).flow; // transform-1
-  flow = updateTransform(flow, 'transform-1', { to: 'integer' });
-  flow = addTransform(flow, 'formatNumber', { x: 0, y: 0 }).flow; // transform-2
-  flow = updateTransform(flow, 'transform-2', { decimals: 0, rounding: 'HALF_UP' });
+  flow = addTransform(flow, 'formatNumber', { x: 0, y: 0 }).flow; // transform-1
+  flow = updateTransform(flow, 'transform-1', { decimals: 0, rounding: 'HALF_UP' });
   flow = connect(flow, { node: 'call-1', field: 'res:body.lancamentos[].descricao' }, { node: 'transform-1', field: 'in:valor' });
-  flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'transform-2', field: 'in:valor' });
-  flow = connect(flow, { node: 'transform-2', field: 'out:valor' }, { node: 'output', field: 'res:body.itens[].descricao' });
+  flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'output', field: 'res:body.itens[].descricao' });
   scenario.project.flows.listarLancamentosDaConta = flow;
   return scenario;
 }
 
 describe('transformações (D10, D42)', () => {
-  it('encadeia transformações e manda a falha de conversão para a tabela de erros da secundária', () => {
+  it('manda a falha de leitura de um dado da secundária para a tabela de erros dela', () => {
     const result = generate(chainedTransforms());
     expect(result.blocked).toBe(false);
     expect(file(result, '/mapper/ResumoMapper.java')).toContain(
-      'Transforms.formatNumber(Nulls.get(Transforms.convert(Nulls.get(item, v -> v.descricao()), t -> Integer.valueOf(t.trim()), CoreBancarioErrors::failure), t -> BigDecimal.valueOf(t)), 0, RoundingMode.HALF_UP)',
+      'Transforms.formatNumber(Transforms.convert(Nulls.get(item, v -> v.descricao()), t -> new BigDecimal(t.trim()), CoreBancarioErrors::failure), 0, RoundingMode.HALF_UP)',
     );
+  });
+
+  it('converte na ligação quando os tipos são diferentes, com a falha indo para quem mandou o dado (D45)', () => {
+    const mapper = file(generate(casosScenario()), '/mapper/CasosMapper.java');
+    expect(mapper).toContain('Transforms.convert(Nulls.get(body, v -> v.texto()), t -> Integer.valueOf(t.trim()), ApiException::invalidInput)');
   });
 
   it('bloqueia código livre escrito em outra linguagem (D10)', () => {
     const scenario = casosScenario();
-    scenario.project.flows.criarCaso = updateTransform(scenario.project.flows.criarCaso!, 'transform-9', { language: 'kotlin' });
+    const flow = scenario.project.flows.criarCaso!;
+    const code = flow.transforms.find((t) => t.fn === 'code')!.id;
+    scenario.project.flows.criarCaso = updateTransform(flow, code, { language: 'kotlin' });
     const result = generate(scenario);
     expect(result.blocked).toBe(true);
     expect(result.diagnostics.map((d) => d.code)).toContain('java-transform-language');

@@ -1,7 +1,7 @@
 // Código Java das transformações (D10) e da tabela de valores de enum (D42). Cada nó é uma função
-// pura: a expressão sai onde a saída é usada, no escopo de quem usa. As que podem falhar (texto
-// para número, data, UUID…) transformam a falha no erro de quem mandou o dado: a tabela de erros
-// da secundária (D23) ou 400, para a entrada da principal.
+// pura: a expressão sai onde a saída é usada, no escopo de quem usa. Ler um número de um texto
+// (em "Formatar número") pode falhar, e a falha vira erro de quem mandou o dado, como nas
+// conversões das ligações (D45).
 
 import {
   analyzeTransforms,
@@ -38,44 +38,6 @@ export function transformAnalysis(x: Expressions): Map<string, TransformAnalysis
   return analysis;
 }
 
-/** Conversões que podem falhar, do tipo Java de origem para o de destino; `t` é o valor. */
-function failingConversion(x: Expressions, from: string, to: string, target: TypeRef, targetApi: ApiInfo): string | undefined {
-  const f = x.file;
-  const big = () => f.use('java.math.BigDecimal');
-  if (from === 'String') {
-    switch (to) {
-      case 'Integer':
-        return 'Integer.valueOf(t.trim())';
-      case 'Long':
-        return 'Long.valueOf(t.trim())';
-      case 'Double':
-        return 'Double.valueOf(t.trim())';
-      case 'Float':
-        return 'Float.valueOf(t.trim())';
-      case 'BigDecimal':
-        return `new ${big()}(t.trim())`;
-      case 'Boolean':
-        return `${f.use(x.ctx.shared('Transforms').fqn)}.parseBoolean(t)`;
-      case 'LocalDate':
-        return `${f.use('java.time.LocalDate')}.parse(t.trim())`;
-      case 'LocalDateTime':
-        return `${f.use(x.ctx.shared('UtcDateTime').fqn)}.parse(t.trim())`;
-      case 'UUID':
-        return `${f.use('java.util.UUID')}.fromString(t.trim())`;
-    }
-    const dto = target.kind === 'named' ? targetApi.dtos.get(target.name) : undefined;
-    if (dto?.form === 'enum') return `${f.use(dto.ref.fqn)}.fromValue(t)`;
-    return undefined;
-  }
-  const narrowing: Record<string, Record<string, string>> = {
-    BigDecimal: { Integer: 't.intValueExact()', Long: 't.longValueExact()', Double: 't.doubleValue()', Float: 't.floatValue()' },
-    Long: { Integer: 'Math.toIntExact(t)' },
-    Double: { Integer: `${big()}.valueOf(t).intValueExact()`, Long: `${big()}.valueOf(t).longValueExact()`, Float: 't.floatValue()' },
-    Float: { Integer: `new ${big()}(t.toString()).intValueExact()`, Long: `new ${big()}(t.toString()).longValueExact()` },
-  };
-  return narrowing[from]?.[to];
-}
-
 /** Valor da spec (texto) como literal Java do tipo do destino. */
 function literal(x: Expressions, raw: string, type: TypeRef, api: ApiInfo): string {
   const f = x.file;
@@ -105,14 +67,6 @@ function literal(x: Expressions, raw: string, type: TypeRef, api: ApiInfo): stri
     default:
       return stringLiteral(raw);
   }
-}
-
-/** Quem responde por um dado inválido: a secundária de onde ele veio, ou 400 para a entrada da principal. */
-function failureFor(x: Expressions, analysis: TransformAnalysis): string {
-  const origin = analysis.effectiveSources[0];
-  const call = origin ? x.endpoint.calls.find((c) => c.id === origin.node) : undefined;
-  const client = call ? x.ctx.client(call.apiId) : undefined;
-  return client ? `${x.file.use(client.errors.fqn)}::failure` : `${x.file.use(x.ctx.shared('ApiException').fqn)}::invalidInput`;
 }
 
 /** Método estático no mapper do grupo, para tabelas de valores e código livre. */
@@ -146,21 +100,13 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
   };
   const key = (v: Value) => x.typeKey(v.api, v.type, v.param ?? false);
   const asString = (v: Value) => x.convert(v, { kind: 'primitive', type: 'string' }, x.ctx.principal, at);
+  const origin = analysis.effectiveSources[0]?.node;
   const result = (expr: string, typed: TypedValue | undefined, api: ApiInfo | undefined): Value | string =>
-    typed && api ? { expr, type: typed.type, api } : x.todo(`a saída de ${id} não tem tipo`, where);
+    typed && api ? { expr, type: typed.type, api, ...(origin ? { origin } : {}) } : x.todo(`a saída de ${id} não tem tipo`, where);
   const string: TypedValue = { apiId: x.ctx.principal.apiId, model: x.ctx.principal.model, type: { kind: 'primitive', type: 'string' } };
   const value = input('valor');
 
   switch (t.fn) {
-    case 'convert': {
-      if (!value || !out || !outApi) return x.todo(`${id} sem entrada ou sem tipo de saída`, where);
-      const from = key(value);
-      const to = x.typeKey(outApi, out.type);
-      if (from === to) return { ...value, param: false, type: out.type, api: outApi };
-      const conversion = failingConversion(x, from, to, out.type, outApi);
-      if (conversion) return result(`${transforms()}.convert(${value.expr}, t -> ${conversion}, ${failureFor(x, analysis)})`, out, outApi);
-      return result(x.convert(value, out.type, outApi, at), out, outApi);
-    }
     case 'formatNumber': {
       if (!value) return x.todo(`${id} sem entrada`, where);
       const big = f.use('java.math.BigDecimal');
@@ -169,7 +115,7 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
         from === 'BigDecimal'
           ? value.expr
           : from === 'String'
-            ? `${transforms()}.convert(${value.expr}, t -> new ${big}(t.trim()), ${failureFor(x, analysis)})`
+            ? x.fallible(value, `new ${big}(t.trim())`)
             : `${x.nulls}.get(${value.expr}, t -> ${from === 'Float' ? `new ${big}(t.toString())` : `${big}.valueOf(t)`})`;
       const rounding = `${f.use('java.math.RoundingMode')}.${t.rounding ?? 'HALF_EVEN'}`;
       return result(`${transforms()}.formatNumber(${decimal}, ${t.decimals ?? 2}, ${rounding})`, string, x.ctx.principal);
@@ -178,9 +124,7 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
       if (!value) return x.todo(`${id} sem entrada`, where);
       // Data/hora de parâmetro chega como texto (D24): é lida antes de formatar.
       const temporal =
-        key(value) === 'String'
-          ? `${transforms()}.convert(${value.expr}, t -> ${f.use(x.ctx.shared('UtcDateTime').fqn)}.parse(t.trim()), ${failureFor(x, analysis)})`
-          : value.expr;
+        key(value) === 'String' ? x.fallible(value, `${f.use(x.ctx.shared('UtcDateTime').fqn)}.parse(t.trim())`) : value.expr;
       return result(`${transforms()}.formatDate(${temporal}, ${stringLiteral(t.pattern ?? 'dd/MM/yyyy')})`, string, x.ctx.principal);
     }
     case 'concat': {

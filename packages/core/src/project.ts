@@ -72,13 +72,12 @@ export interface Mapping {
   target: FieldRef;
 }
 
-/** Funções do catálogo de transformações (D10) e a tabela de valores de enum (D42). */
-export const TRANSFORM_FUNCTIONS = ['convert', 'formatNumber', 'formatDate', 'concat', 'constant', 'default', 'coalesce', 'enumTable', 'code'] as const;
+/**
+ * Funções do catálogo de transformações (D10) e a tabela de valores de enum (D42). Converter um
+ * tipo em outro não é uma função: a própria ligação converte (D45).
+ */
+export const TRANSFORM_FUNCTIONS = ['formatNumber', 'formatDate', 'concat', 'constant', 'default', 'coalesce', 'enumTable', 'code'] as const;
 export type TransformFunction = (typeof TRANSFORM_FUNCTIONS)[number];
-
-/** Tipos para os quais "Converter" sabe converter quando a saída não vai direto para um campo. */
-export const CONVERT_TARGETS = ['string', 'integer', 'int64', 'number', 'boolean', 'date', 'date-time', 'uuid'] as const;
-export type ConvertTarget = (typeof CONVERT_TARGETS)[number];
 
 export const ROUNDING_MODES = ['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP', 'FLOOR', 'CEILING'] as const;
 export type RoundingMode = (typeof ROUNDING_MODES)[number];
@@ -92,8 +91,6 @@ export interface Transform {
   fn: TransformFunction;
   /** Nomes das entradas de "Concatenar", "Primeiro não nulo" e "Código livre"; as outras funções têm entradas fixas. */
   inputs?: string[];
-  /** "Converter": tipo de destino quando a saída não vai direto para um campo. */
-  to?: ConvertTarget;
   /** "Formatar número": casas decimais e arredondamento. */
   decimals?: number;
   rounding?: RoundingMode;
@@ -308,7 +305,14 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
       });
     } else dropped++;
   }
+  // "Converter" saiu do catálogo (2026-12-17): a ligação converte sozinha (D45). Quem passava por
+  // ele passa a ligar a origem direto aos destinos.
+  const converters = new Set<string>();
   for (const transform of Array.isArray(raw.transforms) ? raw.transforms : []) {
+    if (isRecord(transform) && transform.fn === 'convert' && typeof transform.id === 'string') {
+      converters.add(transform.id);
+      continue;
+    }
     const normalized = normalizeTransform(transform);
     if (normalized) flow.transforms.push(normalized);
     else dropped++;
@@ -320,9 +324,20 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
       flow.mappings.push({ id: mappingId(source, target), source, target });
     } else dropped++;
   }
+  if (converters.size > 0) {
+    const replaced: Mapping[] = [];
+    for (const id of converters) {
+      const source = flow.mappings.find((m) => m.target.node === id)?.source;
+      for (const m of flow.mappings) {
+        if (m.source.node === id && source) replaced.push({ id: mappingId(source, m.target), source, target: m.target });
+      }
+    }
+    flow.mappings = [...flow.mappings.filter((m) => !converters.has(m.source.node) && !converters.has(m.target.node)), ...replaced];
+    warnings.push(`Fluxo ${key}: ${converters.size} transformação(ões) "Converter" viraram ligações diretas; a ligação já converte sozinha.`);
+  }
   const layout = isRecord(raw.layout) ? raw.layout : {};
   for (const [node, position] of Object.entries(isRecord(layout.positions) ? layout.positions : {})) {
-    if (isXY(position)) flow.layout.positions[node] = { x: position.x, y: position.y };
+    if (isXY(position) && !converters.has(node)) flow.layout.positions[node] = { x: position.x, y: position.y };
   }
   for (const [node, paths] of Object.entries(isRecord(layout.toggled) ? layout.toggled : {})) {
     if (Array.isArray(paths)) flow.layout.toggled[node] = paths.filter((p): p is string => typeof p === 'string');
@@ -356,7 +371,6 @@ function normalizeTransform(raw: unknown): Transform | undefined {
     id: raw.id,
     fn: raw.fn as TransformFunction,
     ...(Array.isArray(raw.inputs) ? { inputs: raw.inputs.filter((i): i is string => typeof i === 'string') } : {}),
-    ...(CONVERT_TARGETS.includes(raw.to as ConvertTarget) ? { to: raw.to as ConvertTarget } : {}),
     ...(typeof raw.decimals === 'number' && Number.isInteger(raw.decimals) ? { decimals: raw.decimals } : {}),
     ...(ROUNDING_MODES.includes(raw.rounding as RoundingMode) ? { rounding: raw.rounding as RoundingMode } : {}),
     ...text('pattern'),

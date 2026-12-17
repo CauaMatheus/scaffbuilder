@@ -408,6 +408,13 @@ export class JavaContext {
     return classRef(this.sharedPkg, name);
   }
 
+  /** Classes de `shared` geradas só quando algum código as usa (as partes rodam antes do projeto). */
+  readonly usedShared = new Set<SharedClass>();
+
+  useShared(name: SharedClass): void {
+    this.usedShared.add(name);
+  }
+
   api(apiId: string): ApiInfo | undefined {
     return apiId === this.principal.apiId ? this.principal : this.clients.find((c) => c.apiId === apiId);
   }

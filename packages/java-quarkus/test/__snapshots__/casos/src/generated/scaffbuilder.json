@@ -42,10 +42,6 @@
           "transform-8": {
             "x": 520,
             "y": 1860
-          },
-          "transform-9": {
-            "x": 520,
-            "y": 2120
           }
         },
         "sizes": {},
@@ -142,21 +138,10 @@
           }
         },
         {
-          "id": "input|req:body.texto->transform-1|in:valor",
+          "id": "input|req:body.texto->output|res:body.transformacoes.convertido",
           "source": {
             "field": "req:body.texto",
             "node": "input"
-          },
-          "target": {
-            "field": "in:valor",
-            "node": "transform-1"
-          }
-        },
-        {
-          "id": "transform-1|out:valor->output|res:body.transformacoes.convertido",
-          "source": {
-            "field": "out:valor",
-            "node": "transform-1"
           },
           "target": {
             "field": "res:body.transformacoes.convertido",
@@ -164,21 +149,21 @@
           }
         },
         {
-          "id": "input|req:body.x-valor->transform-2|in:valor",
+          "id": "input|req:body.x-valor->transform-1|in:valor",
           "source": {
             "field": "req:body.x-valor",
             "node": "input"
           },
           "target": {
             "field": "in:valor",
-            "node": "transform-2"
+            "node": "transform-1"
           }
         },
         {
-          "id": "transform-2|out:valor->output|res:body.transformacoes.numero",
+          "id": "transform-1|out:valor->output|res:body.transformacoes.numero",
           "source": {
             "field": "out:valor",
-            "node": "transform-2"
+            "node": "transform-1"
           },
           "target": {
             "field": "res:body.transformacoes.numero",
@@ -186,21 +171,21 @@
           }
         },
         {
-          "id": "input|req:body.quando->transform-3|in:valor",
+          "id": "input|req:body.quando->transform-2|in:valor",
           "source": {
             "field": "req:body.quando",
             "node": "input"
           },
           "target": {
             "field": "in:valor",
-            "node": "transform-3"
+            "node": "transform-2"
           }
         },
         {
-          "id": "transform-3|out:valor->output|res:body.transformacoes.data",
+          "id": "transform-2|out:valor->output|res:body.transformacoes.data",
           "source": {
             "field": "out:valor",
-            "node": "transform-3"
+            "node": "transform-2"
           },
           "target": {
             "field": "res:body.transformacoes.data",
@@ -208,32 +193,32 @@
           }
         },
         {
-          "id": "input|req:body.class->transform-4|in:1",
+          "id": "input|req:body.class->transform-3|in:1",
           "source": {
             "field": "req:body.class",
             "node": "input"
           },
           "target": {
             "field": "in:1",
-            "node": "transform-4"
+            "node": "transform-3"
           }
         },
         {
-          "id": "input|req:body.codigo->transform-4|in:2",
+          "id": "input|req:body.codigo->transform-3|in:2",
           "source": {
             "field": "req:body.codigo",
             "node": "input"
           },
           "target": {
             "field": "in:2",
-            "node": "transform-4"
+            "node": "transform-3"
           }
         },
         {
-          "id": "transform-4|out:valor->output|res:body.transformacoes.juntos",
+          "id": "transform-3|out:valor->output|res:body.transformacoes.juntos",
           "source": {
             "field": "out:valor",
-            "node": "transform-4"
+            "node": "transform-3"
           },
           "target": {
             "field": "res:body.transformacoes.juntos",
@@ -241,10 +226,10 @@
           }
         },
         {
-          "id": "transform-5|out:valor->output|res:body.transformacoes.versao",
+          "id": "transform-4|out:valor->output|res:body.transformacoes.versao",
           "source": {
             "field": "out:valor",
-            "node": "transform-5"
+            "node": "transform-4"
           },
           "target": {
             "field": "res:body.transformacoes.versao",
@@ -252,21 +237,21 @@
           }
         },
         {
-          "id": "input|req:body.livre->transform-6|in:valor",
+          "id": "input|req:body.livre->transform-5|in:valor",
           "source": {
             "field": "req:body.livre",
             "node": "input"
           },
           "target": {
             "field": "in:valor",
-            "node": "transform-6"
+            "node": "transform-5"
           }
         },
         {
-          "id": "transform-6|out:valor->output|res:body.transformacoes.comPadrao",
+          "id": "transform-5|out:valor->output|res:body.transformacoes.comPadrao",
           "source": {
             "field": "out:valor",
-            "node": "transform-6"
+            "node": "transform-5"
           },
           "target": {
             "field": "res:body.transformacoes.comPadrao",
@@ -274,32 +259,32 @@
           }
         },
         {
-          "id": "input|req:body.livre->transform-7|in:1",
+          "id": "input|req:body.livre->transform-6|in:1",
           "source": {
             "field": "req:body.livre",
             "node": "input"
           },
           "target": {
             "field": "in:1",
-            "node": "transform-7"
+            "node": "transform-6"
           }
         },
         {
-          "id": "input|req:body.class->transform-7|in:2",
+          "id": "input|req:body.class->transform-6|in:2",
           "source": {
             "field": "req:body.class",
             "node": "input"
           },
           "target": {
             "field": "in:2",
-            "node": "transform-7"
+            "node": "transform-6"
           }
         },
         {
-          "id": "transform-7|out:valor->output|res:body.transformacoes.primeiro",
+          "id": "transform-6|out:valor->output|res:body.transformacoes.primeiro",
           "source": {
             "field": "out:valor",
-            "node": "transform-7"
+            "node": "transform-6"
           },
           "target": {
             "field": "res:body.transformacoes.primeiro",
@@ -307,21 +292,21 @@
           }
         },
         {
-          "id": "input|req:body.resposta->transform-8|in:valor",
+          "id": "input|req:body.resposta->transform-7|in:valor",
           "source": {
             "field": "req:body.resposta",
             "node": "input"
           },
           "target": {
             "field": "in:valor",
-            "node": "transform-8"
+            "node": "transform-7"
           }
         },
         {
-          "id": "transform-8|out:valor->output|res:body.transformacoes.situacao",
+          "id": "transform-7|out:valor->output|res:body.transformacoes.situacao",
           "source": {
             "field": "out:valor",
-            "node": "transform-8"
+            "node": "transform-7"
           },
           "target": {
             "field": "res:body.transformacoes.situacao",
@@ -329,21 +314,21 @@
           }
         },
         {
-          "id": "input|req:body.default->transform-9|in:valor",
+          "id": "input|req:body.default->transform-8|in:valor",
           "source": {
             "field": "req:body.default",
             "node": "input"
           },
           "target": {
             "field": "in:valor",
-            "node": "transform-9"
+            "node": "transform-8"
           }
         },
         {
-          "id": "transform-9|out:valor->output|res:body.transformacoes.dobro",
+          "id": "transform-8|out:valor->output|res:body.transformacoes.dobro",
           "source": {
             "field": "out:valor",
-            "node": "transform-9"
+            "node": "transform-8"
           },
           "target": {
             "field": "res:body.transformacoes.dobro",
@@ -353,27 +338,23 @@
       ],
       "nextCall": 1,
       "nextLoop": 1,
-      "nextTransform": 10,
+      "nextTransform": 9,
       "streamingOff": [],
       "transforms": [
         {
-          "fn": "convert",
-          "id": "transform-1"
-        },
-        {
           "decimals": 2,
           "fn": "formatNumber",
-          "id": "transform-2",
+          "id": "transform-1",
           "rounding": "HALF_EVEN"
         },
         {
           "fn": "formatDate",
-          "id": "transform-3",
+          "id": "transform-2",
           "pattern": "dd/MM/yyyy HH:mm"
         },
         {
           "fn": "concat",
-          "id": "transform-4",
+          "id": "transform-3",
           "inputs": [
             "1",
             "2"
@@ -382,17 +363,17 @@
         },
         {
           "fn": "constant",
-          "id": "transform-5",
+          "id": "transform-4",
           "value": "v1"
         },
         {
           "fn": "default",
-          "id": "transform-6",
+          "id": "transform-5",
           "value": "vazio"
         },
         {
           "fn": "coalesce",
-          "id": "transform-7",
+          "id": "transform-6",
           "inputs": [
             "1",
             "2"
@@ -400,7 +381,7 @@
         },
         {
           "fn": "enumTable",
-          "id": "transform-8",
+          "id": "transform-7",
           "table": {
             "1 dia": "UM_DIA",
             "não": "NAO",
@@ -410,7 +391,7 @@
         {
           "code": "return valor == null ? null : valor * 2;",
           "fn": "code",
-          "id": "transform-9",
+          "id": "transform-8",
           "inputs": [
             "valor"
           ],

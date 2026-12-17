@@ -29,6 +29,11 @@ body {
   stroke-dasharray: 6 4;
 }
 
+.react-flow__edge.mapping-transform .react-flow__edge-path {
+  stroke: #e11d48;
+  stroke-dasharray: 3 3;
+}
+
 .react-flow__edge.mapping-object .react-flow__edge-path {
   stroke: #7c3aed;
 }

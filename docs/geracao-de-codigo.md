@@ -22,7 +22,9 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
 - listas da resposta que vêm item a item de uma secundária saem com streaming (D30): 300 mil
   itens passam com heap de 48 MB, onde a lista em memória estoura;
 - transformações (D10) e tabela de valores de enum (D42) no núcleo, na geração e na tela: as
-  nove funções do catálogo rodaram no cenário Casos difíceis.
+  funções do catálogo rodaram no cenário Casos difíceis;
+- a ligação converte sozinha entre tipos diferentes (D45), inclusive lendo números, datas e
+  enums de texto; um valor que não serve vira erro de quem mandou o dado.
 
 ## Mapa do código
 

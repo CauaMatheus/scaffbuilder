@@ -9,7 +9,7 @@
 // Além dos diagnósticos, a análise devolve como cada lista de destino é formada (de qual lista
 // de origem vêm os itens, D8/D9) e se ela pode usar streaming (D30).
 
-import { compatibility } from './compat.ts';
+import { compatibility, conversionMayFail } from './compat.ts';
 import type { Severity } from './diagnostics.ts';
 import {
   childrenOf,
@@ -23,7 +23,7 @@ import {
   type FieldSide,
 } from './fields.ts';
 import { callsInCycles, nodeRole, SOURCE_SIDES, TARGET_SIDES, type NodeRole } from './flow.ts';
-import { analyzeTransforms, TRANSFORM_LABELS, TRANSFORM_OUTPUT, transformPorts, transformsInCycles, type TypedValue } from './transforms.ts';
+import { analyzeTransforms, describeType, TRANSFORM_LABELS, TRANSFORM_OUTPUT, transformPorts, transformsInCycles, type TypedValue } from './transforms.ts';
 import type { ApiModel, OperationModel, TypeRef } from './model.ts';
 import { fieldKey, FIXED_NODES, type FieldRef, type Flow, type Guard, type Loop, type ProjectApi, type ProjectFile } from './project.ts';
 
@@ -54,6 +54,7 @@ export type FlowDiagnosticCode =
   | 'mapping-field-missing'
   | 'mapping-target-duplicate'
   | 'mapping-needs-conversion'
+  | 'mapping-converted'
   | 'mapping-whole-object'
   | 'mapping-maybe-null'
   | 'target-required-unmapped'
@@ -150,7 +151,11 @@ function describeNode(endpoint: Endpoint): string {
 }
 
 /** Funções cuja saída tem o tipo do campo que a recebe: a ligação de saída não precisa de conversão. */
-const TARGET_TYPED = new Set(['convert', 'constant', 'enumTable', 'code']);
+const TARGET_TYPED = new Set(['constant', 'enumTable', 'code']);
+
+function namedEnum(value: TypedValue): boolean {
+  return value.type.kind === 'named' && namedKind(value.model, value.type)?.kind === 'enum';
+}
 
 function namedKind(model: ApiModel, type: TypeRef) {
   return type.kind === 'named' ? model.types.find((t) => t.name === type.name) : undefined;
@@ -436,8 +441,11 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     const from = analysis ? (TARGET_TYPED.has(analysis.transform.fn) ? undefined : analysis.output) : { model: source!.endpoint!.model, apiId: source!.endpoint!.apiId, type: source!.field!.type };
     if (!from) continue;
     const compat = compatibility(from, { model: target!.endpoint!.model, apiId: target!.endpoint!.apiId, type: target!.field!.type });
-    if (compat === 'conversion') {
-      add('warning', 'mapping-needs-conversion', `${mapping.source.field} → ${mapping.target.field} precisa de conversão.`, ref);
+    const to = { model: target!.endpoint!.model, apiId: target!.endpoint!.apiId, type: target!.field!.type };
+    if (compat === 'transform') {
+      add('warning', 'mapping-needs-conversion', `${mapping.source.field} → ${mapping.target.field} não converte sozinha (${describeType(from)} para ${describeType(to)}): use uma transformação${namedEnum(from) && namedEnum(to) ? ', a tabela de valores (D42)' : ''}. Sem ela, o campo sai nulo com TODO.`, ref);
+    } else if (compat === 'conversion' && conversionMayFail(from, to)) {
+      add('info', 'mapping-converted', `${mapping.source.field} → ${mapping.target.field} converte ${describeType(from)} em ${describeType(to)}; se o valor não servir, é erro de quem mandou o dado.`, ref);
     } else if (compat === 'object') {
       add('info', 'mapping-whole-object', `${mapping.source.field} → ${mapping.target.field} liga objetos ou listas inteiras.`, ref);
     }

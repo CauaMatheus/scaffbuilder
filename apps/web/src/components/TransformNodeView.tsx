@@ -1,4 +1,4 @@
-import { CONVERT_TARGETS, isPortName, ROUNDING_MODES, TRANSFORM_OUTPUT, type ConvertTarget, type RoundingMode, type Transform } from '@scaffbuilder/core';
+import { isPortName, ROUNDING_MODES, TRANSFORM_OUTPUT, type RoundingMode, type Transform } from '@scaffbuilder/core';
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react';
 import { useEffect, type ReactNode } from 'react';
 import type { TransformNode } from '../canvas/flow.ts';
@@ -6,7 +6,6 @@ import { useFlows } from '../state/flows.ts';
 
 /** O que cada função faz, para o menu e para a dica do nó (D10, D42). */
 export const TRANSFORM_HINTS: Record<Transform['fn'], string> = {
-  convert: 'Texto para número, data, data/hora, UUID, booleano ou enum. Se o valor não servir, a resposta é erro de quem mandou o dado.',
   formatNumber: 'Número (ou texto com número) com casas decimais fixas.',
   formatDate: 'Data ou data/hora (em UTC) num padrão, como dd/MM/yyyy.',
   concat: 'Junta textos com um separador; entradas vazias são puladas.',
@@ -15,17 +14,6 @@ export const TRANSFORM_HINTS: Record<Transform['fn'], string> = {
   coalesce: 'O primeiro valor que não é vazio.',
   enumTable: 'Troca cada valor de um enum pelo de outro enum. Precisa cobrir todos os valores de origem (D42).',
   code: 'Trecho Java com as entradas como parâmetros; ele é o corpo de um método e só é verificado ao compilar o projeto gerado.',
-};
-
-const CONVERT_LABELS: Record<ConvertTarget, string> = {
-  string: 'texto',
-  integer: 'inteiro',
-  int64: 'inteiro longo',
-  number: 'número decimal',
-  boolean: 'booleano',
-  date: 'data',
-  'date-time': 'data/hora',
-  uuid: 'UUID',
 };
 
 const ROUNDING_LABELS: Record<RoundingMode, string> = {
@@ -146,24 +134,6 @@ function Editor({
   setInputs: (inputs: string[], renamed?: Record<string, string>) => void;
 }) {
   switch (t.fn) {
-    case 'convert':
-      return (
-        <Field label="Para">
-          <select
-            className={input}
-            aria-label="Tipo de destino"
-            value={t.to ?? ''}
-            onChange={(e) => update({ to: (e.currentTarget.value || undefined) as ConvertTarget | undefined })}
-          >
-            <option value="">o tipo do campo de destino</option>
-            {CONVERT_TARGETS.map((target) => (
-              <option key={target} value={target}>
-                {CONVERT_LABELS[target]}
-              </option>
-            ))}
-          </select>
-        </Field>
-      );
     case 'formatNumber':
       return (
         <>

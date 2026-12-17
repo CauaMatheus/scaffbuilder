@@ -2,16 +2,16 @@
 // os tipos que entram e saem e o que cada função exige. A validação do fluxo e as Factories usam
 // esta análise; o código de cada função fica com a Factory.
 
+import { compatibility } from './compat.ts';
 import type { Severity } from './diagnostics.ts';
 import { splitFieldId } from './fields.ts';
 import type { ApiModel, EnumType, TypeRef } from './model.ts';
-import type { ConvertTarget, FieldRef, Flow, Transform, TransformFunction } from './project.ts';
+import type { FieldRef, Flow, Transform, TransformFunction } from './project.ts';
 
 /** Campo de saída de todo nó de transformação. */
 export const TRANSFORM_OUTPUT = 'out:valor';
 
 export const TRANSFORM_LABELS: Record<TransformFunction, string> = {
-  convert: 'Converter',
   formatNumber: 'Formatar número',
   formatDate: 'Formatar data',
   concat: 'Concatenar',
@@ -100,17 +100,6 @@ function primitive(type: 'string' | 'integer' | 'number' | 'boolean', format?: s
   return { kind: 'primitive', type, ...(format ? { format } : {}) };
 }
 
-const CONVERT_TARGET_TYPES: Record<ConvertTarget, TypeRef> = {
-  string: primitive('string'),
-  integer: primitive('integer', 'int32'),
-  int64: primitive('integer', 'int64'),
-  number: primitive('number'),
-  boolean: primitive('boolean'),
-  date: primitive('string', 'date'),
-  'date-time': primitive('string', 'date-time'),
-  uuid: primitive('string', 'uuid'),
-};
-
 function enumOf(value: TypedValue | undefined): EnumType | undefined {
   if (value?.type.kind !== 'named') return undefined;
   const name = value.type.name;
@@ -131,30 +120,6 @@ export function describeType(value: TypedValue | undefined): string {
   if (type.kind === 'array') return 'lista';
   if (type.kind === 'map') return 'mapa';
   return 'qualquer';
-}
-
-/**
- * "Converter" sabe ir de `from` para `to`? Texto vira qualquer valor simples ou enum; números
- * mudam de largura; o resto (para texto, data/hora para data) a geração já converte sozinha (D45).
- */
-export function convertible(from: TypedValue, to: TypedValue): boolean {
-  const s = from.type;
-  const t = to.type;
-  const toEnum = enumOf(to);
-  const fromEnum = enumOf(from);
-  // Texto comum (inclusive com formatos como `double`, de valores em dinheiro) vira qualquer valor simples.
-  const plainText = s.kind === 'primitive' && s.type === 'string' && !['date', 'date-time', 'uuid'].includes(s.format ?? '');
-  if (plainText) return t.kind === 'primitive' || (!!toEnum && toEnum.base === 'string');
-  if (s.kind === 'primitive' && t.kind === 'primitive') {
-    if (t.type === 'string' && !t.format) return true;
-    if ((s.type === 'integer' || s.type === 'number') && (t.type === 'integer' || t.type === 'number')) return true;
-    if (s.type === 'string' && (s.format === 'date' || s.format === 'date-time' || s.format === 'uuid')) {
-      return t.type === 'string' && (t.format === 'date' || t.format === s.format);
-    }
-    return s.type === t.type;
-  }
-  if (fromEnum && t.kind === 'primitive' && t.type === 'string' && !t.format) return true;
-  return false;
 }
 
 /** Por que `value` não serve como valor de `type`, ou `undefined` se serve. */
@@ -245,9 +210,6 @@ export function analyzeTransforms(
       case 'coalesce':
         output = first ? typeOf(first) : undefined;
         break;
-      case 'convert':
-        output = directTarget(id) ?? (transform.to ? { ...principal, type: CONVERT_TARGET_TYPES[transform.to] } : undefined);
-        break;
       case 'constant':
         output = directTarget(id) ?? string;
         break;
@@ -293,12 +255,6 @@ export function analyzeTransforms(
     if ((outgoing.get(transform.id) ?? []).length === 0) problem('info', `${label} não é usada: ligue a saída a um campo.`);
 
     switch (transform.fn) {
-      case 'convert':
-        if (!output) problem('error', `${label}: ligue a saída a um campo ou escolha o tipo de destino.`);
-        else if (value && !convertible(value, output)) {
-          problem('error', `${label} não converte ${describeType(value)} em ${describeType(output)}.${enumOf(value) && enumOf(output) ? ' Para enums, use a tabela de valores (D42).' : ''}`);
-        }
-        break;
       case 'formatNumber': {
         const ok = value?.type.kind === 'primitive' && (value.type.type === 'integer' || value.type.type === 'number' || (value.type.type === 'string' && !value.type.format));
         if (value && !ok) problem('error', `${label} formata números (ou texto com número), não ${describeType(value)}.`);
@@ -334,10 +290,12 @@ export function analyzeTransforms(
         break;
       }
       case 'coalesce': {
+        // As outras entradas são convertidas para o tipo da primeira, como numa ligação (D45).
         const linked = [...inputs.values()];
         const first = linked[0];
-        if (first && linked.some((t) => t && describeType(t) !== describeType(first))) {
-          problem('error', `${label}: as entradas precisam ser do mesmo tipo (${linked.map(describeType).join(', ')}).`);
+        const stuck = first ? linked.slice(1).filter((t) => t && compatibility(t, first) === 'transform') : [];
+        if (first && stuck.length > 0) {
+          problem('error', `${label}: ${stuck.map(describeType).join(', ')} não vira ${describeType(first)}, o tipo da primeira entrada.`);
         }
         break;
       }

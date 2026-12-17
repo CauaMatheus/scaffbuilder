@@ -42,12 +42,12 @@ public class CasosMapper {
                     "v1",
                     Objects.requireNonNullElse(Nulls.get(body, v -> v.livre()), "vazio"),
                     Transforms.firstNonNull(Nulls.get(body, v -> v.livre()), Nulls.get(body, v -> v.class_())),
-                    CasosMapper.criarCasoTransform8(Nulls.get(body, v -> v.resposta())),
-                    CasosMapper.criarCasoTransform9(Nulls.get(body, v -> v.default_()))));
+                    CasosMapper.criarCasoTransform7(Nulls.get(body, v -> v.resposta())),
+                    CasosMapper.criarCasoTransform8(Nulls.get(body, v -> v.default_()))));
     }
 
-    /** Tabela de valores de transform-8 em criarCaso (D42). */
-    public static TransformacoesSituacao criarCasoTransform8(ResponseEnum value) {
+    /** Tabela de valores de transform-7 em criarCaso (D42). */
+    public static TransformacoesSituacao criarCasoTransform7(ResponseEnum value) {
         if (value == null) {
             return null;
         }
@@ -58,8 +58,8 @@ public class CasosMapper {
         };
     }
 
-    /** Código livre de transform-9 em criarCaso (D10). Erros aparecem ao compilar o projeto. */
-    public static Integer criarCasoTransform9(Integer valor) {
+    /** Código livre de transform-8 em criarCaso (D10). Erros aparecem ao compilar o projeto. */
+    public static Integer criarCasoTransform8(Integer valor) {
         return valor == null ? null : valor * 2;
     }
 }

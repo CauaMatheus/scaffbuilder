@@ -1,2 +1,1 @@
-warning mapping-needs-conversion [accountsGetAccounts] ctx:request.uri → res:body.links.self precisa de conversão.
-warning mapping-needs-conversion [accountsGetAccountsAccountIdBalances] ctx:request.uri → res:body.links.self precisa de conversão.
+

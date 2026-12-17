@@ -213,7 +213,6 @@ export function casosScenario(): Scenario {
   }
   // Uma transformação de cada função do catálogo (D10) e a tabela de valores (D42).
   const out = (field: string) => `output res:body.transformacoes.${field}`;
-  const convertido = flow.transform('convert');
   const numero = flow.transform('formatNumber', { decimals: 2, rounding: 'HALF_EVEN' });
   const data = flow.transform('formatDate', { pattern: 'dd/MM/yyyy HH:mm' });
   const juntos = flow.transform('concat', { separator: '-' });
@@ -223,8 +222,8 @@ export function casosScenario(): Scenario {
   const situacao = flow.transform('enumTable', { table: { sim: 'SIM', não: 'NAO', '1 dia': 'UM_DIA' } });
   const dobro = flow.transform('code', { code: 'return valor == null ? null : valor * 2;' }, ['valor']);
   flow
-    .link('input req:body.texto', `${convertido} in:valor`)
-    .link(`${convertido} out:valor`, out('convertido'))
+    // Texto para inteiro: a própria ligação converte (D45); um valor que não é número dá 400.
+    .link('input req:body.texto', out('convertido'))
     .link('input req:body.x-valor', `${numero} in:valor`)
     .link(`${numero} out:valor`, out('numero'))
     .link('input req:body.quando', `${data} in:valor`)

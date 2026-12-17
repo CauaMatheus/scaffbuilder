@@ -438,7 +438,7 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
       const to = toTransform ? { id: mapping.target.field, exact: true } : targetEndpoint && visibleHandle(targetEndpoint.rows, mapping.target.field);
       if (!from || !to) continue;
       const targetField = targetEndpoint && resolveField(targetEndpoint.model, targetEndpoint.operation, mapping.target.field);
-      const typedByTarget = fromTransform && ['convert', 'constant', 'enumTable', 'code'].includes(fromTransform.transform.fn);
+      const typedByTarget = fromTransform && ['constant', 'enumTable', 'code'].includes(fromTransform.transform.fn);
       const compat: Compatibility =
         fromTransform && !typedByTarget && fromTransform.output && targetField && targetEndpoint
           ? compatibility(fromTransform.output, { model: targetEndpoint.model, apiId: targetEndpoint.apiId, type: targetField.type })

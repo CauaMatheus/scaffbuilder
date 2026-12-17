@@ -83,12 +83,12 @@ O browser não compila Java: erros no trecho aparecem ao compilar o projeto gera
 Como funciona (2026-12-17):
 - **O nó.** Cada transformação é um nó do fluxo (`transform-N`) com entradas (`in:<nome>`) e uma saída (`out:valor`). É uma função pura: o valor é calculado onde a saída é usada, no escopo de quem usa. Dentro de um "Para cada" ou de uma lista pareada ela roda por item sem ficar dentro do grupo, e a saída pode alimentar outra transformação.
 - **A validação** (`packages/core/src/transforms.ts`) trata o nó como transparente: uma ligação que sai dele conta como se viesse das origens das entradas, para as regras de listas, "Para cada", pareamento e streaming. As etapas atravessam o nó: uma chamada que recebe um valor transformado de outra depende dela. Ciclos entre transformações são erro, e a condição de uma chamada não pode usar a saída de uma transformação.
-- **Tipos.** "Formatar número", "Formatar data" e "Concatenar" saem texto. "Valor padrão" e "Primeiro não nulo" saem com o tipo da entrada. "Converter", "Constante", "Tabela de valores" e "Código livre" saem com o tipo do campo que recebe a saída; quando a saída só vai para outra transformação, "Converter" usa o tipo escolhido no nó e "Constante" sai texto.
+- **Tipos.** "Formatar número", "Formatar data" e "Concatenar" saem texto. "Valor padrão" e "Primeiro não nulo" saem com o tipo da entrada; as outras entradas de "Primeiro não nulo" são convertidas para o tipo da primeira, como numa ligação. "Constante", "Tabela de valores" e "Código livre" saem com o tipo do campo que recebe a saída; quando a saída só vai para outra transformação, "Constante" sai texto. A ligação que sai de uma transformação converte como qualquer outra (D45).
+- **Sem "Converter".** O catálogo teve um "Converter" até a revisão de 2026-12-17; ele saiu porque a ligação passou a converter sozinha (D45). Projetos que o usavam são migrados ao abrir: a origem passa a ligar direto nos destinos, com um aviso.
 - **O catálogo:**
 
 | Função | O que faz | Regras |
 |---|---|---|
-| Converter | texto para número, data, data/hora, UUID, booleano ou enum; estreitamento numérico | o resto, como de número para texto, segue as conversões automáticas (D45) |
 | Formatar número | número, ou texto com número, com casas decimais e arredondamento | — |
 | Formatar data | padrão do `DateTimeFormatter`, em UTC | — |
 | Concatenar | separador, ignorando entradas nulas | — |
@@ -98,11 +98,10 @@ Como funciona (2026-12-17):
 | Tabela de valores | troca o valor de um enum pelo de outro | D42 |
 | Código livre | entradas nomeadas, trecho Java | o trecho é o corpo de um método; uma expressão sozinha ganha `return` |
 
-- **Falha de conversão.** Uma conversão que falha vira o erro de quem mandou o dado: se veio de uma secundária, segue a tabela de erros dela (D23); se veio da requisição ou do Contexto, a resposta é 400. A exceção só aparece no log.
-- **Em Java**, as funções simples viram uma expressão (`Transforms.convert`, `formatNumber`, `formatDate`, `concat`, `firstNonNull`, `Objects.requireNonNullElse`, literais). A tabela de valores vira um método estático no mapper com um `switch` que cobre todos os valores de origem. O código livre vira outro método estático, com as entradas como parâmetros tipados e o tipo do destino como retorno. Código livre marcado com outra linguagem bloqueia a geração.
+- **Falha de leitura.** Ler um número de um texto em "Formatar número" (e uma data/hora de parâmetro em "Formatar data") segue a regra de falha das ligações (D45).
+- **Em Java**, as funções simples viram uma expressão (`Transforms.formatNumber`, `formatDate`, `concat`, `firstNonNull`, `Objects.requireNonNullElse`, literais); as conversões que podem falhar usam `Transforms.convert` com o tradutor de erro de quem mandou o dado. A tabela de valores vira um método estático no mapper com um `switch` que cobre todos os valores de origem. O código livre vira outro método estático, com as entradas como parâmetros tipados e o tipo do destino como retorno. Código livre marcado com outra linguagem bloqueia a geração.
 - **Onde é usado.** Nos cenários de referência: a tabela de valores no `tipo` do Resumo e no `type` do Accounts; constantes no header `x-v` e no `meta` do Accounts; e as nove funções no Casos difíceis. Todas foram verificadas em execução.
 - **Na tela**, "+ Transformação" (no canto do canvas) acrescenta o nó de uma função no meio da área visível. O nó mostra as entradas com o tipo do que está ligado nelas e a saída com o tipo resultante. O editor de cada função fica no próprio nó:
-  - "Converter": tipo de destino;
   - "Formatar número": casas decimais e arredondamento;
   - "Formatar data": padrão;
   - "Concatenar": separador e entradas;
@@ -112,8 +111,16 @@ Como funciona (2026-12-17):
 
   Os problemas do nó aparecem nele mesmo e no painel de problemas. A condição de uma chamada não aceita ligação vinda de uma transformação.
 
-**D45. Conversões automáticas nas ligações, só quando não se perde nada.** Com ou sem transformações (D10), a geração converte sozinha: alargamento numérico, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON, recursivamente. O resto (texto para número, data ou enum; enums com valores diferentes, que pedem a tabela do D42) sai `null` com um TODO e um aviso, até a pessoa pôr uma transformação na ligação.
-Motivo: conversões que podem falhar ou perder dado, geradas sem a pessoa pedir, esconderiam erros; as que não perdem nada são o que qualquer dev escreveria.
+**D45. A ligação converte sozinha quando os tipos são diferentes** (revisto em 2026-12-17).
+Ligar dois campos do mesmo tipo é atribuição direta. Ligar tipos diferentes faz a ligação converter antes, quando dá:
+- **sem perda:** números para tipos mais largos, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON;
+- **lendo o valor:** texto para número, booleano, data, data/hora, UUID ou enum (pelo valor), e números que estreitam (decimal para inteiro, int64 para int32). Essas podem falhar com o valor que chegar. A falha vira erro de quem mandou o dado: a tabela de erros da secundária (D23), ou 400 se veio da requisição ou do Contexto. A exceção só vai para o log.
+
+O que a ligação não converte sozinha precisa de uma transformação (D10): enums com valores diferentes (tabela de valores, D42), objeto para valor simples, data para data/hora e valores sem tipo. Sem ela, o campo sai `null` com um TODO e um aviso.
+No canvas, a cor da ligação diz o caso: compatível, conversão automática, precisa de transformação, ou objeto/lista inteira. Uma conversão que pode falhar aparece também como nota nos problemas.
+Motivo da revisão: pedido na revisão do código gerado. A pessoa liga os campos pensando no dado, e o "Converter" do catálogo só repetia o que a ligação já indica.
+Risco aceito: uma ligação errada entre tipos diferentes (um nome ligado a um campo numérico) compila e só falha em execução, com o dado real. A cor da ligação e a nota nos problemas são o aviso.
+Antes (até 2026-12-17): só as conversões sem perda eram automáticas, e as que podem falhar exigiam um nó "Converter". O motivo era que conversões que podem falhar, geradas sem a pessoa pedir, esconderiam erros; a regra de falha acima responde a isso, porque o valor inválido não passa calado.
 
 **D11. Endpoint da principal sem mapeamento responde 501 com um TODO.** Campo obrigatório da saída sem origem gera aviso na tela e TODO no código.
 Um objeto ligado inteiro cobre os campos dele; ligado só em parte, cada campo obrigatório dele precisa de origem. Uma lista ou união com algum campo interno ligado conta como coberta. A mesma regra vale para os campos obrigatórios da requisição de cada chamada a uma secundária.

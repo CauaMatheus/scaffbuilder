@@ -189,7 +189,8 @@ describe('validação de "Para cada" e condição', () => {
   it('aceita o fan-out com chamada condicional por item', () => {
     const { diagnostics, pairings } = analyze(fanOut());
     expect(codes(diagnostics, 'error')).toEqual([]);
-    expect(codes(diagnostics, 'warning')).toEqual(['mapping-needs-conversion']);
+    // available (number) → available (texto): a ligação converte sozinha, sem perda (D45).
+    expect(codes(diagnostics, 'warning')).toEqual([]);
     expect(pairings).toEqual([
       {
         target: { node: 'output', field: 'res:body.accounts' },

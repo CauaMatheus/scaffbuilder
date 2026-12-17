@@ -108,23 +108,50 @@ function withTransform(fn: Parameters<typeof addTransform>[1]): Flow {
 }
 
 describe('transformações (D10, D42)', () => {
-  it('converte texto em número e passa pela lista como uma ligação direta', () => {
-    let flow = withTransform('convert');
-    flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].saldo' }, { node: 'transform-1', field: 'in:valor' });
-    flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'output', field: 'res:body.contas[].saldo' });
+  it('converte sozinha na ligação quando os tipos são diferentes (D45)', () => {
+    let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
+    flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].saldo' }, { node: 'output', field: 'res:body.contas[].saldo' });
     const { diagnostics, pairings } = analyze(flow);
-    expect(messages(diagnostics, 'error')).toEqual([]);
-    expect(diagnostics.some((d) => d.code === 'mapping-needs-conversion')).toBe(false);
+    expect(messages(diagnostics, 'warning')).toEqual([]);
+    expect(messages(diagnostics, 'info')).toContain(
+      'res:body.contas[].saldo → res:body.contas[].saldo converte string em number; se o valor não servir, é erro de quem mandou o dado.',
+    );
     expect(pairings.map((p) => p.source.field)).toEqual(['res:body.contas']);
   });
 
-  it('aponta conversões que não existem e pede a tabela para enums', () => {
-    let flow = withTransform('convert');
-    flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].tipo' }, { node: 'transform-1', field: 'in:valor' });
-    flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'output', field: 'res:body.contas[].tipo' });
-    expect(messages(analyze(flow).diagnostics, 'error')).toEqual([
-      'Converter (transform-1) não converte ContasResponse200ContasItemTipo em ListarResponse200ContasItemTipo. Para enums, use a tabela de valores (D42).',
+  it('pede uma transformação quando a ligação não converte sozinha, como enums com valores diferentes', () => {
+    let flow = addCall(emptyFlow(), 'banco', 'contas', at).flow;
+    flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].tipo' }, { node: 'output', field: 'res:body.contas[].tipo' });
+    expect(messages(analyze(flow).diagnostics, 'warning')).toEqual([
+      'res:body.contas[].tipo → res:body.contas[].tipo não converte sozinha (ContasResponse200ContasItemTipo para ListarResponse200ContasItemTipo): use uma transformação, a tabela de valores (D42). Sem ela, o campo sai nulo com TODO.',
     ]);
+  });
+
+  it('migra o antigo "Converter" para uma ligação direta', () => {
+    const text = JSON.stringify({
+      format: 'scaffbuilder-project',
+      formatVersion: 6,
+      apis: [],
+      flows: {
+        listar: {
+          transforms: [{ id: 'transform-1', fn: 'convert', to: 'integer' }],
+          mappings: [
+            { source: { node: 'call-1', field: 'res:body.contas[].saldo' }, target: { node: 'transform-1', field: 'in:valor' } },
+            { source: { node: 'transform-1', field: 'out:valor' }, target: { node: 'output', field: 'res:body.contas[].saldo' } },
+          ],
+          layout: { positions: { 'transform-1': { x: 1, y: 2 } } },
+        },
+      },
+    });
+    const parsed = parseProject(text);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const flow = parsed.project.flows.listar!;
+    expect(flow.transforms).toEqual([]);
+    expect(flow.mappings.map((m) => `${m.source.node} ${m.source.field} → ${m.target.node} ${m.target.field}`)).toEqual([
+      'call-1 res:body.contas[].saldo → output res:body.contas[].saldo',
+    ]);
+    expect(flow.layout.positions).toEqual({});
+    expect(parsed.warnings[0]).toContain('viraram ligações diretas');
   });
 
   it('exige que a tabela de valores cubra todos os valores de origem (D42)', () => {
@@ -158,7 +185,8 @@ describe('transformações (D10, D42)', () => {
   });
 
   it('faz a chamada depender da que alimenta a transformação, e o streaming ver esse uso', () => {
-    let flow = withTransform('convert');
+    let flow = withTransform('default');
+    flow = updateTransform(flow, 'transform-1', { value: '0' });
     flow = addCall(flow, 'banco', 'conta', at).flow; // call-2
     flow = connect(flow, { node: 'call-1', field: 'res:body.contas[].saldo' }, { node: 'transform-1', field: 'in:valor' });
     flow = connect(flow, { node: 'transform-1', field: 'out:valor' }, { node: 'call-2', field: 'req:path.id' });

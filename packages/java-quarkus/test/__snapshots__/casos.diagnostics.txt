@@ -1,2 +1,3 @@
+info mapping-converted [criarCaso] req:body.texto → res:body.transformacoes.convertido converte string em integer; se o valor não servir, é erro de quem mandou o dado.
 warning java-generation O pattern de Casos difíceis - API fictícia › Caso.livre foi ignorado: [^] (qualquer caractere) não existe em Java (D36).
 warning java-generation A spec da principal não declara um corpo de erro; a resposta de erro sai como {"code", "message"}.

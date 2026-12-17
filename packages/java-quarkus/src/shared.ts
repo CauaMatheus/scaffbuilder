@@ -640,7 +640,9 @@ public class ResponseValidator {
   }
 
   if (ctx.groups.some((g) => g.endpoints.some((e) => streamingPlan(ctx, e)))) files.push(jsonStreams(ctx));
-  if (ctx.groups.some((g) => g.endpoints.some((e) => e.implemented && e.flow.transforms.length > 0))) files.push(transformsClass(ctx));
+  if (ctx.usedShared.has('Transforms') || ctx.groups.some((g) => g.endpoints.some((e) => e.implemented && e.flow.transforms.length > 0))) {
+    files.push(transformsClass(ctx));
+  }
 
   if (ctx.principalOidc) {
     files.push(
