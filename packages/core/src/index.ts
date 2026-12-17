@@ -8,6 +8,7 @@ export * from './fields.ts';
 export * from './compat.ts';
 export * from './project.ts';
 export * from './flow.ts';
+export * from './transforms.ts';
 export * from './validate.ts';
 export * from './evolution.ts';
 export * from './settings.ts';

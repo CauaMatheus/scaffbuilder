@@ -9,7 +9,7 @@
 import { childrenOf, fieldRoots, isAncestorPath, mappableContent, splitFieldId, successResponse } from '../fields.ts';
 import { callStages } from '../flow.ts';
 import type { ApiModel, NamedType, OperationModel, TypeRef } from '../model.ts';
-import { FIXED_NODES, type FieldRef, type Flow, type Guard, type ProjectApi, type ProjectFile } from '../project.ts';
+import { emptyFlow, FIXED_NODES, type FieldRef, type Flow, type Guard, type ProjectApi, type ProjectFile } from '../project.ts';
 import { defaultCodeName, effectiveSettings, SETTINGS_DEFAULTS, validateSettings, type EffectiveSettings } from '../settings.ts';
 import { analyzeFlow, innermostArray, type ArrayPairing } from '../validate.ts';
 import type { GenerationDiagnostic } from './factory.ts';
@@ -358,7 +358,7 @@ export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => Ap
     groups.set(group, [...(groups.get(group) ?? []), operation.operationId]);
     const flow = project.flows[operation.operationId];
     if (!flow || isEmptyFlow(flow)) {
-      endpoints.push({ operationId: operation.operationId, group, implemented: false, flow: flow ?? emptyFlowShape(), calls: [], stages: [], loops: [], pairings: [] });
+      endpoints.push({ operationId: operation.operationId, group, implemented: false, flow: flow ?? emptyFlow(), calls: [], stages: [], loops: [], pairings: [] });
       continue;
     }
     endpoints.push(endpointPlan(operation.operationId, group, flow, analyses.get(operation.operationId) ?? [], settingsOf, diagnostics));
@@ -381,9 +381,7 @@ export function buildPlan(project: ProjectFile, modelOf: (api: ProjectApi) => Ap
   return { plan, diagnostics };
 }
 
-function emptyFlowShape(): Flow {
-  return { calls: [], loops: [], mappings: [], layout: { positions: {}, sizes: {}, toggled: {} }, streamingOff: [], nextCall: 1, nextLoop: 1 };
-}
+
 
 function endpointPlan(
   operationId: string,

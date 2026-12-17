@@ -8,7 +8,7 @@
 import { normalizeSettings, type ApiSettings } from './settings.ts';
 
 export const PROJECT_FORMAT = 'scaffbuilder-project';
-export const PROJECT_FORMAT_VERSION = 5;
+export const PROJECT_FORMAT_VERSION = 6;
 
 export interface ProjectApi {
   /** Identificador único no projeto. */
@@ -72,6 +72,44 @@ export interface Mapping {
   target: FieldRef;
 }
 
+/** Funções do catálogo de transformações (D10) e a tabela de valores de enum (D42). */
+export const TRANSFORM_FUNCTIONS = ['convert', 'formatNumber', 'formatDate', 'concat', 'constant', 'default', 'coalesce', 'enumTable', 'code'] as const;
+export type TransformFunction = (typeof TRANSFORM_FUNCTIONS)[number];
+
+/** Tipos para os quais "Converter" sabe converter quando a saída não vai direto para um campo. */
+export const CONVERT_TARGETS = ['string', 'integer', 'int64', 'number', 'boolean', 'date', 'date-time', 'uuid'] as const;
+export type ConvertTarget = (typeof CONVERT_TARGETS)[number];
+
+export const ROUNDING_MODES = ['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP', 'FLOOR', 'CEILING'] as const;
+export type RoundingMode = (typeof ROUNDING_MODES)[number];
+
+/**
+ * Nó de transformação (D10): uma função pura com entradas ligadas e uma saída. O valor é
+ * calculado onde a saída é usada, no escopo de quem usa (por item, dentro de listas).
+ */
+export interface Transform {
+  id: string;
+  fn: TransformFunction;
+  /** Nomes das entradas de "Concatenar", "Primeiro não nulo" e "Código livre"; as outras funções têm entradas fixas. */
+  inputs?: string[];
+  /** "Converter": tipo de destino quando a saída não vai direto para um campo. */
+  to?: ConvertTarget;
+  /** "Formatar número": casas decimais e arredondamento. */
+  decimals?: number;
+  rounding?: RoundingMode;
+  /** "Formatar data": padrão (`dd/MM/yyyy`). */
+  pattern?: string;
+  /** "Concatenar": separador. */
+  separator?: string;
+  /** "Constante" e "Valor padrão": o valor, como texto. */
+  value?: string;
+  /** "Tabela de valores": valor de origem → valor de destino. */
+  table?: Record<string, string>;
+  /** "Código livre": o trecho e a linguagem em que foi escrito; o núcleo não o interpreta. */
+  code?: string;
+  language?: string;
+}
+
 export interface Size {
   width: number;
   height: number;
@@ -89,13 +127,15 @@ export interface FlowLayout {
 export interface Flow {
   calls: Call[];
   loops: Loop[];
+  transforms: Transform[];
   mappings: Mapping[];
   layout: FlowLayout;
   /** Listas de destino com streaming desligado pela pessoa (D30), como `node|field`. */
   streamingOff: string[];
-  /** Próximos números de chamada e de "Para cada"; não são reaproveitados, para os ids ficarem estáveis. */
+  /** Próximos números de chamada, "Para cada" e transformação; não são reaproveitados, para os ids ficarem estáveis. */
   nextCall: number;
   nextLoop: number;
+  nextTransform: number;
 }
 
 export interface ProjectFile {
@@ -146,11 +186,13 @@ export function emptyFlow(): Flow {
   return {
     calls: [],
     loops: [],
+    transforms: [],
     mappings: [],
     layout: { positions: {}, sizes: {}, toggled: {} },
     streamingOff: [],
     nextCall: 1,
     nextLoop: 1,
+    nextTransform: 1,
   };
 }
 
@@ -266,6 +308,11 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
       });
     } else dropped++;
   }
+  for (const transform of Array.isArray(raw.transforms) ? raw.transforms : []) {
+    const normalized = normalizeTransform(transform);
+    if (normalized) flow.transforms.push(normalized);
+    else dropped++;
+  }
   for (const mapping of Array.isArray(raw.mappings) ? raw.mappings : []) {
     if (isRecord(mapping) && isFieldRef(mapping.source) && isFieldRef(mapping.target)) {
       const source = { node: mapping.source.node, field: mapping.source.field };
@@ -290,9 +337,35 @@ export function normalizeFlow(raw: unknown, key: string, warnings: string[]): Fl
     Math.max(0, ...ids.map((id) => Number(new RegExp(`^${prefix}-(\\d+)$`).exec(id)?.[1] ?? 0)));
   flow.nextCall = Math.max(typeof raw.nextCall === 'number' ? raw.nextCall : 1, highest('call', flow.calls.map((c) => c.id)) + 1);
   flow.nextLoop = Math.max(typeof raw.nextLoop === 'number' ? raw.nextLoop : 1, highest('loop', flow.loops.map((l) => l.id)) + 1);
+  flow.nextTransform = Math.max(
+    typeof raw.nextTransform === 'number' ? raw.nextTransform : 1,
+    highest('transform', flow.transforms.map((t) => t.id)) + 1,
+  );
 
   if (dropped > 0) warnings.push(`Fluxo ${key}: ${dropped} entrada(s) inválida(s) foram descartadas.`);
   return flow;
+}
+
+function normalizeTransform(raw: unknown): Transform | undefined {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !TRANSFORM_FUNCTIONS.includes(raw.fn as TransformFunction)) return undefined;
+  const text = (key: string) => (typeof raw[key] === 'string' ? { [key]: raw[key] as string } : {});
+  const table = isRecord(raw.table)
+    ? Object.fromEntries(Object.entries(raw.table).filter((e): e is [string, string] => typeof e[1] === 'string'))
+    : undefined;
+  return {
+    id: raw.id,
+    fn: raw.fn as TransformFunction,
+    ...(Array.isArray(raw.inputs) ? { inputs: raw.inputs.filter((i): i is string => typeof i === 'string') } : {}),
+    ...(CONVERT_TARGETS.includes(raw.to as ConvertTarget) ? { to: raw.to as ConvertTarget } : {}),
+    ...(typeof raw.decimals === 'number' && Number.isInteger(raw.decimals) ? { decimals: raw.decimals } : {}),
+    ...(ROUNDING_MODES.includes(raw.rounding as RoundingMode) ? { rounding: raw.rounding as RoundingMode } : {}),
+    ...text('pattern'),
+    ...text('separator'),
+    ...text('value'),
+    ...(table ? { table } : {}),
+    ...text('code'),
+    ...text('language'),
+  };
 }
 
 const V1_NODE_IDS: Record<string, string> = { entrada: 'input', saida: 'output', contexto: 'context' };

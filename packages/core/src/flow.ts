@@ -11,16 +11,20 @@ import {
   type Flow,
   type Guard,
   type Size,
+  type Transform,
+  type TransformFunction,
   type XY,
 } from './project.ts';
+import { transformDefaults, transformInputField } from './transforms.ts';
 
-export type NodeRole = 'input' | 'output' | 'context' | 'call';
+export type NodeRole = 'input' | 'output' | 'context' | 'call' | 'transform';
 
 export function nodeRole(flow: Flow, nodeId: string): NodeRole | undefined {
   if (nodeId === FIXED_NODES.input) return 'input';
   if (nodeId === FIXED_NODES.output) return 'output';
   if (nodeId === FIXED_NODES.context) return 'context';
-  return flow.calls.some((c) => c.id === nodeId) ? 'call' : undefined;
+  if (flow.calls.some((c) => c.id === nodeId)) return 'call';
+  return flow.transforms.some((t) => t.id === nodeId) ? 'transform' : undefined;
 }
 
 /** Lados cujos campos são origem de ligações em cada tipo de nó. */
@@ -29,6 +33,7 @@ export const SOURCE_SIDES: Record<NodeRole, FieldSide[]> = {
   output: [],
   context: ['ctx'],
   call: ['res'],
+  transform: ['out'],
 };
 
 /** Lados cujos campos são destino de ligações em cada tipo de nó. */
@@ -37,6 +42,7 @@ export const TARGET_SIDES: Record<NodeRole, FieldSide[]> = {
   output: ['res'],
   context: [],
   call: ['req'],
+  transform: ['in'],
 };
 
 function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
@@ -80,6 +86,64 @@ export function removeCall(flow: Flow, nodeId: string): Flow {
 function withoutGuard<T extends { guard?: Guard }>(call: T): Omit<T, 'guard'> {
   const { guard: _guard, ...rest } = call;
   return rest;
+}
+
+/** Acrescenta um nó de transformação (D10) com os valores iniciais da função. */
+export function addTransform(flow: Flow, fn: TransformFunction, position: XY): { flow: Flow; id: string } {
+  const id = `transform-${flow.nextTransform}`;
+  return {
+    id,
+    flow: {
+      ...flow,
+      transforms: [...flow.transforms, { id, fn, ...transformDefaults(fn) }],
+      layout: { ...flow.layout, positions: { ...flow.layout.positions, [id]: position } },
+      nextTransform: flow.nextTransform + 1,
+    },
+  };
+}
+
+/** Remove uma transformação e as ligações que entram e saem dela. */
+export function removeTransform(flow: Flow, id: string): Flow {
+  return {
+    ...flow,
+    transforms: flow.transforms.filter((t) => t.id !== id),
+    mappings: flow.mappings.filter((m) => m.source.node !== id && m.target.node !== id),
+    layout: { ...flow.layout, positions: withoutKey(flow.layout.positions, id), toggled: withoutKey(flow.layout.toggled, id) },
+  };
+}
+
+/** Troca as opções de uma transformação (não a função nem o id). Valores `undefined` são apagados. */
+export function updateTransform(flow: Flow, id: string, changes: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>>): Flow {
+  return {
+    ...flow,
+    transforms: flow.transforms.map((t) => {
+      if (t.id !== id) return t;
+      const next: Record<string, unknown> = { ...t, ...changes };
+      for (const [key, value] of Object.entries(changes)) if (value === undefined) delete next[key];
+      return next as unknown as Transform;
+    }),
+  };
+}
+
+/**
+ * Troca as entradas de "Concatenar", "Primeiro não nulo" ou "Código livre". `renamed` diz o
+ * nome antigo de cada entrada que continua (para as ligações acompanharem); as ligações das
+ * entradas que saíram são apagadas.
+ */
+export function setTransformInputs(flow: Flow, id: string, inputs: string[], renamed: Record<string, string> = {}): Flow {
+  const kept = new Map(Object.entries(renamed).map(([now, before]) => [transformInputField(before), transformInputField(now)]));
+  const current = new Set(inputs.map(transformInputField));
+  return {
+    ...flow,
+    transforms: flow.transforms.map((t) => (t.id === id ? { ...t, inputs } : t)),
+    mappings: flow.mappings.flatMap((m) => {
+      if (m.target.node !== id) return [m];
+      const field = kept.get(m.target.field) ?? m.target.field;
+      if (!current.has(field)) return [];
+      const target = { node: id, field };
+      return [{ id: mappingId(m.source, target), source: m.source, target }];
+    }),
+  };
 }
 
 /** Liga dois campos. Um campo de destino recebe só uma ligação: a nova substitui a anterior. */
@@ -262,11 +326,20 @@ export function callsInCycles(flow: Flow): string[] {
 export function callStages(flow: Flow): Map<string, number> {
   const ids = flow.calls.map((c) => c.id);
   const calls = new Set(ids);
+  const transforms = new Set(flow.transforms.map((t) => t.id));
   const next = edgesByNode(flow);
   const dependencies = new Map<string, Set<string>>(ids.map((id) => [id, new Set()]));
-  for (const [from, targets] of next) {
-    if (!calls.has(from)) continue;
-    for (const to of targets) if (calls.has(to)) dependencies.get(to)!.add(from);
+  // Uma chamada depende das chamadas que chegam a ela direto ou passando só por transformações.
+  for (const from of ids) {
+    const stack = [...(next.get(from) ?? [])];
+    const seen = new Set<string>();
+    while (stack.length > 0) {
+      const to = stack.pop()!;
+      if (seen.has(to)) continue;
+      seen.add(to);
+      if (calls.has(to)) dependencies.get(to)!.add(from);
+      else if (transforms.has(to)) stack.push(...(next.get(to) ?? []));
+    }
   }
   const stages = new Map<string, number>();
   const visiting = new Set<string>();

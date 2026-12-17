@@ -69,8 +69,10 @@ describe('arquivo de projeto', () => {
     expect(parsed.project.flows.op).toEqual({
       calls: [{ id: 'call-2', apiId: 'b', operationId: 'getB' }],
       loops: [],
+      transforms: [],
       streamingOff: [],
       nextLoop: 1,
+      nextTransform: 1,
       mappings: [
         {
           id: 'input|req:path.id->call-2|req:path.bId',

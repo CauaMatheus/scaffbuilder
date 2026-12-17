@@ -23,6 +23,7 @@ import {
   type FieldSide,
 } from './fields.ts';
 import { callsInCycles, nodeRole, SOURCE_SIDES, TARGET_SIDES, type NodeRole } from './flow.ts';
+import { analyzeTransforms, TRANSFORM_LABELS, TRANSFORM_OUTPUT, transformPorts, transformsInCycles, type TypedValue } from './transforms.ts';
 import type { ApiModel, OperationModel, TypeRef } from './model.ts';
 import { fieldKey, FIXED_NODES, type FieldRef, type Flow, type Guard, type Loop, type ProjectApi, type ProjectFile } from './project.ts';
 
@@ -55,7 +56,11 @@ export type FlowDiagnosticCode =
   | 'mapping-needs-conversion'
   | 'mapping-whole-object'
   | 'mapping-maybe-null'
-  | 'target-required-unmapped';
+  | 'target-required-unmapped'
+  | 'transform-invalid'
+  | 'transform-incomplete'
+  | 'transform-unused'
+  | 'guard-transform-unsupported';
 
 export interface FlowDiagnostic {
   severity: Severity;
@@ -139,8 +144,13 @@ function describeNode(endpoint: Endpoint): string {
       return 'no Contexto';
     case 'call':
       return `na chamada ${endpoint.operation.operationId} (${endpoint.title})`;
+    case 'transform':
+      return 'na transformação';
   }
 }
+
+/** Funções cuja saída tem o tipo do campo que a recebe: a ligação de saída não precisa de conversão. */
+const TARGET_TYPED = new Set(['convert', 'constant', 'enumTable', 'code']);
 
 function namedKind(model: ApiModel, type: TypeRef) {
   return type.kind === 'named' ? model.types.find((t) => t.name === type.name) : undefined;
@@ -236,6 +246,23 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
   }
 
+  // Transformações (D10, D42): tipos, opções e o que cada função exige.
+  const transformIds = new Set(flow.transforms.map((t) => t.id));
+  const isTransform = (node: string) => transformIds.has(node);
+  const typedField = (ref: FieldRef): TypedValue | undefined => {
+    const endpoint = endpoints.get(ref.node);
+    const field = endpoint ? resolveField(endpoint.model, endpoint.operation, ref.field) : undefined;
+    return endpoint && field ? { apiId: endpoint.apiId, model: endpoint.model, type: field.type } : undefined;
+  };
+  const transforms = analyzeTransforms(flow, typedField, ctx.principal);
+  const SEVERITY_CODE = { error: 'transform-invalid', warning: 'transform-incomplete', info: 'transform-unused' } as const;
+  for (const [id, analysis] of transforms) {
+    for (const problem of analysis.problems) add(problem.severity, SEVERITY_CODE[problem.severity], problem.message, { node: id });
+  }
+  for (const id of transformsInCycles(flow)) {
+    add('error', 'flow-cycle', `A transformação ${id} depende dela mesma por meio de outras transformações.`, { node: id });
+  }
+
   // Condições (D9).
   const usedSources = new Set<string>();
   /** Chamadas com condição apontando para um nó que não pode ser origem; ficam fora da detecção de ciclos. */
@@ -248,6 +275,11 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
 
   function checkGuard(callId: string, guard: Guard) {
     const extra = { node: callId };
+    if (isTransform(guard.field.node)) {
+      misdirectedGuards.add(callId);
+      add('error', 'guard-transform-unsupported', `A condição da chamada ${callId} não pode usar a saída de uma transformação; use o campo de origem.`, extra);
+      return;
+    }
     const resolved = resolveEnd(guard.field, 'source');
     if (resolved.problem === 'direction' || resolved.problem === 'node') misdirectedGuards.add(callId);
     if (resolved.problem === 'direction') {
@@ -302,25 +334,66 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
   const itemSources = new Map<string, { target: FieldRef; sources: FieldRef[]; broadcastOnly: boolean; mapping: string }>();
   const guardedCalls = new Set(flow.calls.filter((c) => c.guard).map((c) => c.id));
 
+  /** Ligações entre nós de dados, com as transformações resolvidas até as origens (para listas e streaming). */
+  const dataMappings: Array<{ source: FieldRef; target: FieldRef }> = [];
+
+  /** Escopo de listas e "Para cada" de um valor que vai de `source` (ausente: constante) para `target`. */
+  const checkScope = (source: FieldRef | undefined, target: FieldRef, ref: { mapping: string }, label: string) => {
+    const sourceItem = source ? itemArrayOf(source) : undefined;
+    const targetItem = itemArrayOf(target);
+    const sourceLoop = source ? validLoops.get(callLoop.get(source.node) ?? '') : undefined;
+    const targetLoop = validLoops.get(callLoop.get(target.node) ?? '');
+    if (sourceLoop && sourceLoop.id !== targetLoop?.id && !sameRef(targetItem, sourceLoop.target)) {
+      add('error', 'loop-result-outside', `${label} vem de uma chamada que roda por item e só pode ir para dentro do mesmo "Para cada" ou para a lista de resultado dele.`, ref);
+    } else if (sourceItem && !sourceLoop) {
+      if (targetLoop && sameRef(targetLoop.source, sourceItem)) {
+        // campo do item indo para uma chamada do "Para cada" dessa lista
+      } else if (targetItem) {
+        if (arrayDepth(splitFieldId(source!.field).path) !== arrayDepth(splitFieldId(target.field).path)) {
+          add('error', 'array-nesting-mismatch', `${label} e ${target.field} estão em níveis diferentes de listas.`, ref);
+        } else {
+          const entry = itemSources.get(fieldKey(targetItem)) ?? { target: targetItem, sources: [], broadcastOnly: true, mapping: ref.mapping };
+          entry.broadcastOnly = false;
+          if (!entry.sources.some((s) => sameRef(s, sourceItem))) entry.sources.push(sourceItem);
+          itemSources.set(fieldKey(targetItem), entry);
+        }
+      } else {
+        add('error', 'array-item-to-scalar', `${label} é um campo de cada item de uma lista e não pode ir para um campo único (${target.field}).`, ref);
+      }
+    } else if (targetItem && !sourceLoop) {
+      // Valor único repetido em todos os itens da lista de destino.
+      if (!itemSources.has(fieldKey(targetItem))) {
+        itemSources.set(fieldKey(targetItem), { target: targetItem, sources: [], broadcastOnly: true, mapping: ref.mapping });
+      }
+    }
+  };
+
   for (const mapping of flow.mappings) {
     const ref = { mapping: mapping.id };
     if (!nodeRole(flow, mapping.source.node) || !nodeRole(flow, mapping.target.node)) {
       add('error', 'mapping-node-missing', 'Ligação com um nó que não existe no fluxo.', ref);
       continue;
     }
-    if (!endpoints.has(mapping.source.node) || !endpoints.has(mapping.target.node)) continue; // a chamada já tem erro próprio
+    const fromTransform = isTransform(mapping.source.node);
+    const toTransform = isTransform(mapping.target.node);
+    if ((!fromTransform && !endpoints.has(mapping.source.node)) || (!toTransform && !endpoints.has(mapping.target.node))) continue; // a chamada já tem erro próprio
 
-    const source = resolveEnd(mapping.source, 'source');
-    const target = resolveEnd(mapping.target, 'target');
-    if (source.problem === 'direction' || target.problem === 'direction') {
+    const sourceSide = splitFieldId(mapping.source.field).side as FieldSide;
+    const targetSide = splitFieldId(mapping.target.field).side as FieldSide;
+    if (!SOURCE_SIDES[nodeRole(flow, mapping.source.node)!].includes(sourceSide) || !TARGET_SIDES[nodeRole(flow, mapping.target.node)!].includes(targetSide)) {
       add('error', 'mapping-direction-invalid', `Ligação de ${mapping.source.field} para ${mapping.target.field} vai na direção errada.`, ref);
       continue;
     }
     wellDirected.push(mapping);
+    const source = fromTransform ? undefined : resolveEnd(mapping.source, 'source');
+    const target = toTransform ? undefined : resolveEnd(mapping.target, 'target');
+    const transformOf = (node: string) => flow.transforms.find((t) => t.id === node)!;
+    const where = (node: string, endpoint: Endpoint | undefined) =>
+      isTransform(node) ? `na transformação ${TRANSFORM_LABELS[transformOf(node).fn]} (${node})` : describeNode(endpoint!);
 
     const targetKey = fieldKey(mapping.target);
     if (targets.has(targetKey)) {
-      add('error', 'mapping-target-duplicate', `O campo ${mapping.target.field} ${describeNode(target.endpoint!)} recebe mais de uma ligação.`, {
+      add('error', 'mapping-target-duplicate', `O campo ${mapping.target.field} ${where(mapping.target.node, target?.endpoint)} recebe mais de uma ligação.`, {
         ...ref,
         node: mapping.target.node,
         field: mapping.target.field,
@@ -329,9 +402,13 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
     targets.set(targetKey, mapping.id);
 
-    if (!source.field || !target.field) {
-      const missing = !source.field ? mapping.source : mapping.target;
-      add('error', 'mapping-field-missing', `O campo ${missing.field} não existe mais ${describeNode(endpoints.get(missing.node)!)}.`, {
+    const sourceMissing = fromTransform ? mapping.source.field !== TRANSFORM_OUTPUT : !source?.field;
+    const targetMissing = toTransform
+      ? !transformPorts(transformOf(mapping.target.node)).includes(splitFieldId(mapping.target.field).path)
+      : !target?.field;
+    if (sourceMissing || targetMissing) {
+      const missing = sourceMissing ? mapping.source : mapping.target;
+      add('error', 'mapping-field-missing', `O campo ${missing.field} não existe mais ${where(missing.node, endpoints.get(missing.node))}.`, {
         ...ref,
         node: missing.node,
         field: missing.field,
@@ -340,47 +417,25 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     }
 
     usedSources.add(mapping.source.node);
+    // Ligações para uma transformação: o escopo e o tipo são conferidos na saída dela.
+    if (toTransform) continue;
     if (!mappedTargets.has(mapping.target.node)) mappedTargets.set(mapping.target.node, new Set());
     mappedTargets.get(mapping.target.node)!.add(mapping.target.field);
 
-    // Escopo de listas e "Para cada".
-    const sourceItem = itemArrayOf(mapping.source);
-    const targetItem = itemArrayOf(mapping.target);
-    const sourceLoop = validLoops.get(callLoop.get(mapping.source.node) ?? '');
-    const targetLoop = validLoops.get(callLoop.get(mapping.target.node) ?? '');
-    if (sourceLoop && sourceLoop.id !== targetLoop?.id && !sameRef(targetItem, sourceLoop.target)) {
-      add('error', 'loop-result-outside', `${mapping.source.field} vem de uma chamada que roda por item e só pode ir para dentro do mesmo "Para cada" ou para a lista de resultado dele.`, ref);
-    } else if (sourceItem && !sourceLoop) {
-      if (targetLoop && sameRef(targetLoop.source, sourceItem)) {
-        // campo do item indo para uma chamada do "Para cada" dessa lista
-      } else if (targetItem) {
-        if (arrayDepth(splitFieldId(mapping.source.field).path) !== arrayDepth(splitFieldId(mapping.target.field).path)) {
-          add('error', 'array-nesting-mismatch', `${mapping.source.field} e ${mapping.target.field} estão em níveis diferentes de listas.`, ref);
-        } else {
-          const entry = itemSources.get(fieldKey(targetItem)) ?? { target: targetItem, sources: [], broadcastOnly: true, mapping: mapping.id };
-          entry.broadcastOnly = false;
-          if (!entry.sources.some((s) => sameRef(s, sourceItem))) entry.sources.push(sourceItem);
-          itemSources.set(fieldKey(targetItem), entry);
-        }
-      } else {
-        add('error', 'array-item-to-scalar', `${mapping.source.field} é um campo de cada item de uma lista e não pode ir para um campo único (${mapping.target.field}).`, ref);
-      }
-    } else if (targetItem && !sourceLoop) {
-      // Valor único repetido em todos os itens da lista de destino.
-      if (!itemSources.has(fieldKey(targetItem))) {
-        itemSources.set(fieldKey(targetItem), { target: targetItem, sources: [], broadcastOnly: true, mapping: mapping.id });
-      }
-    }
+    const analysis = fromTransform ? transforms.get(mapping.source.node) : undefined;
+    const effective = analysis ? analysis.effectiveSources : [mapping.source];
+    for (const s of effective) dataMappings.push({ source: s, target: mapping.target });
+    if (analysis && effective.length === 0) checkScope(undefined, mapping.target, ref, mapping.source.field);
+    for (const s of effective) checkScope(s, mapping.target, ref, analysis ? `${s.field} (pela transformação ${mapping.source.node})` : s.field);
 
     // Resultado de chamada condicional pode não existir (D9).
-    if (guardedCalls.has(mapping.source.node) && target.field.required) {
+    if (effective.some((s) => guardedCalls.has(s.node)) && target!.field!.required) {
       add('warning', 'mapping-maybe-null', `${mapping.target.field} é obrigatório, mas vem de uma chamada condicional e pode ficar sem valor.`, ref);
     }
 
-    const compat = compatibility(
-      { model: source.endpoint!.model, apiId: source.endpoint!.apiId, type: source.field.type },
-      { model: target.endpoint!.model, apiId: target.endpoint!.apiId, type: target.field.type },
-    );
+    const from = analysis ? (TARGET_TYPED.has(analysis.transform.fn) ? undefined : analysis.output) : { model: source!.endpoint!.model, apiId: source!.endpoint!.apiId, type: source!.field!.type };
+    if (!from) continue;
+    const compat = compatibility(from, { model: target!.endpoint!.model, apiId: target!.endpoint!.apiId, type: target!.field!.type });
     if (compat === 'conversion') {
       add('warning', 'mapping-needs-conversion', `${mapping.source.field} → ${mapping.target.field} precisa de conversão.`, ref);
     } else if (compat === 'object') {
@@ -438,20 +493,20 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     // Chamadas por item do próprio "Para cada" já têm o motivo acima.
     const perItem = new Set(loop ? flow.calls.filter((c) => c.loop === loop.id).map((c) => c.id) : []);
     const otherUse =
-      flow.mappings.some((m) => m.source.node === sourceNode && m.target.node !== FIXED_NODES.output && !perItem.has(m.target.node)) ||
+      dataMappings.some((m) => m.source.node === sourceNode && m.target.node !== FIXED_NODES.output && !perItem.has(m.target.node)) ||
       flow.calls.some((c) => c.guard?.field.node === sourceNode && !perItem.has(c.id)) ||
       flow.loops.some((l) => l.source.node === sourceNode && l.id !== pairing.loop);
     if (otherUse) {
       reasons.push('Outra chamada, condição ou "Para cada" usa a mesma resposta; ela precisa ser lida inteira antes.');
     }
-    if (flow.mappings.some((m) => m.source.node === sourceNode && m.target.node === FIXED_NODES.output && splitFieldId(m.target.field).side === 'res' && splitFieldId(m.target.field).path.startsWith('header.'))) {
+    if (dataMappings.some((m) => m.source.node === sourceNode && m.target.node === FIXED_NODES.output && splitFieldId(m.target.field).side === 'res' && splitFieldId(m.target.field).path.startsWith('header.'))) {
       reasons.push('Um header da resposta vem da mesma resposta da lista; os headers saem antes do corpo.');
     }
     if (arrayDepth(splitFieldId(pairing.target.field).path) > 0 || arrayDepth(splitFieldId(pairing.source.field).path) > 0) {
       reasons.push('A lista está dentro de outra lista.');
     }
     const targetItems = `${pairing.target.field}[]`;
-    const sameResponse = flow.mappings.some(
+    const sameResponse = dataMappings.some(
       (m) =>
         m.target.node === pairing.target.node &&
         isAncestorPath(targetItems.slice(0, -2), m.target.field) &&

@@ -10,6 +10,7 @@ const HEADER_COLORS: Record<NodeRole, string> = {
   output: 'bg-sky-50 border-sky-200',
   context: 'bg-slate-100 border-slate-200',
   call: 'bg-violet-50 border-violet-200',
+  transform: 'bg-amber-50 border-amber-200',
 };
 
 export function FieldsNodeView({ id, data, selected, positionAbsoluteX, positionAbsoluteY }: NodeProps<FieldsNode>) {

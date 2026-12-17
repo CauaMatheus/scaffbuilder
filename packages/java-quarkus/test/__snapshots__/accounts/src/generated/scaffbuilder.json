@@ -178,7 +178,9 @@
       ],
       "nextCall": 2,
       "nextLoop": 1,
-      "streamingOff": []
+      "nextTransform": 1,
+      "streamingOff": [],
+      "transforms": []
     },
     "accountsGetAccountsAccountIdBalances": {
       "calls": [
@@ -324,10 +326,12 @@
       ],
       "nextCall": 2,
       "nextLoop": 1,
-      "streamingOff": []
+      "nextTransform": 1,
+      "streamingOff": [],
+      "transforms": []
     }
   },
   "format": "scaffbuilder-project",
-  "formatVersion": 5,
+  "formatVersion": 6,
   "principalId": "accounts"
 }

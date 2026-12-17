@@ -15,7 +15,8 @@
 
 import type { ApiModel, ContentModel, NamedType, OperationModel, PropertyModel, TypeRef } from './model.ts';
 
-export type FieldSide = 'req' | 'res' | 'ctx';
+/** `in` e `out` são as entradas e a saída de um nó de transformação (D10). */
+export type FieldSide = 'req' | 'res' | 'ctx' | 'in' | 'out';
 
 export interface FieldInfo {
   label: string;
