@@ -13,6 +13,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import java.io.InputStream;
 import java.time.LocalDate;
 import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
@@ -51,6 +52,17 @@ public interface CoreBancarioClient {
     @Path("/contas/{contaId}/lancamentos")
     @Produces(MediaType.APPLICATION_JSON)
     ListaLancamentosDTO listarLancamentos(
+            @PathParam("contaId") String contaId,
+            @QueryParam("de") LocalDate de,
+            @QueryParam("ate") LocalDate ate,
+            @QueryParam("pagina") Integer pagina,
+            @QueryParam("tamanho") Integer tamanho);
+
+    /** listarLancamentos com o corpo em stream, para a resposta com streaming (D30). */
+    @GET
+    @Path("/contas/{contaId}/lancamentos")
+    @Produces(MediaType.APPLICATION_JSON)
+    InputStream listarLancamentosStream(
             @PathParam("contaId") String contaId,
             @QueryParam("de") LocalDate de,
             @QueryParam("ate") LocalDate ate,

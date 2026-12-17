@@ -5,6 +5,7 @@ import type { ArtifactGenerator, GeneratedFile } from '@scaffbuilder/core';
 import type { ClientInfo, JavaContext } from './context.ts';
 import { javadoc, javaSource, JavaFile, stringLiteral } from './java.ts';
 import { clientMethods } from './operations.ts';
+import { streamedOperations, streamMethodName } from './streaming.ts';
 
 const RS = 'jakarta.ws.rs';
 const HTTP_METHODS: Record<string, string> = { get: 'GET', post: 'POST', put: 'PUT', delete: 'DELETE', patch: 'PATCH', head: 'HEAD', options: 'OPTIONS' };
@@ -34,6 +35,7 @@ function clientInterface(ctx: JavaContext, client: ClientInfo): GeneratedFile {
   if (auth.kind === 'propagate') annotations.push(`@${file.use('io.quarkus.oidc.token.propagation.common.AccessToken')}`);
 
   const json = `${file.use(`${RS}.core.MediaType`)}.APPLICATION_JSON`;
+  const streamed = streamedOperations(ctx);
   const methods = clientMethods(ctx, client).map((method) => {
     const verb = HTTP_METHODS[method.operation.method];
     if (!verb) {
@@ -54,6 +56,12 @@ function clientInterface(ctx: JavaContext, client: ClientInfo): GeneratedFile {
     const returns = method.response ? ctx.javaType(client, method.response, file) : 'void';
     const signature = params.length > 2 ? `(\n${params.map((p) => `            ${p}`).join(',\n')})` : `(${params.join(', ')})`;
     lines.push(`    ${returns} ${method.name}${signature};`);
+    if (streamed.has(`${client.apiId}|${method.operation.operationId}`)) {
+      // A mesma operação, com o corpo em stream: lido item a item na resposta com streaming (D30).
+      const head = lines.filter((l) => !l.trimStart().startsWith('/**') && !l.trimStart().startsWith('*'));
+      head[head.length - 1] = `    ${file.use('java.io.InputStream')} ${streamMethodName(ctx, client, method)}${signature};`;
+      lines.push('', `    /** ${method.name} com o corpo em stream, para a resposta com streaming (D30). */`, ...head);
+    }
     return lines.join('\n');
   });
 

@@ -6,5 +6,4 @@ warning mapping-needs-conversion [accountsGetAccountsAccountIdBalances] ctx:requ
 warning target-required-unmapped [accountsGetAccountsAccountIdBalances] Campo obrigatório da saída sem origem: res:body.meta.totalRecords. A geração deixa um TODO.
 warning target-required-unmapped [accountsGetAccountsAccountIdBalances] Campo obrigatório da saída sem origem: res:body.meta.totalPages. A geração deixa um TODO.
 warning target-required-unmapped [accountsGetAccountsAccountIdBalances] Campo obrigatório da saída sem origem: res:header.x-v. A geração deixa um TODO.
-info java-generation accountsGetAccounts: a lista res:body.data poderia usar streaming (D30), que ainda não é gerado; ela é montada em memória.
 warning java-generation accountsGetAccounts: res:body.data[].type sai null no código gerado (os valores de TipoConta e EnumAccountType são diferentes e precisam de uma tabela de valores (D42)).

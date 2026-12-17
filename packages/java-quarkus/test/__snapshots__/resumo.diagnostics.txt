@@ -3,4 +3,3 @@ warning mapping-needs-conversion [resumirContas] res:body.contas[].tipo → res:
 warning settings-error-status-undeclared [core-bancario] O status 404 não está declarado em todas as operações da principal que chamam esta API.
 warning settings-error-status-undeclared [core-bancario] O status 504 não está declarado em todas as operações da principal que chamam esta API.
 warning java-generation resumirContas: res:body.contas[].tipo sai null no código gerado (os valores de CoreBancarioTipoConta e TipoConta são diferentes e precisam de uma tabela de valores (D42)).
-info java-generation listarLancamentosDaConta: a lista res:body.itens poderia usar streaming (D30), que ainda não é gerado; ela é montada em memória.

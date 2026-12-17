@@ -6,6 +6,7 @@ import {
   buildPlan,
   connect,
   createZip,
+  toggleStreaming,
   generateProject,
   loadApi,
   PROJECT_FORMAT,
@@ -135,8 +136,9 @@ describe('parâmetros do resource (D49)', () => {
     const result = generate(scenario);
     expect(result.blocked).toBe(false);
     const service = file(result, '/service/ResumoService.java');
-    expect(service).toContain('public RestResponse<LancamentosDTO> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {');
-    expect(service).toContain('mapper.listarLancamentosDaConta(params, call1)');
+    expect(service).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {');
+    // Com streaming (D30), quem usa o parâmetro é o mapper de cada item.
+    expect(service).toContain('mapper.listarLancamentosDaContaItem(item, params)');
     const mapper = file(result, '/mapper/ResumoMapper.java');
     expect(mapper).toContain('ListarLancamentosDaContaParams params');
     expect(mapper).toContain('params.contaId()');
@@ -151,6 +153,31 @@ describe('parâmetros do resource (D49)', () => {
     const item = file(result, '/ItemDTO.java');
     expect(item).toContain('@JsonProperty("toString")');
     expect(item).toContain('String toString2');
+  });
+});
+
+describe('streaming (D30)', () => {
+  it('lê e escreve a lista item a item quando o núcleo permite', () => {
+    const result = generate(resumoScenario());
+    const service = file(result, '/service/ResumoService.java');
+    expect(service).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(');
+    expect(service).toContain('coreBancario.listarLancamentosStream(');
+    expect(service).toContain('jsonStreams.reader(call1Stream, CoreBancarioErrors::failure, "lancamentos")');
+    expect(service).toContain('jsonStreams.writer(output, "itens")');
+    expect(file(result, '/client/corebancario/CoreBancarioClient.java')).toContain('InputStream listarLancamentosStream(');
+    expect(file(result, '/service/ResumoHooks.java')).toContain('LancamentoDTO listarLancamentosDaContaItem(');
+    expect(file(result, '/api/ResumoResource.java')).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(');
+    expect(result.files.some((f) => f.path.endsWith('/shared/JsonStreams.java'))).toBe(true);
+  });
+
+  it('monta a lista em memória quando a pessoa desliga o streaming', () => {
+    const scenario = resumoScenario();
+    const flows = scenario.project.flows;
+    flows.listarLancamentosDaConta = toggleStreaming(flows.listarLancamentosDaConta!, { node: 'output', field: 'res:body.itens' });
+    const result = generate(scenario);
+    expect(file(result, '/service/ResumoService.java')).toContain('public RestResponse<LancamentosDTO> listarLancamentosDaConta(');
+    expect(result.files.some((f) => f.path.endsWith('/shared/JsonStreams.java'))).toBe(false);
+    expect(file(result, '/client/corebancario/CoreBancarioClient.java')).not.toContain('Stream(');
   });
 });
 

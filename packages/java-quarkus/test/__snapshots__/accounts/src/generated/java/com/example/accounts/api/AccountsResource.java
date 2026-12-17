@@ -9,7 +9,6 @@ import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsC
 import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsParams;
 import com.example.accounts.api.params.AccountsGetAccountsParams;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
-import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
 import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
@@ -28,6 +27,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Map;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -82,7 +82,7 @@ public class AccountsResource {
     @APIResponse(responseCode = "504", ref = "GatewayTimeoutMetaSingle")
     @APIResponse(responseCode = "529", ref = "SiteIsOverloadedMetaSingle")
     @APIResponse(responseCode = "default", ref = "DefaultMetaSingle")
-    public RestResponse<ResponseAccountListDTO> accountsGetAccounts(
+    public RestResponse<StreamingOutput> accountsGetAccounts(
             @Valid @BeanParam AccountsGetAccountsParams params,
             @Context UriInfo uriInfo) {
         scopes.require(new String[] {"openid", "consent:*", "accounts"});

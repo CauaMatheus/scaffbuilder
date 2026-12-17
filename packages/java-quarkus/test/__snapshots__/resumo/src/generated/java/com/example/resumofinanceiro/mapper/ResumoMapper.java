@@ -2,8 +2,8 @@
 package com.example.resumofinanceiro.mapper;
 
 import com.example.resumofinanceiro.dto.clients.corebancario.ContaDTO;
+import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioLancamentoDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.LimitesDTO;
-import com.example.resumofinanceiro.dto.clients.corebancario.ListaLancamentosDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.SaldosDTO;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContaDTO;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
@@ -41,16 +41,19 @@ public class ResumoMapper {
                 context.requestUri());
     }
 
-    /** Corpo da resposta de listarLancamentosDaConta. */
-    public LancamentosDTO listarLancamentosDaConta(ListaLancamentosDTO call1) {
+    /** Um item de itens na resposta de listarLancamentosDaConta, escrito com streaming (D30). */
+    public LancamentoDTO listarLancamentosDaContaItem(CoreBancarioLancamentoDTO item) {
+        return new LancamentoDTO(
+                Nulls.get(item, v -> v.id()),
+                Nulls.get(Nulls.get(item, v -> v.valor()), v -> v.valor()),
+                Nulls.get(Nulls.get(item, v -> v.natureza()), v -> LancamentoNatureza.fromValue(v.value())),
+                Nulls.get(item, v -> v.descricao()),
+                Nulls.get(item, v -> v.dataHora()));
+    }
+
+    /** Corpo da resposta de listarLancamentosDaConta sem a lista itens, que é escrita com streaming (D30). */
+    public LancamentosDTO listarLancamentosDaConta() {
         return new LancamentosDTO(
-                Nulls.list(Nulls.get(call1, v -> v.lancamentos())).stream()
-                    .map(item -> new LancamentoDTO(
-                        Nulls.get(item, v -> v.id()),
-                        Nulls.get(Nulls.get(item, v -> v.valor()), v -> v.valor()),
-                        Nulls.get(Nulls.get(item, v -> v.natureza()), v -> LancamentoNatureza.fromValue(v.value())),
-                        Nulls.get(item, v -> v.descricao()),
-                        Nulls.get(item, v -> v.dataHora())))
-                    .toList());
+                List.of());
     }
 }

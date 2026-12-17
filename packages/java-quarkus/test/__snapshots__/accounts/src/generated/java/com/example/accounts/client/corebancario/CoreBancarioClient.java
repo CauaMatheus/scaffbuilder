@@ -11,6 +11,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import java.io.InputStream;
 import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
@@ -30,6 +31,12 @@ public interface CoreBancarioClient {
     @Path("/consentimentos/{consentimentoId}/contas")
     @Produces(MediaType.APPLICATION_JSON)
     ListaContasDTO listarContas(@PathParam("consentimentoId") String consentimentoId, @QueryParam("tipo") TipoConta tipo);
+
+    /** listarContas com o corpo em stream, para a resposta com streaming (D30). */
+    @GET
+    @Path("/consentimentos/{consentimentoId}/contas")
+    @Produces(MediaType.APPLICATION_JSON)
+    InputStream listarContasStream(@PathParam("consentimentoId") String consentimentoId, @QueryParam("tipo") TipoConta tipo);
 
     @GET
     @Path("/contas/{contaId}/saldos")

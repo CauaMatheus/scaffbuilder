@@ -102,6 +102,7 @@ const SHARED_CLASSES = [
   'ErrorResponses',
   'Guards',
   'JacksonCustomizer',
+  'JsonStreams',
   'Nulls',
   'OutputValidator',
   'Parallel',

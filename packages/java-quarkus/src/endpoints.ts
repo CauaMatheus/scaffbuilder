@@ -9,6 +9,7 @@ import { render, renderLines } from './annotations.ts';
 import { javaSource, JavaFile, stringLiteral } from './java.ts';
 import { operationAnnotations, parameterAnnotation, requestBodyAnnotation } from './openapi.ts';
 import { endpointSignature, paramKey, paramsRecord, type EndpointSignature, type ParamsRecord } from './operations.ts';
+import { streamingPlan } from './streaming.ts';
 
 const RS = 'jakarta.ws.rs';
 const MAX_LINE = 110;
@@ -111,7 +112,8 @@ function resource(ctx: JavaContext, group: GroupInfo): GeneratedFile[] {
     body.push(`        ${file.use(ctx.shared('RequestContext').fqn)} context = requestContexts.create(uriInfo, ${map}.of(${bases.join(', ')}));`);
     const args = ['context', ...(record ? ['params'] : []), ...(sig.body ? [sig.body.java] : [])];
     body.push(`        return service.${sig.name}(${args.join(', ')});`);
-    const response = sig.response ? ctx.javaType(principal, sig.response, file) : 'Void';
+    // Com streaming (D30) o corpo é escrito item a item; a documentação continua no @APIResponse.
+    const response = !sig.response ? 'Void' : streamingPlan(ctx, endpoint) ? file.use(`${RS}.core.StreamingOutput`) : ctx.javaType(principal, sig.response, file);
     const header = `    public ${restResponse}<${response}> ${sig.name}(`;
     const signature =
       header.length + params.join(', ').length + 3 <= MAX_LINE

@@ -5,24 +5,28 @@ import com.example.resumofinanceiro.api.params.ListarLancamentosDaContaParams;
 import com.example.resumofinanceiro.api.params.ResumirContasParams;
 import com.example.resumofinanceiro.client.corebancario.CoreBancarioClient;
 import com.example.resumofinanceiro.client.corebancario.CoreBancarioErrors;
+import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioLancamentoDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioTipoConta;
 import com.example.resumofinanceiro.dto.clients.corebancario.LimitesDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.ListaContasDTO;
-import com.example.resumofinanceiro.dto.clients.corebancario.ListaLancamentosDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.SaldosDTO;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
+import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
 import com.example.resumofinanceiro.mapper.ResumoMapper;
 import com.example.resumofinanceiro.shared.ApiException;
 import com.example.resumofinanceiro.shared.CallInfo;
 import com.example.resumofinanceiro.shared.Calls;
 import com.example.resumofinanceiro.shared.Guards;
+import com.example.resumofinanceiro.shared.JsonStreams;
 import com.example.resumofinanceiro.shared.Nulls;
 import com.example.resumofinanceiro.shared.OutputValidator;
 import com.example.resumofinanceiro.shared.Parallel;
 import com.example.resumofinanceiro.shared.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.StreamingOutput;
+import java.io.InputStream;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -57,6 +61,9 @@ public class ResumoService {
     @Inject
     OutputValidator outputValidator;
 
+    @Inject
+    JsonStreams jsonStreams;
+
     public RestResponse<ResumoContasDTO> resumirContas(RequestContext context, ResumirContasParams params) {
         // Etapa 1
         ListaContasDTO call1 = callSecondary(RESUMIR_CONTAS_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarContas(params.consentimentoId(), null));
@@ -77,13 +84,26 @@ public class ResumoService {
                 .build();
     }
 
-    public RestResponse<LancamentosDTO> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {
+    public RestResponse<StreamingOutput> listarLancamentosDaConta(RequestContext context, ListarLancamentosDaContaParams params) {
         // Etapa 1
-        ListaLancamentosDTO call1 = callSecondary(LISTAR_LANCAMENTOS_DA_CONTA_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarLancamentos(params.contaId(), null, null, null, null));
+        InputStream call1Stream = callSecondary(LISTAR_LANCAMENTOS_DA_CONTA_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarLancamentosStream(params.contaId(), null, null, null, null));
 
-        LancamentosDTO result = mapper.listarLancamentosDaConta(call1);
-        result = outputValidator.check(hooks.listarLancamentosDaConta(context, params, result));
-        return RestResponse.ResponseBuilder.ok(result)
+        // Resposta com streaming (D30): os itens de lancamentos (call-1) são lidos, mapeados e escritos
+        // um a um, sem montar a lista em memória. Depois do primeiro byte, uma falha interrompe a resposta.
+        StreamingOutput streamed = output -> {
+            try (JsonStreams.Reader reader = jsonStreams.reader(call1Stream, CoreBancarioErrors::failure, "lancamentos");
+                    JsonStreams.Writer writer = jsonStreams.writer(output, "itens")) {
+                reader.forEach(CoreBancarioLancamentoDTO.class, item -> {
+                    LancamentoDTO mapped = hooks.listarLancamentosDaContaItem(context, params, mapper.listarLancamentosDaContaItem(item));
+                    if (mapped != null) {
+                        writer.write(outputValidator.check(mapped));
+                    }
+                });
+                LancamentosDTO result = mapper.listarLancamentosDaConta();
+                writer.finish(outputValidator.checkExcept(hooks.listarLancamentosDaConta(context, params, result), "itens"));
+            }
+        };
+        return RestResponse.ResponseBuilder.ok(streamed)
                 .build();
     }
 

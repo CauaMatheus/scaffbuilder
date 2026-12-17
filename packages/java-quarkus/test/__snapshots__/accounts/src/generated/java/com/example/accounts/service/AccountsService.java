@@ -10,8 +10,10 @@ import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsP
 import com.example.accounts.api.params.AccountsGetAccountsParams;
 import com.example.accounts.client.corebancario.CoreBancarioClient;
 import com.example.accounts.client.corebancario.CoreBancarioErrors;
+import com.example.accounts.dto.clients.corebancario.ContaDTO;
 import com.example.accounts.dto.clients.corebancario.ListaContasDTO;
 import com.example.accounts.dto.clients.corebancario.SaldosDTO;
+import com.example.accounts.dto.server.accounts.AccountDataDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
@@ -22,11 +24,14 @@ import com.example.accounts.mapper.AccountsMapper;
 import com.example.accounts.shared.ApiException;
 import com.example.accounts.shared.CallInfo;
 import com.example.accounts.shared.Calls;
+import com.example.accounts.shared.JsonStreams;
 import com.example.accounts.shared.Nulls;
 import com.example.accounts.shared.OutputValidator;
 import com.example.accounts.shared.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.StreamingOutput;
+import java.io.InputStream;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -55,14 +60,31 @@ public class AccountsService {
     @Inject
     OutputValidator outputValidator;
 
-    public RestResponse<ResponseAccountListDTO> accountsGetAccounts(RequestContext context, AccountsGetAccountsParams params) {
-        // Etapa 1
-        ListaContasDTO call1 = callSecondary(ACCOUNTS_GET_ACCOUNTS_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarContas(context.scope("consentId"), null));
+    @Inject
+    JsonStreams jsonStreams;
 
-        ResponseAccountListDTO result = mapper.accountsGetAccounts(context, call1);
-        result = outputValidator.check(hooks.accountsGetAccounts(context, params, result));
+    public RestResponse<StreamingOutput> accountsGetAccounts(RequestContext context, AccountsGetAccountsParams params) {
+        // Etapa 1
+        InputStream call1Stream = callSecondary(ACCOUNTS_GET_ACCOUNTS_CALL_1, CoreBancarioErrors::failure, () -> coreBancario.listarContasStream(context.scope("consentId"), null));
+
+        // Resposta com streaming (D30): os itens de contas (call-1) são lidos, mapeados e escritos
+        // um a um, sem montar a lista em memória. Depois do primeiro byte, uma falha interrompe a resposta.
+        StreamingOutput streamed = output -> {
+            try (JsonStreams.Reader reader = jsonStreams.reader(call1Stream, CoreBancarioErrors::failure, "contas");
+                    JsonStreams.Writer writer = jsonStreams.writer(output, "data")) {
+                reader.forEach(ContaDTO.class, item -> {
+                    AccountDataDTO mapped = hooks.accountsGetAccountsItem(context, params, mapper.accountsGetAccountsItem(item));
+                    if (mapped != null) {
+                        writer.write(outputValidator.check(mapped));
+                    }
+                });
+                ListaContasDTO call1 = reader.rest(ListaContasDTO.class);
+                ResponseAccountListDTO result = mapper.accountsGetAccounts(context, call1);
+                writer.finish(outputValidator.checkExcept(hooks.accountsGetAccounts(context, params, result), "data"));
+            }
+        };
         // TODO: o header obrigatório x-v não tem origem
-        return RestResponse.ResponseBuilder.ok(result)
+        return RestResponse.ResponseBuilder.ok(streamed)
                 .header("x-fapi-interaction-id", Nulls.get(params.xFapiInteractionId(), v -> v.toString()))
                 .build();
     }

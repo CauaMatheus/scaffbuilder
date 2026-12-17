@@ -17,6 +17,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
 import java.util.Map;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -86,7 +87,7 @@ public class ResumoResource {
         )
     )
     @APIResponse(responseCode = "500", ref = "Erro")
-    public RestResponse<LancamentosDTO> listarLancamentosDaConta(
+    public RestResponse<StreamingOutput> listarLancamentosDaConta(
             @Valid @BeanParam ListarLancamentosDaContaParams params,
             @Context UriInfo uriInfo) {
         RequestContext context = requestContexts.create(uriInfo, Map.of());

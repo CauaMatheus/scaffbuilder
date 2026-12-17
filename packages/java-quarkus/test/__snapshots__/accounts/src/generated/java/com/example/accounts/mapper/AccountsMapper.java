@@ -1,6 +1,7 @@
 // Gerado pelo scaffbuilder. Não edite: este arquivo é recriado a cada geração (src/generated, D4).
 package com.example.accounts.mapper;
 
+import com.example.accounts.dto.clients.corebancario.ContaDTO;
 import com.example.accounts.dto.clients.corebancario.ListaContasDTO;
 import com.example.accounts.dto.clients.corebancario.SaldosDTO;
 import com.example.accounts.dto.server.accounts.AccountDataDTO;
@@ -15,6 +16,7 @@ import com.example.accounts.dto.server.common.MetaDTO;
 import com.example.accounts.shared.Nulls;
 import com.example.accounts.shared.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.List;
 
 /**
  * Mapeamento entre os campos dos endpoints do grupo Accounts, como desenhado no canvas.
@@ -22,20 +24,23 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class AccountsMapper {
 
-    /** Corpo da resposta de accountsGetAccounts. */
+    /** Um item de data na resposta de accountsGetAccounts, escrito com streaming (D30). */
+    public AccountDataDTO accountsGetAccountsItem(ContaDTO item) {
+        return new AccountDataDTO(
+                Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.nome()),
+                Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.cnpj()),
+                null /* TODO: os valores de TipoConta e EnumAccountType são diferentes e precisam de uma tabela de valores (D42) */,
+                Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.compe()),
+                Nulls.get(item, v -> v.agencia()),
+                Nulls.get(item, v -> v.numero()),
+                Nulls.get(item, v -> v.digito()),
+                Nulls.get(item, v -> v.id()));
+    }
+
+    /** Corpo da resposta de accountsGetAccounts sem a lista data, que é escrita com streaming (D30). */
     public ResponseAccountListDTO accountsGetAccounts(RequestContext context, ListaContasDTO call1) {
         return new ResponseAccountListDTO(
-                Nulls.list(Nulls.get(call1, v -> v.contas())).stream()
-                    .map(item -> new AccountDataDTO(
-                        Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.nome()),
-                        Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.cnpj()),
-                        null /* TODO: os valores de TipoConta e EnumAccountType são diferentes e precisam de uma tabela de valores (D42) */,
-                        Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.compe()),
-                        Nulls.get(item, v -> v.agencia()),
-                        Nulls.get(item, v -> v.numero()),
-                        Nulls.get(item, v -> v.digito()),
-                        Nulls.get(item, v -> v.id())))
-                    .toList(),
+                List.of(),
                 new LinksDTO(
                     context.requestUri(),
                     null,

@@ -4,7 +4,7 @@ Registro das decisões tomadas antes da implementação, com o motivo de cada um
 Quando uma decisão mudar, edite o item e anote a data. Não apague o motivo antigo sem substituí-lo.
 Os números (D1, D2, …) são estáveis: decisões novas recebem o próximo número livre, mesmo que fiquem numa seção do meio.
 
-Última atualização: 2026-12-16.
+Última atualização: 2026-12-17.
 
 ## O que o scaffbuilder faz
 
@@ -35,7 +35,7 @@ O zip não tem compressão, tem data fixa (1980-01-01) e não tem pasta raiz: os
 - A config gerada fica em `META-INF/microprofile-config.properties` (prioridade 100). O `application.properties` do dev (prioridade 250) sobrescreve qualquer valor dela.
 - Arquivos iniciais (`pom.xml`, `application.properties`, `.gitignore`, README) só entram no zip quando a opção "incluir arquivos iniciais" está marcada, e ela vem marcada só na primeira geração. Nas seguintes, a tela lista as dependências e os plugins que o `pom.xml` precisa ter e destaca o que mudou desde a geração anterior.
 Motivo: specs e mapeamentos mudam; regerar tem que ser seguro e não pode apagar trabalho manual.
-Como funciona: os hooks de cada grupo da principal são uma interface `<Grupo>Hooks` com métodos `default` (`beforeCall`, `afterCall` e, por operação, um que recebe o contexto, os parâmetros da requisição (D49) e o corpo antes de ele ser devolvido); `Default<Grupo>Hooks` é o `@DefaultBean`. O projeto do scaffbuilder vai em `src/generated/scaffbuilder.json`. Depois do primeiro download, a tela desmarca "incluir arquivos iniciais".
+Como funciona: os hooks de cada grupo da principal são uma interface `<Grupo>Hooks` com métodos `default` (`beforeCall`, `afterCall` e, por operação, um que recebe o contexto, os parâmetros da requisição (D49) e o corpo antes de ele ser devolvido; com streaming, também um por item, D30); `Default<Grupo>Hooks` é o `@DefaultBean`. O projeto do scaffbuilder vai em `src/generated/scaffbuilder.json`. Depois do primeiro download, a tela desmarca "incluir arquivos iniciais".
 Ainda não implementado: a lista das dependências do `pom.xml` que mudaram desde a geração anterior.
 
 **D34. Arquivo de projeto.**
@@ -251,12 +251,28 @@ Restrições, conferidas na geração (o canvas mostra o motivo quando alguma fa
 - o array de saída vem item a item de um único array de entrada; filtrar item a item é permitido, ordenar ou agregar a lista inteira não;
 - o mapeamento de cada item só usa o próprio item, o nó Contexto e resultados de chamadas concluídas antes do stream (a ordem dos campos na resposta da secundária não é garantida);
 - a resposta não é `application/jwt`, porque o filtro do D15 precisa do corpo inteiro;
-- na v1, nada de chamadas a outras APIs por item dentro do stream.
+- na v1, nada de chamadas a outras APIs por item dentro do stream;
+- a chamada de onde a lista vem não pode estar dentro de um "Para cada", e nenhuma outra chamada, condição ou "Para cada" pode usar a resposta dela, porque ela é lida uma vez só, enquanto a saída é escrita (2026-12-17);
+- nenhum header da resposta pode vir da mesma resposta da lista: os headers saem antes do corpo (2026-12-17).
 Em endpoints com streaming, os hooks recebem um item por vez (retornar `null` descarta o item), e os campos fora do array (como `links` e `meta`) são escritos depois dele.
 Trade-off aceito: depois do primeiro byte o status 200 já foi enviado. Se a secundária falhar no meio da lista, a conexão é abortada e o cliente recebe uma resposta incompleta, sem o envelope de erro da spec. Por isso o código gerado faz antes do primeiro byte tudo o que pode falhar.
-A verificar na implementação: se o REST client do Quarkus entrega o corpo da resposta como stream sem lê-lo inteiro antes. Se não entregar, os endpoints com streaming usam o `java.net.http.HttpClient` do JDK.
+Verificado em 2026-12-17: o REST client do Quarkus 3.40 entrega o corpo como `InputStream` sem lê-lo inteiro antes. Com uma secundária que mandava 5 pedaços com 1 s de intervalo, a chamada voltou em 117 ms e o primeiro byte chegou junto, enquanto a resposta só terminava aos 5,1 s. Por isso o `HttpClient` do JDK não foi necessário, e os clients mantêm a autenticação e a tradução de erros.
 No núcleo, isso é uma análise: para cada lista da resposta da principal montada item a item, ele diz se o streaming é possível e, se não for, por quê. A tela mostra "streaming", "sem streaming" (desligado pela pessoa) ou "em memória" (com o motivo). O streaming vem ligado quando é possível e pode ser desligado lista a lista; a escolha fica no arquivo de projeto.
-Ainda não implementado na geração: a lista é montada em memória, e a tela mostra uma nota nas listas que poderiam usar streaming.
+Como funciona (2026-12-17):
+- o client da secundária ganha um método `<operação>Stream` que devolve `InputStream`;
+- o service faz a chamada antes de tudo, de modo que um erro HTTP dela ainda vira a resposta de erro da spec, e devolve `RestResponse<StreamingOutput>`;
+- dentro do `StreamingOutput`, `JsonStreams.Reader` (gerado em `shared`) percorre o corpo da secundária com o `JsonParser` do Jackson e entrega cada item. O item passa pelo mapper do item (`<operação>Item`), pelo hook do item (`null` descarta), pela validação da saída em dev e teste, e é escrito por `JsonStreams.Writer`;
+- os campos da resposta da secundária fora da lista ficam guardados e são lidos depois como o DTO dela, sem a lista. O resto do corpo da principal é montado por esse DTO (o mapper monta a lista vazia), passa pelo hook da resposta e é escrito depois da lista;
+- erros de leitura (conexão, JSON inválido, enum desconhecido) seguem a tabela da secundária (D23). Antes do primeiro byte enviado, viram a resposta de erro; depois, a conexão é interrompida;
+- a resposta comum e o `@APIResponse` (D47) não mudam: o documento OpenAPI continua igual.
+Medido no cenário Resumo, com heap de 48 MB:
+- 300 mil lançamentos (36 MB de JSON) responderam 200 em 1,3 s; sem streaming, o mesmo endpoint deu `OutOfMemoryError` e respondeu 500 depois de 84 s;
+- com a secundária lenta, o primeiro byte saiu em 1,15 s, logo depois do primeiro pedaço dela, e não ao fim dos 5 s;
+- uma queda no meio cortou a resposta (cliente recebe JSON incompleto); JSON inválido logo no início virou 500 no envelope da spec.
+Ainda não implementado:
+- pular os itens anteriores à página quando a principal pagina sobre uma secundária que devolve tudo;
+- mais de uma lista com streaming por endpoint (as outras são montadas em memória, com aviso);
+- itens que são listas ou mapas.
 
 **D31. Projeção ligada por padrão, configurável por API.** O DTO de uma secundária só tem os campos que algum mapeamento usa; o parser pula os outros sem criar objetos. Um campo pode ser marcado como "manter no DTO" para uso em hooks.
 A escolha por API ("só os campos usados" ou "todos os campos da spec") está nas configurações (D43); a marcação "manter no DTO" por campo ainda não foi implementada.

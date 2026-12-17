@@ -4,6 +4,7 @@ package com.example.resumofinanceiro.service;
 import com.example.resumofinanceiro.api.params.ListarLancamentosDaContaParams;
 import com.example.resumofinanceiro.api.params.ResumirContasParams;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
+import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
 import com.example.resumofinanceiro.shared.CallInfo;
 import com.example.resumofinanceiro.shared.RequestContext;
@@ -32,7 +33,18 @@ public interface ResumoHooks {
         return response;
     }
 
-    /** Antes de devolver a resposta de listarLancamentosDaConta; pode trocar o corpo. */
+    /** Cada item de itens na resposta de listarLancamentosDaConta, antes de ser escrito (streaming, D30); devolva null para descartar o item. */
+    default LancamentoDTO listarLancamentosDaContaItem(
+            RequestContext context,
+            ListarLancamentosDaContaParams params,
+            LancamentoDTO item) {
+        return item;
+    }
+
+    /**
+     * Antes de escrever o resto da resposta de listarLancamentosDaConta; pode trocar o corpo. Com streaming
+     * (D30), a lista itens chega vazia: cada item já passou por listarLancamentosDaContaItem.
+     */
     default LancamentosDTO listarLancamentosDaConta(
             RequestContext context,
             ListarLancamentosDaContaParams params,

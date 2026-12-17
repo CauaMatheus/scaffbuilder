@@ -5,7 +5,7 @@ implementação já estão em [decisions.md](decisions.md) (D2, D3, D4, D11, D12
 D21–D24, D30, D36, D37, D39, D40 e as novas D44 a D47). Este arquivo guarda só o mapa do
 código, como verificar e o que ainda falta.
 
-Última atualização: 2026-12-13.
+Última atualização: 2026-12-17.
 
 ## Estado
 
@@ -18,7 +18,9 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   400 para entrada inválida;
 - a tela tem o painel "Gerar código" com opções, problemas, lista de arquivos e download;
 - o serviço gerado publica em `/q/openapi` uma documentação montada das anotações e equivalente
-  à spec da principal (D47); o `check:java` compara as duas nos quatro cenários.
+  à spec da principal (D47); o `check:java` compara as duas nos quatro cenários;
+- listas da resposta que vêm item a item de uma secundária saem com streaming (D30): 300 mil
+  itens passam com heap de 48 MB, onde a lista em memória estoura.
 
 ## Mapa do código
 
@@ -32,7 +34,9 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
     condições; `flows.ts` services, hooks e mappers; `endpoints.ts` resources e as partes da
     Factory que usam `flows.ts`;
   - `shared.ts` infraestrutura fixa; `errors.ts` envelope de erro; `project.ts` pom e config;
-  - `openapi.ts` anotações da documentação (D47); `annotations.ts` escreve anotações aninhadas.
+  - `openapi.ts` anotações da documentação (D47); `annotations.ts` escreve anotações aninhadas;
+  - `streaming.ts` decide qual lista sai com streaming (D30); o código dela fica em `flows.ts`
+    e o leitor e o escritor de JSON em `shared.ts` (`JsonStreams`).
 - Comparação da documentação com a spec: `scripts/openapi-diff.ts` (usado pelo `check:java`) e
   `node scripts/compare-openapi.ts <spec.yaml> <openapi.yaml gerado>`.
 - Tela: `apps/web/src/components/GenerationPanel.tsx` (carregado sob demanda),
@@ -59,9 +63,10 @@ o documento OpenAPI sem subir o serviço: `mvn package -DskipTests
 
 Da v1, em ordem sugerida:
 
-1. Streaming no código gerado (D30): hoje a lista é montada em memória.
-2. Transformações (D10) e a tabela de valores de enum (D42): conversões que perdem dado saem
+1. Transformações (D10) e a tabela de valores de enum (D42): conversões que perdem dado saem
    `null` com TODO.
+2. Streaming (D30): pular os itens anteriores à página quando a principal pagina sobre uma
+   secundária que devolve tudo, e mais de uma lista com streaming por endpoint.
 3. Erro de validação da entrada no envelope da spec (hoje o Quarkus responde 400 no formato dele).
 4. Repasse do `x-fapi-interaction-id` nas chamadas e nos spans (D37).
 5. Segurança da principal com apiKey ou basic (hoje só OAuth2/OIDC é conferida, D12).

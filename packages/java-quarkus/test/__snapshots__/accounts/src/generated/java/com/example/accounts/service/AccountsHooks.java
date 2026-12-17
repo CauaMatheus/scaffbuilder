@@ -8,6 +8,7 @@ import com.example.accounts.api.params.AccountsGetAccountsAccountIdReservedBalan
 import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsCurrentParams;
 import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsParams;
 import com.example.accounts.api.params.AccountsGetAccountsParams;
+import com.example.accounts.dto.server.accounts.AccountDataDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
@@ -35,7 +36,18 @@ public interface AccountsHooks {
         return response;
     }
 
-    /** Antes de devolver a resposta de accountsGetAccounts; pode trocar o corpo. */
+    /** Cada item de data na resposta de accountsGetAccounts, antes de ser escrito (streaming, D30); devolva null para descartar o item. */
+    default AccountDataDTO accountsGetAccountsItem(
+            RequestContext context,
+            AccountsGetAccountsParams params,
+            AccountDataDTO item) {
+        return item;
+    }
+
+    /**
+     * Antes de escrever o resto da resposta de accountsGetAccounts; pode trocar o corpo. Com streaming
+     * (D30), a lista data chega vazia: cada item já passou por accountsGetAccountsItem.
+     */
     default ResponseAccountListDTO accountsGetAccounts(
             RequestContext context,
             AccountsGetAccountsParams params,

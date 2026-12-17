@@ -20,6 +20,7 @@ import type { ApiInfo, ClientInfo, GroupInfo, JavaContext } from './context.ts';
 import { Expressions, fieldChain, Helpers, type Scope } from './expressions.ts';
 import { constantName, javaIdentifier, javaSource, javaTypeName, JavaFile, stringLiteral } from './java.ts';
 import { clientMethod, endpointSignature, paramKey, paramsRecord, type EndpointSignature } from './operations.ts';
+import { streamingPlan, streamMethodName, type StreamingPlan } from './streaming.ts';
 
 export interface GroupCode {
   service: GeneratedFile;
@@ -66,6 +67,7 @@ class GroupWriter {
   private readonly clients = new Map<string, { client: ClientInfo; field: string }>();
   private readonly fieldNames = new NameRegistry();
   private needsParallel = false;
+  private needsJsonStreams = false;
   private needsResponseValidator = false;
 
   constructor(ctx: JavaContext, group: GroupInfo) {
@@ -79,7 +81,7 @@ class GroupWriter {
     this.hooksFile.reserveName(group.hooks.name);
     this.helpers = new Helpers(this.mapperFile);
     for (const name of ['beforeCall', 'afterCall']) this.hookNames.reserve(name);
-    for (const name of ['mapper', 'hooks', 'parallel', 'outputValidator', 'responseValidator']) this.fieldNames.reserve(name);
+    for (const name of ['mapper', 'hooks', 'parallel', 'outputValidator', 'responseValidator', 'jsonStreams']) this.fieldNames.reserve(name);
   }
 
   write(): GroupCode {
@@ -159,17 +161,13 @@ class GroupWriter {
     const records = new Map<string, string>();
     for (const loop of endpoint.loops) if (loop.stages.length > 0) records.set(loop.id, this.loopRecord(endpoint, sig, loop));
 
-    for (const pairing of endpoint.pairings) {
-      if (pairing.streaming?.enabled) {
-        ctx.warnOnce(`streaming-${endpoint.operationId}-${pairing.target.field}`, `${endpoint.operationId}: a lista ${pairing.target.field} poderia usar streaming (D30), que ainda não é gerado; ela é montada em memória.`, 'info');
-      }
-    }
+    const streaming = streamingPlan(ctx, endpoint);
 
     endpoint.stages.forEach((units, index) => {
       lines.push(`        // Etapa ${index + 1}${units.length > 1 ? ': em paralelo' : ''}`);
       const emitted = units.map((unit) =>
         unit.kind === 'call'
-          ? this.callUnit(endpoint, calls.get(unit.id)!, x, scope, 2)
+          ? this.callUnit(endpoint, calls.get(unit.id)!, x, scope, 2, unit.id === streaming?.call.id)
           : this.loopUnit(endpoint, loops.get(unit.id)!, records.get(unit.id)!, x, scope, calls),
       );
       if (units.length === 1) {
@@ -189,7 +187,8 @@ class GroupWriter {
         lines.push('        }');
       }
       for (const unit of emitted) {
-        if (unit.type) scope.calls.set(unit.id, { expr: unit.variable, key: `call:${unit.id}` });
+        // A resposta lida em streaming só existe dentro da escrita da resposta.
+        if (unit.type && unit.id !== streaming?.call.id) scope.calls.set(unit.id, { expr: unit.variable, key: `call:${unit.id}` });
       }
       lines.push('');
     });
@@ -199,7 +198,10 @@ class GroupWriter {
     const body = this.responseType(sig, this.serviceFile);
     const outputMappings = endpoint.flow.mappings.filter((m) => m.target.node === 'output');
     const hasBody = sig.response && (outputMappings.some((m) => m.target.field.startsWith('res:body')) || endpoint.pairings.some((p) => p.target.node === 'output'));
-    if (sig.response) {
+    const returned = streaming ? this.use('jakarta.ws.rs.core.StreamingOutput') : body;
+    if (sig.response && streaming) {
+      lines.push(...this.streamingResponse(endpoint, sig, streaming, records));
+    } else if (sig.response) {
       if (hasBody) {
         const method = this.outputMapper(endpoint, sig, records);
         lines.push(`        ${body} result = mapper.${method.name}(${method.args.join(', ')});`);
@@ -220,7 +222,7 @@ class GroupWriter {
     }`);
       lines.push(`        result = outputValidator.check(hooks.${hook}(${['context', ...(record ? ['params'] : []), 'result'].join(', ')}));`);
     }
-    const builder = sig.response ? [`${restResponse}.ResponseBuilder.ok(result)`] : [`${restResponse}.ResponseBuilder.<Void>ok()`];
+    const builder = sig.response ? [`${restResponse}.ResponseBuilder.ok(${streaming ? 'streamed' : 'result'})`] : [`${restResponse}.ResponseBuilder.<Void>ok()`];
     if (sig.status !== 200) builder.push(`.status(${sig.status})`);
     for (const header of sig.headers) {
       const mapping = outputMappings.find((m) => m.target.field === `res:header.${header.name}`);
@@ -235,9 +237,108 @@ class GroupWriter {
     builder.push('.build()');
     lines.push(`        return ${builder[0]}${builder.slice(1).map((b) => `\n                ${b}`).join('')};`);
 
-    this.serviceMethods.push(`    public ${restResponse}<${body}> ${sig.name}${this.signatureBlock(this.parameters(sig, this.serviceFile))} {
+    this.serviceMethods.push(`    public ${restResponse}<${returned}> ${sig.name}${this.signatureBlock(this.parameters(sig, this.serviceFile))} {
 ${lines.join('\n')}
     }`);
+  }
+
+  /**
+   * Resposta com streaming (D30): um `StreamingOutput` que lê os itens da secundária, mapeia, passa
+   * pelo hook do item e escreve cada um; o resto do corpo é montado e escrito depois da lista.
+   */
+  private streamingResponse(endpoint: EndpointPlan, sig: EndpointSignature, plan: StreamingPlan, records: Map<string, string>): string[] {
+    this.needsJsonStreams = true;
+    const s = this.serviceFile;
+    const h = this.hooksFile;
+    const record = paramsRecord(this.ctx, endpoint.operationId);
+    const hookParams = (type: string, name: string) => [
+      `${this.shared('RequestContext', h)} context`,
+      ...(record ? [`${h.use(record.ref.fqn)} params`] : []),
+      `${type} ${name}`,
+    ];
+    const hookArgs = (last: string) => ['context', ...(record ? ['params'] : []), last].join(', ');
+    const target = plan.targetPath.join('.');
+    const source = plan.sourcePath.join('.');
+    const itemType = this.ctx.javaType(this.ctx.principal, plan.targetItem, s);
+    const body = this.responseType(sig, s);
+
+    const itemHook = this.hookNames.reserve(`${sig.name}Item`);
+    this.hookMethods.push(`    /** Cada item de ${target} na resposta de ${endpoint.operationId}, antes de ser escrito (streaming, D30); devolva null para descartar o item. */
+    default ${this.ctx.javaType(this.ctx.principal, plan.targetItem, h)} ${itemHook}${this.signatureBlock(hookParams(this.ctx.javaType(this.ctx.principal, plan.targetItem, h), 'item'))} {
+        return item;
+    }`);
+    const hook = this.hookNames.reserve(sig.name);
+    this.hookMethods.push(`    /**
+     * Antes de escrever o resto da resposta de ${endpoint.operationId}; pode trocar o corpo. Com streaming
+     * (D30), a lista ${target} chega vazia: cada item já passou por ${itemHook}.
+     */
+    default ${this.responseType(sig, h)} ${hook}${this.signatureBlock(hookParams(this.responseType(sig, h), 'response'))} {
+        return response;
+    }`);
+
+    const itemMethod = this.itemMapper(endpoint, sig, plan, records);
+    const envelope = this.outputMapper(endpoint, sig, records, plan.pairing.target.field);
+    const callVariable = variable(plan.call.id);
+    const errors = s.use(plan.client.errors.fqn);
+    const validate = plan.client.plan.settings.validateResponses;
+    if (validate) this.needsResponseValidator = true;
+    const sourceItem = this.ctx.javaType(plan.client, plan.sourceItem, s);
+    const read = validate
+      ? `responseValidator.check(item, ${errors}.INVALID_RESPONSE_STATUS, ${stringLiteral(plan.client.codeName)})`
+      : 'item';
+    const lines = [
+      `        // Resposta com streaming (D30): os itens de ${source} (${plan.call.id}) são lidos, mapeados e escritos`,
+      '        // um a um, sem montar a lista em memória. Depois do primeiro byte, uma falha interrompe a resposta.',
+      `        ${s.use('jakarta.ws.rs.core.StreamingOutput')} streamed = output -> {`,
+      `            try (${this.shared('JsonStreams')}.Reader reader = jsonStreams.reader(${callVariable}Stream, ${errors}::failure, ${plan.sourcePath.map(stringLiteral).join(', ')});`,
+      `                    ${this.shared('JsonStreams')}.Writer writer = jsonStreams.writer(output, ${plan.targetPath.map(stringLiteral).join(', ')})) {`,
+      `                reader.forEach(${sourceItem}.class, item -> {`,
+      `                    ${itemType} mapped = hooks.${itemHook}(${hookArgs(`mapper.${itemMethod.name}(${itemMethod.args.map((a) => (a === 'item' ? read : a)).join(', ')})`)});`,
+      '                    if (mapped != null) {',
+      '                        writer.write(outputValidator.check(mapped));',
+      '                    }',
+      '                });',
+    ];
+    if (envelope.args.includes(callVariable)) {
+      const restType = this.ctx.javaType(plan.client, plan.method.response!, s);
+      const rest = `reader.rest(${restType}.class)`;
+      lines.push(
+        `                ${restType} ${callVariable} = ${validate ? `responseValidator.checkExcept(${rest}, ${errors}.INVALID_RESPONSE_STATUS, ${stringLiteral(plan.client.codeName)}, ${stringLiteral(source)})` : rest};`,
+      );
+    }
+    lines.push(
+      `                ${body} result = mapper.${envelope.name}(${envelope.args.join(', ')});`,
+      `                writer.finish(outputValidator.checkExcept(hooks.${hook}(${hookArgs('result')}), ${stringLiteral(target)}));`,
+      '            }',
+      '        };',
+    );
+    return lines;
+  }
+
+  /** Mapper de um item da lista com streaming: recebe o item da secundária e o que mais ele usar. */
+  private itemMapper(endpoint: EndpointPlan, sig: EndpointSignature, plan: StreamingPlan, records: Map<string, string>): { name: string; args: string[] } {
+    const x = new Expressions(this.ctx, endpoint, this.mapperFile, this.group.mapper, this.helpers);
+    const scope: Scope = {
+      calls: new Map(),
+      inputs: this.inputs(sig),
+      frames: [{ node: plan.pairing.source.node, list: plan.pairing.source.field, item: 'item', key: 'item' }],
+      depth: 1,
+    };
+    for (const call of endpoint.calls) {
+      if (!call.loop && call.id !== plan.call.id) scope.calls.set(call.id, { expr: variable(call.id), key: `call:${call.id}` });
+    }
+    const builder = new TargetBuilder(x, this.mapperFile, 'output', this.ctx.principal, endpoint, records);
+    const field: FieldInfo = { label: 'item', path: `${splitFieldId(plan.pairing.target.field).path}[]`, type: plan.targetItem, required: true };
+    const expr = builder.item(field, 'res', scope, 2);
+    const { params, args } = this.mapperParams(endpoint, sig, x.used, records);
+    params.unshift(`${this.ctx.javaType(plan.client, plan.sourceItem, this.mapperFile)} item`);
+    args.unshift('item');
+    const name = this.mapperNames.reserve(`${sig.name}Item`);
+    this.mapperMembers.push(`    /** Um item de ${plan.targetPath.join('.')} na resposta de ${endpoint.operationId}, escrito com streaming (D30). */
+    public ${this.ctx.javaType(this.ctx.principal, plan.targetItem, this.mapperFile)} ${name}${this.signatureBlock(params)} {
+        return ${expr};
+    }`);
+    return { name, args };
   }
 
   /** Expressão de cada entrada: os parâmetros saem do record (`params.page()`), o corpo de `body`. */
@@ -258,7 +359,7 @@ ${lines.join('\n')}
   }
 
   /** Uma chamada: expressão que a executa (com condição) e o tipo da resposta. */
-  private callUnit(endpoint: EndpointPlan, call: CallPlan, x: Expressions, scope: Scope, level: number): { id: string; variable: string; type?: string; expr: string } {
+  private callUnit(endpoint: EndpointPlan, call: CallPlan, x: Expressions, scope: Scope, level: number, stream = false): { id: string; variable: string; type?: string; expr: string } {
     const found = clientMethod(this.ctx, call.apiId, call.operationId)!;
     const { client, method } = found;
     const field = this.clientField(client);
@@ -284,6 +385,12 @@ ${lines.join('\n')}
       `    private static final ${this.shared('CallInfo')} ${constant} = new ${this.shared('CallInfo')}(${stringLiteral(endpoint.operationId)}, ${stringLiteral(call.id)}, ${stringLiteral(client.codeName)}, ${stringLiteral(call.operationId)});`,
     );
     const errors = this.use(client.errors.fqn);
+    if (stream) {
+      // O corpo chega em stream e é lido item a item na escrita da resposta (D30).
+      let expr = `callSecondary(${constant}, ${errors}::failure, () -> ${field}.${streamMethodName(this.ctx, client, method)}(${args.join(', ')}))`;
+      if (call.guard) expr = `${x.guard(call.guard, scope, `condição de ${call.id}`)}\n${pad(level + 2)}? ${expr}\n${pad(level + 2)}: null`;
+      return { id: call.id, variable: `${variable(call.id)}Stream`, type: this.use('java.io.InputStream'), expr };
+    }
     let invoke = `${field}.${method.name}(${args.join(', ')})`;
     if (client.plan.settings.validateResponses && method.response) {
       this.needsResponseValidator = true;
@@ -385,17 +492,20 @@ ${lines.join('\n')}
     return { params, args };
   }
 
-  private outputMapper(endpoint: EndpointPlan, sig: EndpointSignature, records: Map<string, string>): { name: string; args: string[] } {
+  private outputMapper(endpoint: EndpointPlan, sig: EndpointSignature, records: Map<string, string>, streamed?: string): { name: string; args: string[] } {
     const x = new Expressions(this.ctx, endpoint, this.mapperFile, this.group.mapper, this.helpers);
     const scope: Scope = { calls: new Map(), inputs: this.inputs(sig), frames: [], depth: 0 };
     for (const call of endpoint.calls) if (!call.loop) scope.calls.set(call.id, { expr: variable(call.id), key: `call:${call.id}` });
-    const builder = new TargetBuilder(x, this.mapperFile, 'output', this.ctx.principal, endpoint, records);
+    const builder = new TargetBuilder(x, this.mapperFile, 'output', this.ctx.principal, endpoint, records, streamed);
     const root: FieldInfo = { label: 'corpo', path: 'body', type: sig.response!, required: true };
     const expr = builder.value(root, 'res', scope, 2) ?? 'null';
     const { params, args } = this.mapperParams(endpoint, sig, x.used, records);
     const name = this.mapperNames.reserve(sig.name);
     const type = this.ctx.javaType(this.ctx.principal, sig.response!, this.mapperFile);
-    this.mapperMembers.push(`    /** Corpo da resposta de ${endpoint.operationId}. */
+    const doc = streamed
+      ? `Corpo da resposta de ${endpoint.operationId} sem a lista ${splitFieldId(streamed).path.slice('body.'.length)}, que é escrita com streaming (D30).`
+      : `Corpo da resposta de ${endpoint.operationId}.`;
+    this.mapperMembers.push(`    /** ${doc} */
     public ${type} ${name}${this.signatureBlock(params)} {
         return ${expr};
     }`);
@@ -449,6 +559,7 @@ ${lines.join('\n')}
       fields.push(`    @${inject}\n    ${this.shared('OutputValidator')} outputValidator;`);
     }
     if (this.needsResponseValidator) fields.push(`    @${inject}\n    ${this.shared('ResponseValidator')} responseValidator;`);
+    if (this.needsJsonStreams) fields.push(`    @${inject}\n    ${this.shared('JsonStreams')} jsonStreams;`);
 
     const members = [this.constants.join('\n'), fields.join('\n\n'), ...this.serviceMethods];
     if (this.constants.length > 0) {
@@ -536,8 +647,10 @@ class TargetBuilder {
   private readonly pairings: ArrayPairing[];
   private readonly loops: Map<string, LoopPlan>;
   private readonly records: Map<string, string>;
+  /** Lista escrita com streaming (D30): no corpo montado aqui ela fica vazia. */
+  private readonly streamed: string | undefined;
 
-  constructor(x: Expressions, file: JavaFile, node: string, api: ApiInfo, endpoint: EndpointPlan, records: Map<string, string>) {
+  constructor(x: Expressions, file: JavaFile, node: string, api: ApiInfo, endpoint: EndpointPlan, records: Map<string, string>, streamed?: string) {
     this.x = x;
     this.file = file;
     this.node = node;
@@ -546,6 +659,13 @@ class TargetBuilder {
     this.pairings = endpoint.pairings.filter((p) => p.target.node === node);
     this.loops = new Map(endpoint.loops.map((l) => [l.id, l]));
     this.records = records;
+    this.streamed = streamed;
+  }
+
+  /** Um item de uma lista de destino, com o item de origem já no escopo. */
+  item(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string {
+    const dto = field.type.kind === 'named' ? this.api.dtos.get(field.type.name) : undefined;
+    return this.value(field, side, scope, level) ?? (dto?.form === 'record' || dto?.form === 'class' ? this.object(field, side, scope, level) : 'null');
   }
 
   private hasUnder(id: string): boolean {
@@ -594,6 +714,7 @@ class TargetBuilder {
 
   private list(field: FieldInfo, side: 'req' | 'res', scope: Scope, level: number): string | undefined {
     const id = `${side}:${field.path}`;
+    if (id === this.streamed) return `${this.file.use('java.util.List')}.of()`;
     const pairing = this.pairings.find((p) => p.target.field === id);
     if (!pairing || field.type.kind !== 'array') return undefined;
     const nulls = this.file.use(this.x.ctx.shared('Nulls').fqn);
