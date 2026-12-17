@@ -109,14 +109,15 @@ export function transformValue(x: Expressions, id: string, scope: Scope, where: 
   switch (t.fn) {
     case 'formatNumber': {
       if (!value) return x.todo(`${id} sem entrada`, where);
-      const big = f.use('java.math.BigDecimal');
+      // O import de BigDecimal só entra quando a entrada ainda não é BigDecimal.
+      const big = () => f.use('java.math.BigDecimal');
       const from = key(value);
       const decimal =
         from === 'BigDecimal'
           ? value.expr
           : from === 'String'
-            ? x.fallible(value, `new ${big}(t.trim())`)
-            : `${x.nulls}.get(${value.expr}, t -> ${from === 'Float' ? `new ${big}(t.toString())` : `${big}.valueOf(t)`})`;
+            ? x.fallible(value, `new ${big()}(t.trim())`)
+            : `${x.nulls}.get(${value.expr}, t -> ${from === 'Float' ? `new ${big()}(t.toString())` : `${big()}.valueOf(t)`})`;
       const rounding = `${f.use('java.math.RoundingMode')}.${t.rounding ?? 'HALF_EVEN'}`;
       return result(`${transforms()}.formatNumber(${decimal}, ${t.decimals ?? 2}, ${rounding})`, string, x.ctx.principal);
     }

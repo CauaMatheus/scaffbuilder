@@ -126,13 +126,14 @@ function failingConversion(x: Expressions, from: string, to: string, target: Typ
     if (dto?.form === 'enum' && (dto.type as EnumType).base === 'string') return `${f.use(dto.ref.fqn)}.fromValue(t)`;
     return undefined;
   }
-  const narrowing: Record<string, Record<string, string>> = {
-    BigDecimal: { Integer: 't.intValueExact()', Long: 't.longValueExact()', Double: 't.doubleValue()', Float: 't.floatValue()' },
-    Long: { Integer: 'Math.toIntExact(t)' },
-    Double: { Integer: `${big()}.valueOf(t).intValueExact()`, Long: `${big()}.valueOf(t).longValueExact()`, Float: 't.floatValue()' },
-    Float: { Integer: `new ${big()}(t.toString()).intValueExact()`, Long: `new ${big()}(t.toString()).longValueExact()` },
+  // Funções, para só registrar o import de BigDecimal quando a conversão é usada.
+  const narrowing: Record<string, Record<string, () => string>> = {
+    BigDecimal: { Integer: () => 't.intValueExact()', Long: () => 't.longValueExact()', Double: () => 't.doubleValue()', Float: () => 't.floatValue()' },
+    Long: { Integer: () => 'Math.toIntExact(t)' },
+    Double: { Integer: () => `${big()}.valueOf(t).intValueExact()`, Long: () => `${big()}.valueOf(t).longValueExact()`, Float: () => 't.floatValue()' },
+    Float: { Integer: () => `new ${big()}(t.toString()).intValueExact()`, Long: () => `new ${big()}(t.toString()).longValueExact()` },
   };
-  return narrowing[from]?.[to];
+  return narrowing[from]?.[to]?.();
 }
 
 function ownerName(ref: TypeRef): string | undefined {

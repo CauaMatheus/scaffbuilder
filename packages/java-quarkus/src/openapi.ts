@@ -298,10 +298,9 @@ export function operationAnnotations(ctx: JavaContext, operation: OperationModel
     ]),
   ];
   for (const tag of operation.tags) out.push(ann(use(file, 'tags.Tag'), [['name', str(tag)]]));
-  const SecurityRequirement = use(file, 'security.SecurityRequirement');
   for (const requirement of operation.security) {
     const schemes = requirement.schemes.map((s) =>
-      ann(SecurityRequirement, [['name', str(s.scheme)], ['scopes', s.scopes.length > 0 ? arr(s.scopes.map((x) => str(x.raw))) : undefined]]),
+      ann(use(file, 'security.SecurityRequirement'), [['name', str(s.scheme)], ['scopes', s.scopes.length > 0 ? arr(s.scopes.map((x) => str(x.raw))) : undefined]]),
     );
     out.push(ann(use(file, 'security.SecurityRequirementsSet'), schemes.length > 0 ? [['value', arr(schemes)]] : []));
   }
@@ -383,18 +382,20 @@ export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
   }
   const sorted = <T>(map: Map<string, T>) => [...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const list = (items: JValue[]) => (items.length > 0 ? arr(items) : undefined);
-  const components = ann(use(file, 'Components'), [
+  const componentAttrs: Array<[string, JValue | undefined]> = [
     ['securitySchemes', list(model.securitySchemes.map((s) => securityScheme(file, s)))],
     ['parameters', list(sorted(parameters).map(([, p]) => parameterAnnotation(ctx, p, file, true)))],
     ['headers', list(sorted(headers).map(([name, h]) => headerAnnotation(ctx, h, file, name)))],
     ['requestBodies', list(sorted(bodies).map(([name, b]) => requestBodyAnnotation(ctx, b, file, name)))],
     ['responses', list(sorted(responses).map(([name, r]) => responseAnnotation(ctx, r, file, name)))],
-  ]);
+  ];
+  // Só importa Components quando há algum componente.
+  const components = componentAttrs.some(([, v]) => v !== undefined) ? ann(use(file, 'Components'), componentAttrs) : undefined;
   return ann(use(file, 'OpenAPIDefinition'), [
     ['info', Info],
     ['servers', list(servers)],
     ['tags', list(tags)],
-    ['components', components.k === 'ann' && components.attrs.length > 0 ? components : undefined],
+    ['components', components],
     ['extensions', extensions(file, model.extensions)],
   ]);
 }

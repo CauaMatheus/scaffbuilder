@@ -9,7 +9,6 @@ import com.example.casosdificeis.shared.ApiException;
 import com.example.casosdificeis.shared.Nulls;
 import com.example.casosdificeis.shared.Transforms;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 

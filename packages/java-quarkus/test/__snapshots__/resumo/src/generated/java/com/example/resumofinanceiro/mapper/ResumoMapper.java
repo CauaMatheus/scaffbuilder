@@ -15,7 +15,6 @@ import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
 import com.example.resumofinanceiro.shared.Nulls;
 import com.example.resumofinanceiro.shared.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.math.BigDecimal;
 import java.util.List;
 
 /**

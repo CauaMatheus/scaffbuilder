@@ -195,6 +195,24 @@ describe('transformações (D10, D42)', () => {
   });
 });
 
+describe('qualidade do código gerado', () => {
+  it('não deixa imports sem uso', () => {
+    const scenarios = [resumoScenario(), casosScenario(), ...(hasAccountsSpec() ? [accountsScenario()] : [])];
+    const unused: string[] = [];
+    for (const scenario of scenarios) {
+      for (const f of generate(scenario).files.filter((f) => f.path.endsWith('.java'))) {
+        const lines = f.content.split('\n');
+        const code = lines.filter((l) => !l.startsWith('import ')).join('\n');
+        for (const line of lines.filter((l) => l.startsWith('import '))) {
+          const simple = line.slice(0, -1).split('.').pop()!;
+          if (!new RegExp(`\\b${simple}\\b`).test(code)) unused.push(`${f.path}: ${simple}`);
+        }
+      }
+    }
+    expect(unused).toEqual([]);
+  });
+});
+
 describe('streaming (D30)', () => {
   it('lê e escreve a lista item a item quando o núcleo permite', () => {
     const result = generate(resumoScenario());
