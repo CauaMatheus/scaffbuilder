@@ -289,4 +289,13 @@ describe('streaming (D30)', () => {
       'A resposta da principal é assinada (application/jwt).',
     ]);
   });
+
+  it('não liga quando outra chamada ou condição precisa da mesma resposta', () => {
+    let flow = addCall(itemCopy(), 'contas', 'getBalances', at).flow; // call-2
+    const reason = 'Outra chamada, condição ou "Para cada" usa a mesma resposta; ela precisa ser lida inteira antes.';
+    const used = connect(flow, { node: 'call-1', field: 'res:body.data[].accountId' }, { node: 'call-2', field: 'req:path.accountId' });
+    expect(analyze(used).pairings.find((p) => p.target.field === 'res:body.accounts')?.streaming?.reasons).toContain(reason);
+    flow = setGuard(flow, 'call-2', { field: { node: 'call-1', field: 'res:body.meta.total' }, operator: 'exists' });
+    expect(analyze(flow).pairings[0]?.streaming?.reasons).toContain(reason);
+  });
 });

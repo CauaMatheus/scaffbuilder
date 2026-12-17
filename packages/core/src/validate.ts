@@ -430,6 +430,23 @@ export function analyzeFlow(ctx: FlowContext): FlowAnalysis {
     if (loop && flow.calls.some((c) => c.loop === loop.id)) {
       reasons.push('Há chamadas por item dentro do "Para cada"; na v1, streaming só sem chamadas por item.');
     }
+    const sourceNode = pairing.source.node;
+    if (flow.calls.some((c) => c.id === sourceNode && c.loop)) {
+      reasons.push('A chamada de onde a lista vem está dentro de um "Para cada".');
+    }
+    // A resposta é lida uma vez só, enquanto a saída é escrita: ninguém pode precisar dela antes.
+    // Chamadas por item do próprio "Para cada" já têm o motivo acima.
+    const perItem = new Set(loop ? flow.calls.filter((c) => c.loop === loop.id).map((c) => c.id) : []);
+    const otherUse =
+      flow.mappings.some((m) => m.source.node === sourceNode && m.target.node !== FIXED_NODES.output && !perItem.has(m.target.node)) ||
+      flow.calls.some((c) => c.guard?.field.node === sourceNode && !perItem.has(c.id)) ||
+      flow.loops.some((l) => l.source.node === sourceNode && l.id !== pairing.loop);
+    if (otherUse) {
+      reasons.push('Outra chamada, condição ou "Para cada" usa a mesma resposta; ela precisa ser lida inteira antes.');
+    }
+    if (flow.mappings.some((m) => m.source.node === sourceNode && m.target.node === FIXED_NODES.output && splitFieldId(m.target.field).side === 'res' && splitFieldId(m.target.field).path.startsWith('header.'))) {
+      reasons.push('Um header da resposta vem da mesma resposta da lista; os headers saem antes do corpo.');
+    }
     if (arrayDepth(splitFieldId(pairing.target.field).path) > 0 || arrayDepth(splitFieldId(pairing.source.field).path) > 0) {
       reasons.push('A lista está dentro de outra lista.');
     }
