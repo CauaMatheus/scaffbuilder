@@ -110,3 +110,31 @@ components:
         dia:
           type: string
           format: date
+        texto:
+          type: string
+          description: Texto que a transformação "Converter" lê como número.
+        transformacoes:
+          $ref: '#/components/schemas/Transformacoes'
+    Transformacoes:
+      type: object
+      description: Uma saída para cada função do catálogo de transformações (D10, D42).
+      properties:
+        convertido:
+          type: integer
+        numero:
+          type: string
+        data:
+          type: string
+        juntos:
+          type: string
+        versao:
+          type: string
+        comPadrao:
+          type: string
+        primeiro:
+          type: string
+        situacao:
+          type: string
+          enum: [SIM, NAO, UM_DIA]
+        dobro:
+          type: integer

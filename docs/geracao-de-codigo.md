@@ -20,7 +20,9 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
 - o serviço gerado publica em `/q/openapi` uma documentação montada das anotações e equivalente
   à spec da principal (D47); o `check:java` compara as duas nos quatro cenários;
 - listas da resposta que vêm item a item de uma secundária saem com streaming (D30): 300 mil
-  itens passam com heap de 48 MB, onde a lista em memória estoura.
+  itens passam com heap de 48 MB, onde a lista em memória estoura;
+- transformações (D10) e tabela de valores de enum (D42) no núcleo e na geração: as nove funções
+  do catálogo rodaram no cenário Casos difíceis.
 
 ## Mapa do código
 
@@ -35,6 +37,8 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
     Factory que usam `flows.ts`;
   - `shared.ts` infraestrutura fixa; `errors.ts` envelope de erro; `project.ts` pom e config;
   - `openapi.ts` anotações da documentação (D47); `annotations.ts` escreve anotações aninhadas;
+  - `transforms.ts` gera o código das transformações (D10), a partir da análise de
+    `packages/core/src/transforms.ts`;
   - `streaming.ts` decide qual lista sai com streaming (D30); o código dela fica em `flows.ts`
     e o leitor e o escritor de JSON em `shared.ts` (`JsonStreams`).
 - Comparação da documentação com a spec: `scripts/openapi-diff.ts` (usado pelo `check:java`) e
@@ -63,8 +67,8 @@ o documento OpenAPI sem subir o serviço: `mvn package -DskipTests
 
 Da v1, em ordem sugerida:
 
-1. Transformações (D10) e a tabela de valores de enum (D42): conversões que perdem dado saem
-   `null` com TODO.
+1. Tela das transformações (D10, D42): o nó no canvas e os editores de cada função. O núcleo e a
+   geração já existem.
 2. Streaming (D30): pular os itens anteriores à página quando a principal pagina sobre uma
    secundária que devolve tudo, e mais de uma lista com streaming por endpoint.
 3. Erro de validação da entrada no envelope da spec (hoje o Quarkus responde 400 no formato dele).

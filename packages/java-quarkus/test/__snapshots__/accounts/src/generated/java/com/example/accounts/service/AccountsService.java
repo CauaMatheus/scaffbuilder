@@ -83,9 +83,9 @@ public class AccountsService {
                 writer.finish(outputValidator.checkExcept(hooks.accountsGetAccounts(context, params, result), "data"));
             }
         };
-        // TODO: o header obrigatório x-v não tem origem
         return RestResponse.ResponseBuilder.ok(streamed)
                 .header("x-fapi-interaction-id", Nulls.get(params.xFapiInteractionId(), v -> v.toString()))
+                .header("x-v", "2.5.1")
                 .build();
     }
 
@@ -99,9 +99,9 @@ public class AccountsService {
 
         ResponseAccountBalancesDTO result = mapper.accountsGetAccountsAccountIdBalances(context, call1);
         result = outputValidator.check(hooks.accountsGetAccountsAccountIdBalances(context, params, result));
-        // TODO: o header obrigatório x-v não tem origem
         return RestResponse.ResponseBuilder.ok(result)
                 .header("x-fapi-interaction-id", Nulls.get(params.xFapiInteractionId(), v -> v.toString()))
+                .header("x-v", "2.5.1")
                 .build();
     }
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   addCall,
   addLoop,
+  addTransform,
   connect,
   emptyFlow,
   loadApi,
@@ -14,10 +15,14 @@ import {
   PROJECT_FORMAT_VERSION,
   setGuard,
   setLoopTarget,
+  setTransformInputs,
+  updateTransform,
   type ApiModel,
   type Flow,
   type ProjectApi,
   type ProjectFile,
+  type Transform,
+  type TransformFunction,
 } from '../../packages/core/src/index.ts';
 
 export const OPENAPI_DIR = join(dirname(fileURLToPath(import.meta.url)), '../openapi');
@@ -62,6 +67,14 @@ class FlowBuilder {
     return result.id;
   }
 
+  /** Acrescenta uma transformação (D10) com as opções dadas; devolve o id. */
+  transform(fn: TransformFunction, options: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>> = {}, inputs?: string[]): string {
+    const result = addTransform(this.flow, fn, at);
+    this.flow = updateTransform(result.flow, result.id, options);
+    if (inputs) this.flow = setTransformInputs(this.flow, result.id, inputs);
+    return result.id;
+  }
+
   link(source: string, target: string): this {
     const [sourceNode, sourceField] = split(source);
     const [targetNode, targetField] = split(target);
@@ -94,7 +107,6 @@ export function resumoScenario(): Scenario {
     .link(`${listar} res:body.contas[].id`, `${saldos} req:path.contaId`)
     .link(`${listar} res:body.contas[].id`, `${limites} req:path.contaId`)
     .link(`${listar} res:body.contas[].id`, 'output res:body.contas[].contaId')
-    .link(`${listar} res:body.contas[].tipo`, 'output res:body.contas[].tipo')
     .link(`${saldos} res:body.disponivel.valor`, 'output res:body.contas[].saldoDisponivel')
     .link(`${saldos} res:body.disponivel.moeda`, 'output res:body.contas[].moeda')
     .link(`${saldos} res:body.atualizadoEm`, 'output res:body.contas[].atualizadoEm')
@@ -102,6 +114,9 @@ export function resumoScenario(): Scenario {
     .link('context ctx:now', 'output res:body.geradoEm')
     .link('context ctx:request.uri', 'output res:body.origem')
     .link('input req:header.x-correlation-id', 'output res:header.x-correlation-id');
+  // Os tipos de conta das duas APIs têm nomes diferentes: tabela de valores (D42).
+  const tipo = resumo.transform('enumTable', { table: { CORRENTE: 'CONTA_CORRENTE', POUPANCA: 'CONTA_POUPANCA', PAGAMENTO: 'CONTA_PAGAMENTO' } });
+  resumo.link(`${listar} res:body.contas[].tipo`, `${tipo} in:valor`).link(`${tipo} out:valor`, 'output res:body.contas[].tipo');
 
   const lancamentos = new FlowBuilder();
   const listarLancamentos = lancamentos.call('core-bancario', 'listarLancamentos');
@@ -143,11 +158,20 @@ export function accountsScenario(): Scenario {
     .link(`${contas} res:body.contas[].agencia`, 'output res:body.data[].branchCode')
     .link(`${contas} res:body.contas[].numero`, 'output res:body.data[].number')
     .link(`${contas} res:body.contas[].digito`, 'output res:body.data[].checkDigit')
-    .link(`${contas} res:body.contas[].tipo`, 'output res:body.data[].type')
     .link(`${contas} res:body.total`, 'output res:body.meta.totalRecords')
     .link('context ctx:request.uri', 'output res:body.links.self')
     .link('context ctx:now', 'output res:body.meta.requestDateTime')
     .link('input req:header.x-fapi-interaction-id', 'output res:header.x-fapi-interaction-id');
+  const tipoConta = list.transform('enumTable', {
+    table: { CORRENTE: 'CONTA_DEPOSITO_A_VISTA', POUPANCA: 'CONTA_POUPANCA', PAGAMENTO: 'CONTA_PAGAMENTO_PRE_PAGA' },
+  });
+  const paginas = list.transform('constant', { value: '1' });
+  const versao = list.transform('constant', { value: '2.5.1' });
+  list
+    .link(`${contas} res:body.contas[].tipo`, `${tipoConta} in:valor`)
+    .link(`${tipoConta} out:valor`, 'output res:body.data[].type')
+    .link(`${paginas} out:valor`, 'output res:body.meta.totalPages')
+    .link(`${versao} out:valor`, 'output res:header.x-v');
 
   const balances = new FlowBuilder();
   const saldos = balances.call('core-bancario', 'consultarSaldos');
@@ -165,6 +189,12 @@ export function accountsScenario(): Scenario {
     .link('context ctx:request.uri', 'output res:body.links.self')
     .link('context ctx:now', 'output res:body.meta.requestDateTime')
     .link('input req:header.x-fapi-interaction-id', 'output res:header.x-fapi-interaction-id');
+  const versaoSaldos = balances.transform('constant', { value: '2.5.1' });
+  const umRegistro = balances.transform('constant', { value: '1' });
+  balances
+    .link(`${versaoSaldos} out:valor`, 'output res:header.x-v')
+    .link(`${umRegistro} out:valor`, 'output res:body.meta.totalRecords')
+    .link(`${umRegistro} out:valor`, 'output res:body.meta.totalPages');
 
   return scenario(
     'accounts',
@@ -180,5 +210,36 @@ export function casosScenario(): Scenario {
   for (const field of ['class', 'default', 'resposta', 'filho', 'pets', 'quando', 'dia', 'etiquetas']) {
     flow.link(`input req:body.${field}`, `output res:body.${field}`);
   }
+  // Uma transformação de cada função do catálogo (D10) e a tabela de valores (D42).
+  const out = (field: string) => `output res:body.transformacoes.${field}`;
+  const convertido = flow.transform('convert');
+  const numero = flow.transform('formatNumber', { decimals: 2, rounding: 'HALF_EVEN' });
+  const data = flow.transform('formatDate', { pattern: 'dd/MM/yyyy HH:mm' });
+  const juntos = flow.transform('concat', { separator: '-' });
+  const versao = flow.transform('constant', { value: 'v1' });
+  const comPadrao = flow.transform('default', { value: 'vazio' });
+  const primeiro = flow.transform('coalesce');
+  const situacao = flow.transform('enumTable', { table: { sim: 'SIM', não: 'NAO', '1 dia': 'UM_DIA' } });
+  const dobro = flow.transform('code', { code: 'return valor == null ? null : valor * 2;' }, ['valor']);
+  flow
+    .link('input req:body.texto', `${convertido} in:valor`)
+    .link(`${convertido} out:valor`, out('convertido'))
+    .link('input req:body.x-valor', `${numero} in:valor`)
+    .link(`${numero} out:valor`, out('numero'))
+    .link('input req:body.quando', `${data} in:valor`)
+    .link(`${data} out:valor`, out('data'))
+    .link('input req:body.class', `${juntos} in:1`)
+    .link('input req:body.codigo', `${juntos} in:2`)
+    .link(`${juntos} out:valor`, out('juntos'))
+    .link(`${versao} out:valor`, out('versao'))
+    .link('input req:body.livre', `${comPadrao} in:valor`)
+    .link(`${comPadrao} out:valor`, out('comPadrao'))
+    .link('input req:body.livre', `${primeiro} in:1`)
+    .link('input req:body.class', `${primeiro} in:2`)
+    .link(`${primeiro} out:valor`, out('primeiro'))
+    .link('input req:body.resposta', `${situacao} in:valor`)
+    .link(`${situacao} out:valor`, out('situacao'))
+    .link('input req:body.default', `${dobro} in:valor`)
+    .link(`${dobro} out:valor`, out('dobro'));
   return scenario('casos', [api('casos', 'synthetic/casos-dificeis.yaml')], 'casos', { criarCaso: flow.flow });
 }

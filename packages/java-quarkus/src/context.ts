@@ -111,6 +111,7 @@ const SHARED_CLASSES = [
   'ResponseValidator',
   'Scopes',
   'Tasks',
+  'Transforms',
   'UtcDateTime',
 ] as const;
 

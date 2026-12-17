@@ -41,7 +41,7 @@ Ainda não implementado: a lista das dependências do `pom.xml` que mudaram desd
 **D34. Arquivo de projeto.**
 JSON com versão de formato, contendo as specs embutidas, os mapeamentos, o layout do canvas e as opções de geração. As chaves são gravadas em ordem estável. A tela salva automaticamente no navegador e permite exportar e importar. O zip gerado inclui o arquivo de projeto, para que o projeto Java carregue a própria origem e possa ser regerado a partir dela.
 Motivo: o browser não guarda o caminho dos arquivos arrastados; a ordem estável dá diff limpo no git.
-O formato está em `packages/core/src/project.ts` (versão 5): as specs embutidas, com as configurações de cada secundária (D43), o alvo e as opções da geração (D2), e, para cada operação da principal, um fluxo com as chamadas (e suas condições), os "Para cada", as ligações, as listas com streaming desligado e o layout (posições e tamanhos dos nós, campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, e os "Para cada", `loop-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
+O formato está em `packages/core/src/project.ts` (versão 6): as specs embutidas, com as configurações de cada secundária (D43), o alvo e as opções da geração (D2), e, para cada operação da principal, um fluxo com as chamadas (e suas condições), os "Para cada", as transformações (D10), as ligações, as listas com streaming desligado e o layout (posições e tamanhos dos nós, campos abertos ou fechados). Os nós fixos se chamam `input`, `output` e `context`; as chamadas, `call-N`, os "Para cada", `loop-N`, e as transformações, `transform-N`, com números nunca reaproveitados para os ids ficarem estáveis. Arquivos de versões anteriores são migrados ao abrir (a versão 1 era o formato provisório do app web, com ids em português).
 
 **D35. Evolução das specs.**
 Quando uma spec já usada é trocada por uma versão nova (ex.: Accounts 2.5.0 → 2.5.1), as operações são casadas por `operationId` (ou método + path) e os campos pelo caminho. Um mapeamento cuja origem ou destino sumiu fica marcado como quebrado e bloqueia a geração até ser resolvido. A tela mostra o que mudou entre as duas versões.
@@ -80,8 +80,30 @@ Na geração, o limite de um "Para cada" é o menor entre os das APIs chamadas d
 O catálogo (conversão de tipo, formatação de decimal e data, concatenação, constante, default, coalesce) é implementado por cada Factory.
 Cada trecho de código livre fica marcado com a linguagem em que foi escrito; o núcleo o guarda sem interpretar. A assinatura sai das ligações do nó: as entradas ligadas viram parâmetros tipados e a saída ligada vira o tipo de retorno. Em Java, o trecho vira um método privado do mapper (ou um método `default` da interface, com MapStruct; ver D17).
 O browser não compila Java: erros no trecho aparecem ao compilar o projeto gerado. Ao gerar para outra linguagem, esses nós aparecem como pendentes e bloqueiam a geração.
+Como funciona (2026-12-17):
+- **O nó.** Cada transformação é um nó do fluxo (`transform-N`) com entradas (`in:<nome>`) e uma saída (`out:valor`). É uma função pura: o valor é calculado onde a saída é usada, no escopo de quem usa. Dentro de um "Para cada" ou de uma lista pareada ela roda por item sem ficar dentro do grupo, e a saída pode alimentar outra transformação.
+- **A validação** (`packages/core/src/transforms.ts`) trata o nó como transparente: uma ligação que sai dele conta como se viesse das origens das entradas, para as regras de listas, "Para cada", pareamento e streaming. As etapas atravessam o nó: uma chamada que recebe um valor transformado de outra depende dela. Ciclos entre transformações são erro, e a condição de uma chamada não pode usar a saída de uma transformação.
+- **Tipos.** "Formatar número", "Formatar data" e "Concatenar" saem texto. "Valor padrão" e "Primeiro não nulo" saem com o tipo da entrada. "Converter", "Constante", "Tabela de valores" e "Código livre" saem com o tipo do campo que recebe a saída; quando a saída só vai para outra transformação, "Converter" usa o tipo escolhido no nó e "Constante" sai texto.
+- **O catálogo:**
 
-**D45. Conversões automáticas nas ligações, só quando não se perde nada.** Até existirem as transformações (D10), a geração converte sozinha: alargamento numérico, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON, recursivamente. O resto (texto para número, data ou enum; enums com valores diferentes, que pedem a tabela do D42) sai `null` com um TODO e um aviso.
+| Função | O que faz | Regras |
+|---|---|---|
+| Converter | texto para número, data, data/hora, UUID, booleano ou enum; estreitamento numérico | o resto, como de número para texto, segue as conversões automáticas (D45) |
+| Formatar número | número, ou texto com número, com casas decimais e arredondamento | — |
+| Formatar data | padrão do `DateTimeFormatter`, em UTC | — |
+| Concatenar | separador, ignorando entradas nulas | — |
+| Constante | valor fixo | conferido pelo tipo do destino |
+| Valor padrão | valor quando a entrada vem nula | conferido pelo tipo da entrada |
+| Primeiro não nulo | o primeiro valor não nulo | entradas do mesmo tipo |
+| Tabela de valores | troca o valor de um enum pelo de outro | D42 |
+| Código livre | entradas nomeadas, trecho Java | o trecho é o corpo de um método; uma expressão sozinha ganha `return` |
+
+- **Falha de conversão.** Uma conversão que falha vira o erro de quem mandou o dado: se veio de uma secundária, segue a tabela de erros dela (D23); se veio da requisição ou do Contexto, a resposta é 400. A exceção só aparece no log.
+- **Em Java**, as funções simples viram uma expressão (`Transforms.convert`, `formatNumber`, `formatDate`, `concat`, `firstNonNull`, `Objects.requireNonNullElse`, literais). A tabela de valores vira um método estático no mapper com um `switch` que cobre todos os valores de origem. O código livre vira outro método estático, com as entradas como parâmetros tipados e o tipo do destino como retorno. Código livre marcado com outra linguagem bloqueia a geração.
+- **Onde é usado.** Nos cenários de referência: a tabela de valores no `tipo` do Resumo e no `type` do Accounts; constantes no header `x-v` e no `meta` do Accounts; e as nove funções no Casos difíceis. Todas foram verificadas em execução.
+Ainda não implementado: a tela (o nó no canvas e os editores de cada função).
+
+**D45. Conversões automáticas nas ligações, só quando não se perde nada.** Com ou sem transformações (D10), a geração converte sozinha: alargamento numérico, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON, recursivamente. O resto (texto para número, data ou enum; enums com valores diferentes, que pedem a tabela do D42) sai `null` com um TODO e um aviso, até a pessoa pôr uma transformação na ligação.
 Motivo: conversões que podem falhar ou perder dado, geradas sem a pessoa pedir, esconderiam erros; as que não perdem nada são o que qualquer dev escreveria.
 
 **D11. Endpoint da principal sem mapeamento responde 501 com um TODO.** Campo obrigatório da saída sem origem gera aviso na tela e TODO no código.
@@ -209,6 +231,7 @@ Como funciona: um `pattern` sem `^...$` vira `(?s).*(?:pattern).*`, porque o `@P
 **D42. Enums são rígidos dos dois lados.**
 Um valor fora do enum na entrada da principal é rejeitado com 400. Um valor fora do enum na resposta de uma secundária é um erro daquela secundária e segue a tabela de tradução de erros (D23).
 Mapear o enum de uma API para o enum de outra exige uma tabela de valores no nó de transformação (ex.: `"CC"` → `CONTA_DEPOSITO_A_VISTA`). A tabela precisa cobrir todos os valores do enum de origem; a geração confere isso e bloqueia se faltar algum.
+Como funciona (2026-12-17): a validação aponta como erro valor de origem fora da tabela ou apontando para valor que não existe no destino, e como aviso o valor da tabela que não existe mais na origem. Em Java, a tabela é um `switch` exaustivo num método estático do mapper (D10).
 
 **D47. O serviço gerado publica a própria documentação OpenAPI, montada das anotações** (revisão do código gerado, 2026-12-13).
 O projeto usa `quarkus-smallrye-openapi`, e o código gerado leva as anotações do MicroProfile OpenAPI para que o Quarkus monte em `/q/openapi` um documento equivalente à spec da principal.

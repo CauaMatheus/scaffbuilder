@@ -76,6 +76,7 @@ src/generated/java/com/example/accounts/shared/RequestContext.java
 src/generated/java/com/example/accounts/shared/RequestContexts.java
 src/generated/java/com/example/accounts/shared/Scopes.java
 src/generated/java/com/example/accounts/shared/Tasks.java
+src/generated/java/com/example/accounts/shared/Transforms.java
 src/generated/java/com/example/accounts/shared/UtcDateTime.java
 src/generated/java/com/example/accounts/shared/package-info.java
 src/generated/resources/META-INF/microprofile-config.properties

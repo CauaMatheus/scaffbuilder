@@ -50,6 +50,7 @@ src/generated/java/com/example/resumofinanceiro/shared/Parallel.java
 src/generated/java/com/example/resumofinanceiro/shared/RequestContext.java
 src/generated/java/com/example/resumofinanceiro/shared/RequestContexts.java
 src/generated/java/com/example/resumofinanceiro/shared/Tasks.java
+src/generated/java/com/example/resumofinanceiro/shared/Transforms.java
 src/generated/java/com/example/resumofinanceiro/shared/UtcDateTime.java
 src/generated/java/com/example/resumofinanceiro/shared/package-info.java
 src/generated/resources/META-INF/microprofile-config.properties

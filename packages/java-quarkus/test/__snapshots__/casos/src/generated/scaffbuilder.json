@@ -3,14 +3,51 @@
     {
       "fileName": "casos-dificeis.yaml",
       "id": "casos",
-      "text": "openapi: 3.0.3\ninfo:\n  title: Casos difíceis - API fictícia\n  version: 1.0.0\n  description: >-\n    Spec fictícia com os casos de tipos e nomes que a geração Java precisa tratar (palavras\n    reservadas, enum com nome de tipo Java, herança, união com discriminador, restrições).\nservers:\n  - url: https://casos.test\npaths:\n  /casos:\n    post:\n      operationId: criarCaso\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Caso'\n      responses:\n        '201':\n          description: Caso criado\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Caso'\ncomponents:\n  schemas:\n    Response:\n      type: string\n      enum: [sim, não, 1 dia]\n    Base:\n      type: object\n      required: [id]\n      properties:\n        id:\n          type: string\n          format: uuid\n    Filho:\n      allOf:\n        - $ref: '#/components/schemas/Base'\n        - type: object\n          properties:\n            nome:\n              type: string\n    Gato:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        mia:\n          type: boolean\n    Cao:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        late:\n          type: boolean\n    Pet:\n      oneOf:\n        - $ref: '#/components/schemas/Gato'\n        - $ref: '#/components/schemas/Cao'\n      discriminator:\n        propertyName: tipo\n        mapping:\n          gato: '#/components/schemas/Gato'\n          cao: '#/components/schemas/Cao'\n    Caso:\n      type: object\n      required: [class, resposta]\n      properties:\n        class:\n          type: string\n          minLength: 1\n          maxLength: 10\n        default:\n          type: integer\n          minimum: 0\n          exclusiveMinimum: true\n          maximum: 10\n        x-valor:\n          type: number\n          minimum: 0.5\n        codigo:\n          type: string\n          pattern: '\\d{3}'\n        livre:\n          type: string\n          pattern: '^[^]+$'\n        etiquetas:\n          type: array\n          maxItems: 5\n          items:\n            type: string\n            maxLength: 3\n        resposta:\n          $ref: '#/components/schemas/Response'\n        filho:\n          $ref: '#/components/schemas/Filho'\n        pets:\n          type: array\n          items:\n            $ref: '#/components/schemas/Pet'\n        quando:\n          type: string\n          format: date-time\n        dia:\n          type: string\n          format: date\n"
+      "text": "openapi: 3.0.3\ninfo:\n  title: Casos difíceis - API fictícia\n  version: 1.0.0\n  description: >-\n    Spec fictícia com os casos de tipos e nomes que a geração Java precisa tratar (palavras\n    reservadas, enum com nome de tipo Java, herança, união com discriminador, restrições).\nservers:\n  - url: https://casos.test\npaths:\n  /casos:\n    post:\n      operationId: criarCaso\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Caso'\n      responses:\n        '201':\n          description: Caso criado\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Caso'\ncomponents:\n  schemas:\n    Response:\n      type: string\n      enum: [sim, não, 1 dia]\n    Base:\n      type: object\n      required: [id]\n      properties:\n        id:\n          type: string\n          format: uuid\n    Filho:\n      allOf:\n        - $ref: '#/components/schemas/Base'\n        - type: object\n          properties:\n            nome:\n              type: string\n    Gato:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        mia:\n          type: boolean\n    Cao:\n      type: object\n      required: [tipo]\n      properties:\n        tipo:\n          type: string\n        late:\n          type: boolean\n    Pet:\n      oneOf:\n        - $ref: '#/components/schemas/Gato'\n        - $ref: '#/components/schemas/Cao'\n      discriminator:\n        propertyName: tipo\n        mapping:\n          gato: '#/components/schemas/Gato'\n          cao: '#/components/schemas/Cao'\n    Caso:\n      type: object\n      required: [class, resposta]\n      properties:\n        class:\n          type: string\n          minLength: 1\n          maxLength: 10\n        default:\n          type: integer\n          minimum: 0\n          exclusiveMinimum: true\n          maximum: 10\n        x-valor:\n          type: number\n          minimum: 0.5\n        codigo:\n          type: string\n          pattern: '\\d{3}'\n        livre:\n          type: string\n          pattern: '^[^]+$'\n        etiquetas:\n          type: array\n          maxItems: 5\n          items:\n            type: string\n            maxLength: 3\n        resposta:\n          $ref: '#/components/schemas/Response'\n        filho:\n          $ref: '#/components/schemas/Filho'\n        pets:\n          type: array\n          items:\n            $ref: '#/components/schemas/Pet'\n        quando:\n          type: string\n          format: date-time\n        dia:\n          type: string\n          format: date\n        texto:\n          type: string\n          description: Texto que a transformação \"Converter\" lê como número.\n        transformacoes:\n          $ref: '#/components/schemas/Transformacoes'\n    Transformacoes:\n      type: object\n      description: Uma saída para cada função do catálogo de transformações (D10, D42).\n      properties:\n        convertido:\n          type: integer\n        numero:\n          type: string\n        data:\n          type: string\n        juntos:\n          type: string\n        versao:\n          type: string\n        comPadrao:\n          type: string\n        primeiro:\n          type: string\n        situacao:\n          type: string\n          enum: [SIM, NAO, UM_DIA]\n        dobro:\n          type: integer\n"
     }
   ],
   "flows": {
     "criarCaso": {
       "calls": [],
       "layout": {
-        "positions": {},
+        "positions": {
+          "transform-1": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-2": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-3": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-4": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-5": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-6": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-7": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-8": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-9": {
+            "x": 0,
+            "y": 0
+          }
+        },
         "sizes": {},
         "toggled": {}
       },
@@ -103,13 +140,283 @@
             "field": "res:body.etiquetas",
             "node": "output"
           }
+        },
+        {
+          "id": "input|req:body.texto->transform-1|in:valor",
+          "source": {
+            "field": "req:body.texto",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-1"
+          }
+        },
+        {
+          "id": "transform-1|out:valor->output|res:body.transformacoes.convertido",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-1"
+          },
+          "target": {
+            "field": "res:body.transformacoes.convertido",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.x-valor->transform-2|in:valor",
+          "source": {
+            "field": "req:body.x-valor",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-2"
+          }
+        },
+        {
+          "id": "transform-2|out:valor->output|res:body.transformacoes.numero",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-2"
+          },
+          "target": {
+            "field": "res:body.transformacoes.numero",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.quando->transform-3|in:valor",
+          "source": {
+            "field": "req:body.quando",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-3"
+          }
+        },
+        {
+          "id": "transform-3|out:valor->output|res:body.transformacoes.data",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-3"
+          },
+          "target": {
+            "field": "res:body.transformacoes.data",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.class->transform-4|in:1",
+          "source": {
+            "field": "req:body.class",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:1",
+            "node": "transform-4"
+          }
+        },
+        {
+          "id": "input|req:body.codigo->transform-4|in:2",
+          "source": {
+            "field": "req:body.codigo",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:2",
+            "node": "transform-4"
+          }
+        },
+        {
+          "id": "transform-4|out:valor->output|res:body.transformacoes.juntos",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-4"
+          },
+          "target": {
+            "field": "res:body.transformacoes.juntos",
+            "node": "output"
+          }
+        },
+        {
+          "id": "transform-5|out:valor->output|res:body.transformacoes.versao",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-5"
+          },
+          "target": {
+            "field": "res:body.transformacoes.versao",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.livre->transform-6|in:valor",
+          "source": {
+            "field": "req:body.livre",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-6"
+          }
+        },
+        {
+          "id": "transform-6|out:valor->output|res:body.transformacoes.comPadrao",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-6"
+          },
+          "target": {
+            "field": "res:body.transformacoes.comPadrao",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.livre->transform-7|in:1",
+          "source": {
+            "field": "req:body.livre",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:1",
+            "node": "transform-7"
+          }
+        },
+        {
+          "id": "input|req:body.class->transform-7|in:2",
+          "source": {
+            "field": "req:body.class",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:2",
+            "node": "transform-7"
+          }
+        },
+        {
+          "id": "transform-7|out:valor->output|res:body.transformacoes.primeiro",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-7"
+          },
+          "target": {
+            "field": "res:body.transformacoes.primeiro",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.resposta->transform-8|in:valor",
+          "source": {
+            "field": "req:body.resposta",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-8"
+          }
+        },
+        {
+          "id": "transform-8|out:valor->output|res:body.transformacoes.situacao",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-8"
+          },
+          "target": {
+            "field": "res:body.transformacoes.situacao",
+            "node": "output"
+          }
+        },
+        {
+          "id": "input|req:body.default->transform-9|in:valor",
+          "source": {
+            "field": "req:body.default",
+            "node": "input"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-9"
+          }
+        },
+        {
+          "id": "transform-9|out:valor->output|res:body.transformacoes.dobro",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-9"
+          },
+          "target": {
+            "field": "res:body.transformacoes.dobro",
+            "node": "output"
+          }
         }
       ],
       "nextCall": 1,
       "nextLoop": 1,
-      "nextTransform": 1,
+      "nextTransform": 10,
       "streamingOff": [],
-      "transforms": []
+      "transforms": [
+        {
+          "fn": "convert",
+          "id": "transform-1"
+        },
+        {
+          "decimals": 2,
+          "fn": "formatNumber",
+          "id": "transform-2",
+          "rounding": "HALF_EVEN"
+        },
+        {
+          "fn": "formatDate",
+          "id": "transform-3",
+          "pattern": "dd/MM/yyyy HH:mm"
+        },
+        {
+          "fn": "concat",
+          "id": "transform-4",
+          "inputs": [
+            "1",
+            "2"
+          ],
+          "separator": "-"
+        },
+        {
+          "fn": "constant",
+          "id": "transform-5",
+          "value": "v1"
+        },
+        {
+          "fn": "default",
+          "id": "transform-6",
+          "value": "vazio"
+        },
+        {
+          "fn": "coalesce",
+          "id": "transform-7",
+          "inputs": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "fn": "enumTable",
+          "id": "transform-8",
+          "table": {
+            "1 dia": "UM_DIA",
+            "não": "NAO",
+            "sim": "SIM"
+          }
+        },
+        {
+          "code": "return valor == null ? null : valor * 2;",
+          "fn": "code",
+          "id": "transform-9",
+          "inputs": [
+            "valor"
+          ],
+          "language": "java"
+        }
+      ]
     }
   },
   "format": "scaffbuilder-project",

@@ -52,6 +52,12 @@ public record CasoDTO(
     LocalDateTime quando,
 
     @Schema(implementation = String.class, format = "date")
-    LocalDate dia
+    LocalDate dia,
+
+    @Schema(description = "Texto que a transformação \"Converter\" lê como número.")
+    String texto,
+
+    @Valid
+    TransformacoesDTO transformacoes
 ) {
 }

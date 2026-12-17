@@ -38,6 +38,11 @@ public class ApiException extends RuntimeException {
         return of(501, "A operação " + operation + " ainda não foi implementada.", null);
     }
 
+    /** Valor da requisição que uma transformação não conseguiu converter (D10). */
+    public static ApiException invalidInput(RuntimeException error) {
+        return of(400, "Um valor da requisição não pôde ser convertido.", error);
+    }
+
     public int status() {
         return status;
     }

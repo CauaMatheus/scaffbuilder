@@ -25,6 +25,18 @@
           "call-1": {
             "x": 0,
             "y": 0
+          },
+          "transform-1": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-2": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-3": {
+            "x": 0,
+            "y": 0
           }
         },
         "sizes": {},
@@ -121,17 +133,6 @@
           }
         },
         {
-          "id": "call-1|res:body.contas[].tipo->output|res:body.data[].type",
-          "source": {
-            "field": "res:body.contas[].tipo",
-            "node": "call-1"
-          },
-          "target": {
-            "field": "res:body.data[].type",
-            "node": "output"
-          }
-        },
-        {
           "id": "call-1|res:body.total->output|res:body.meta.totalRecords",
           "source": {
             "field": "res:body.total",
@@ -174,13 +175,77 @@
             "field": "res:header.x-fapi-interaction-id",
             "node": "output"
           }
+        },
+        {
+          "id": "call-1|res:body.contas[].tipo->transform-1|in:valor",
+          "source": {
+            "field": "res:body.contas[].tipo",
+            "node": "call-1"
+          },
+          "target": {
+            "field": "in:valor",
+            "node": "transform-1"
+          }
+        },
+        {
+          "id": "transform-1|out:valor->output|res:body.data[].type",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-1"
+          },
+          "target": {
+            "field": "res:body.data[].type",
+            "node": "output"
+          }
+        },
+        {
+          "id": "transform-2|out:valor->output|res:body.meta.totalPages",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-2"
+          },
+          "target": {
+            "field": "res:body.meta.totalPages",
+            "node": "output"
+          }
+        },
+        {
+          "id": "transform-3|out:valor->output|res:header.x-v",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-3"
+          },
+          "target": {
+            "field": "res:header.x-v",
+            "node": "output"
+          }
         }
       ],
       "nextCall": 2,
       "nextLoop": 1,
-      "nextTransform": 1,
+      "nextTransform": 4,
       "streamingOff": [],
-      "transforms": []
+      "transforms": [
+        {
+          "fn": "enumTable",
+          "id": "transform-1",
+          "table": {
+            "CORRENTE": "CONTA_DEPOSITO_A_VISTA",
+            "PAGAMENTO": "CONTA_PAGAMENTO_PRE_PAGA",
+            "POUPANCA": "CONTA_POUPANCA"
+          }
+        },
+        {
+          "fn": "constant",
+          "id": "transform-2",
+          "value": "1"
+        },
+        {
+          "fn": "constant",
+          "id": "transform-3",
+          "value": "2.5.1"
+        }
+      ]
     },
     "accountsGetAccountsAccountIdBalances": {
       "calls": [
@@ -193,6 +258,14 @@
       "layout": {
         "positions": {
           "call-1": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-1": {
+            "x": 0,
+            "y": 0
+          },
+          "transform-2": {
             "x": 0,
             "y": 0
           }
@@ -322,13 +395,57 @@
             "field": "res:header.x-fapi-interaction-id",
             "node": "output"
           }
+        },
+        {
+          "id": "transform-1|out:valor->output|res:header.x-v",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-1"
+          },
+          "target": {
+            "field": "res:header.x-v",
+            "node": "output"
+          }
+        },
+        {
+          "id": "transform-2|out:valor->output|res:body.meta.totalRecords",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-2"
+          },
+          "target": {
+            "field": "res:body.meta.totalRecords",
+            "node": "output"
+          }
+        },
+        {
+          "id": "transform-2|out:valor->output|res:body.meta.totalPages",
+          "source": {
+            "field": "out:valor",
+            "node": "transform-2"
+          },
+          "target": {
+            "field": "res:body.meta.totalPages",
+            "node": "output"
+          }
         }
       ],
       "nextCall": 2,
       "nextLoop": 1,
-      "nextTransform": 1,
+      "nextTransform": 3,
       "streamingOff": [],
-      "transforms": []
+      "transforms": [
+        {
+          "fn": "constant",
+          "id": "transform-1",
+          "value": "2.5.1"
+        },
+        {
+          "fn": "constant",
+          "id": "transform-2",
+          "value": "1"
+        }
+      ]
     }
   },
   "format": "scaffbuilder-project",

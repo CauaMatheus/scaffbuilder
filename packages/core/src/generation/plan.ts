@@ -99,7 +99,7 @@ export interface PlanResult {
 }
 
 function isEmptyFlow(flow: Flow): boolean {
-  return flow.calls.length === 0 && flow.loops.length === 0 && flow.mappings.length === 0;
+  return flow.calls.length === 0 && flow.loops.length === 0 && flow.transforms.length === 0 && flow.mappings.length === 0;
 }
 
 function callNumber(id: string): number {

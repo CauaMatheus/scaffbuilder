@@ -53,6 +53,11 @@ public class ApiException extends RuntimeException {
         return of(501, "A operação " + operation + " ainda não foi implementada.", null);
     }
 
+    /** Valor da requisição que uma transformação não conseguiu converter (D10). */
+    public static ApiException invalidInput(RuntimeException error) {
+        return of(400, "Um valor da requisição não pôde ser convertido.", error);
+    }
+
     public int status() {
         return status;
     }
@@ -635,6 +640,7 @@ public class ResponseValidator {
   }
 
   if (ctx.groups.some((g) => g.endpoints.some((e) => streamingPlan(ctx, e)))) files.push(jsonStreams(ctx));
+  if (ctx.groups.some((g) => g.endpoints.some((e) => e.implemented && e.flow.transforms.length > 0))) files.push(transformsClass(ctx));
 
   if (ctx.principalOidc) {
     files.push(
@@ -894,6 +900,101 @@ public class JsonStreams {
         public void close() {
             // Nada a fechar: a saída é do Quarkus, e um corpo incompleto deve continuar incompleto.
         }
+    }
+}
+`,
+  );
+}
+
+/** Funções do catálogo de transformações (D10) que precisam de mais que uma expressão. */
+function transformsClass(ctx: JavaContext): GeneratedFile {
+  return source(
+    ctx,
+    'Transforms',
+    [
+      'java.math.BigDecimal',
+      'java.math.RoundingMode',
+      'java.time.format.DateTimeFormatter',
+      'java.time.temporal.TemporalAccessor',
+      'java.util.Map',
+      'java.util.Objects',
+      'java.util.StringJoiner',
+      'java.util.concurrent.ConcurrentHashMap',
+      'java.util.function.Function',
+    ],
+    `
+/**
+ * Funções do catálogo de transformações (D10). Todas aceitam {@code null}: entrada nula dá saída
+ * nula (a não ser em "Valor padrão" e "Primeiro não nulo", que existem para isso).
+ */
+public final class Transforms {
+
+    private static final Map<String, DateTimeFormatter> FORMATTERS = new ConcurrentHashMap<>();
+
+    private Transforms() {
+    }
+
+    /**
+     * Converte um valor que pode não servir (texto para número, data, UUID…). A falha vira o erro
+     * de quem mandou o dado: a tabela de erros da secundária (D23) ou 400 para a requisição.
+     */
+    public static <T, R> R convert(T value, Function<T, R> conversion, Function<RuntimeException, ApiException> failure) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return conversion.apply(value);
+        } catch (ApiException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw failure.apply(e);
+        }
+    }
+
+    /** Só {@code true} e {@code false} (sem diferenciar maiúsculas); o resto é erro. */
+    public static Boolean parseBoolean(String value) {
+        String text = value.trim();
+        if (text.equalsIgnoreCase("true")) {
+            return Boolean.TRUE;
+        }
+        if (text.equalsIgnoreCase("false")) {
+            return Boolean.FALSE;
+        }
+        throw new IllegalArgumentException("Não é booleano: " + value);
+    }
+
+    /** Número com {@code decimals} casas, sem notação científica. */
+    public static String formatNumber(BigDecimal value, int decimals, RoundingMode rounding) {
+        return value == null ? null : value.setScale(decimals, rounding).toPlainString();
+    }
+
+    /** Data ou data/hora (em UTC, D24) no padrão do {@link DateTimeFormatter}. */
+    public static String formatDate(TemporalAccessor value, String pattern) {
+        return value == null ? null : FORMATTERS.computeIfAbsent(pattern, DateTimeFormatter::ofPattern).format(value);
+    }
+
+    /** Junta os textos não nulos com o separador; tudo nulo dá {@code null}. */
+    public static String concat(String separator, String... parts) {
+        StringJoiner joiner = new StringJoiner(separator);
+        boolean any = false;
+        for (String part : parts) {
+            if (part != null) {
+                joiner.add(part);
+                any = true;
+            }
+        }
+        return any ? joiner.toString() : null;
+    }
+
+    /** O primeiro valor não nulo, ou {@code null}. */
+    @SafeVarargs
+    public static <T> T firstNonNull(T... values) {
+        for (T value : values) {
+            if (Objects.nonNull(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 }
 `,

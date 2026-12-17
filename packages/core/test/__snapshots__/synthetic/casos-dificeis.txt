@@ -9,13 +9,15 @@ operations (1):
     body!: application/json[json] Caso
     201 -> application/json[json] Caso
 
-types (7):
+types (9):
   object Base { id!: string(uuid) }
   object Cao { tipo!: string, late: boolean }
-  object Caso { class!: string, default: integer, x-valor: number, codigo: string, livre: string, etiquetas: string[], resposta!: Response, filho: Filho, pets: Pet[], quando: string(date-time), dia: string(date) }
+  object Caso { class!: string, default: integer, x-valor: number, codigo: string, livre: string, etiquetas: string[], resposta!: Response, filho: Filho, pets: Pet[], quando: string(date-time), dia: string(date), texto: string, transformacoes: Transformacoes }
   object Filho extends Base { nome: string }
   object Gato { tipo!: string, mia: boolean }
   oneOf Pet by tipo = Gato | Cao
   enum Response string [sim, não, 1 dia]
+  object Transformacoes { convertido: integer, numero: string, data: string, juntos: string, versao: string, comPadrao: string, primeiro: string, situacao: TransformacoesSituacao, dobro: integer }
+  enum TransformacoesSituacao string [SIM, NAO, UM_DIA] <- #/components/schemas/Transformacoes/properties/situacao
 
 diagnostics (0):

@@ -4,7 +4,9 @@ package com.example.accounts.mapper;
 import com.example.accounts.dto.clients.corebancario.ContaDTO;
 import com.example.accounts.dto.clients.corebancario.ListaContasDTO;
 import com.example.accounts.dto.clients.corebancario.SaldosDTO;
+import com.example.accounts.dto.clients.corebancario.TipoConta;
 import com.example.accounts.dto.server.accounts.AccountDataDTO;
+import com.example.accounts.dto.server.accounts.EnumAccountType;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
 import com.example.accounts.dto.server.balances.AccountBalancesDataAutomaticallyInvestedAmountDTO;
 import com.example.accounts.dto.server.balances.AccountBalancesDataAvailableAmountDTO;
@@ -29,7 +31,7 @@ public class AccountsMapper {
         return new AccountDataDTO(
                 Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.nome()),
                 Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.cnpj()),
-                null /* TODO: os valores de TipoConta e EnumAccountType são diferentes e precisam de uma tabela de valores (D42) */,
+                AccountsMapper.accountsGetAccountsTransform1(Nulls.get(item, v -> v.tipo())),
                 Nulls.get(Nulls.get(item, v -> v.instituicao()), v -> v.compe()),
                 Nulls.get(item, v -> v.agencia()),
                 Nulls.get(item, v -> v.numero()),
@@ -49,7 +51,7 @@ public class AccountsMapper {
                     null),
                 new MetaDTO(
                     Nulls.get(call1, v -> v.total()),
-                    null /* TODO: totalPages obrigatório sem origem */,
+                    1,
                     context.now()));
     }
 
@@ -75,8 +77,20 @@ public class AccountsMapper {
                     null,
                     null),
                 new MetaDTO(
-                    null /* TODO: totalRecords obrigatório sem origem */,
-                    null /* TODO: totalPages obrigatório sem origem */,
+                    1,
+                    1,
                     context.now()));
+    }
+
+    /** Tabela de valores de transform-1 em accountsGetAccounts (D42). */
+    public static EnumAccountType accountsGetAccountsTransform1(TipoConta value) {
+        if (value == null) {
+            return null;
+        }
+        return switch (value) {
+            case CORRENTE -> EnumAccountType.CONTA_DEPOSITO_A_VISTA;
+            case POUPANCA -> EnumAccountType.CONTA_POUPANCA;
+            case PAGAMENTO -> EnumAccountType.CONTA_PAGAMENTO_PRE_PAGA;
+        };
     }
 }

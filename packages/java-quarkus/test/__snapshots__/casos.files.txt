@@ -10,6 +10,8 @@ src/generated/java/com/example/casosdificeis/dto/server/casos/FilhoDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/GatoDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/PetDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/ResponseEnum.java
+src/generated/java/com/example/casosdificeis/dto/server/casos/TransformacoesDTO.java
+src/generated/java/com/example/casosdificeis/dto/server/casos/TransformacoesSituacao.java
 src/generated/java/com/example/casosdificeis/mapper/CasosMapper.java
 src/generated/java/com/example/casosdificeis/service/CasosHooks.java
 src/generated/java/com/example/casosdificeis/service/CasosService.java
@@ -27,6 +29,7 @@ src/generated/java/com/example/casosdificeis/shared/Parallel.java
 src/generated/java/com/example/casosdificeis/shared/RequestContext.java
 src/generated/java/com/example/casosdificeis/shared/RequestContexts.java
 src/generated/java/com/example/casosdificeis/shared/Tasks.java
+src/generated/java/com/example/casosdificeis/shared/Transforms.java
 src/generated/java/com/example/casosdificeis/shared/UtcDateTime.java
 src/generated/java/com/example/casosdificeis/shared/package-info.java
 src/generated/resources/META-INF/microprofile-config.properties

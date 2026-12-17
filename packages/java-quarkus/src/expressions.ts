@@ -21,6 +21,7 @@ import {
 import type { ApiInfo, ClassRef, JavaContext } from './context.ts';
 import { JavaFile, stringLiteral } from './java.ts';
 import { enumConstants } from './models.ts';
+import { transformValue } from './transforms.ts';
 
 /** Lista sendo percorrida: dentro dela, campos de item começam de `item`. */
 export interface Frame {
@@ -122,7 +123,7 @@ export class Expressions {
     this.principalOperation = ctx.plan.principal.model.operations.find((o) => o.operationId === endpoint.operationId)!;
   }
 
-  private get nulls(): string {
+  get nulls(): string {
     return this.file.use(this.ctx.shared('Nulls').fqn);
   }
 
@@ -146,6 +147,8 @@ export class Expressions {
   source(ref: FieldRef, scope: Scope, where: string): Value | string {
     const principal = this.ctx.principal;
     const { side, path } = splitFieldId(ref.field);
+    // Saída de uma transformação (D10): calculada aqui, no escopo de quem usa.
+    if (this.endpoint.flow.transforms.some((t) => t.id === ref.node)) return transformValue(this, ref.node, scope, where);
     if (ref.node === FIXED_NODES.context) {
       this.used.add('context');
       const type = contextFields(this.principalOperation).find((f) => f.path === path)?.type ?? { kind: 'primitive', type: 'string' };
@@ -216,7 +219,8 @@ export class Expressions {
     return { expr, type: last.type, api: info.api, ...(param ? { param } : {}) };
   }
 
-  private typeKey(api: ApiInfo, ref: TypeRef, param = false): string {
+  /** Nome do tipo Java de um valor, sem registrar import (para comparar tipos). */
+  typeKey(api: ApiInfo, ref: TypeRef, param = false): string {
     return this.ctx.javaType(api, ref, new JavaFile('scaffbuilder.chave'), param);
   }
 

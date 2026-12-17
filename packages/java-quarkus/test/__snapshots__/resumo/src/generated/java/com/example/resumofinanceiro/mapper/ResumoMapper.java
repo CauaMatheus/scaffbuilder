@@ -3,10 +3,12 @@ package com.example.resumofinanceiro.mapper;
 
 import com.example.resumofinanceiro.dto.clients.corebancario.ContaDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioLancamentoDTO;
+import com.example.resumofinanceiro.dto.clients.corebancario.CoreBancarioTipoConta;
 import com.example.resumofinanceiro.dto.clients.corebancario.LimitesDTO;
 import com.example.resumofinanceiro.dto.clients.corebancario.SaldosDTO;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContaDTO;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
+import com.example.resumofinanceiro.dto.server.contas.TipoConta;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoNatureza;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
@@ -31,7 +33,7 @@ public class ResumoMapper {
                 loop1.stream()
                     .map(e -> new ResumoContaDTO(
                         Nulls.get(e.item(), v -> v.id()),
-                        null /* TODO: os valores de CoreBancarioTipoConta e TipoConta são diferentes e precisam de uma tabela de valores (D42) */,
+                        ResumoMapper.resumirContasTransform1(Nulls.get(e.item(), v -> v.tipo())),
                         Nulls.get(Nulls.get(e.call2(), v -> v.disponivel()), v -> v.valor()),
                         Nulls.get(Nulls.get(e.call2(), v -> v.disponivel()), v -> v.moeda()),
                         Nulls.get(Nulls.get(e.call3(), v -> v.chequeEspecial()), v -> v.valor()),
@@ -55,5 +57,17 @@ public class ResumoMapper {
     public LancamentosDTO listarLancamentosDaConta() {
         return new LancamentosDTO(
                 List.of());
+    }
+
+    /** Tabela de valores de transform-1 em resumirContas (D42). */
+    public static TipoConta resumirContasTransform1(CoreBancarioTipoConta value) {
+        if (value == null) {
+            return null;
+        }
+        return switch (value) {
+            case CORRENTE -> TipoConta.CONTA_CORRENTE;
+            case POUPANCA -> TipoConta.CONTA_POUPANCA;
+            case PAGAMENTO -> TipoConta.CONTA_PAGAMENTO;
+        };
     }
 }
