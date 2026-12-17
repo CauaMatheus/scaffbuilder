@@ -21,8 +21,8 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   à spec da principal (D47); o `check:java` compara as duas nos quatro cenários;
 - listas da resposta que vêm item a item de uma secundária saem com streaming (D30): 300 mil
   itens passam com heap de 48 MB, onde a lista em memória estoura;
-- transformações (D10) e tabela de valores de enum (D42) no núcleo e na geração: as nove funções
-  do catálogo rodaram no cenário Casos difíceis.
+- transformações (D10) e tabela de valores de enum (D42) no núcleo, na geração e na tela: as
+  nove funções do catálogo rodaram no cenário Casos difíceis.
 
 ## Mapa do código
 
@@ -67,14 +67,12 @@ o documento OpenAPI sem subir o serviço: `mvn package -DskipTests
 
 Da v1, em ordem sugerida:
 
-1. Tela das transformações (D10, D42): o nó no canvas e os editores de cada função. O núcleo e a
-   geração já existem.
-2. Streaming (D30): pular os itens anteriores à página quando a principal pagina sobre uma
+1. Streaming (D30): pular os itens anteriores à página quando a principal pagina sobre uma
    secundária que devolve tudo, e mais de uma lista com streaming por endpoint.
-3. Erro de validação da entrada no envelope da spec (hoje o Quarkus responde 400 no formato dele).
-4. Repasse do `x-fapi-interaction-id` nas chamadas e nos spans (D37).
-5. Segurança da principal com apiKey ou basic (hoje só OAuth2/OIDC é conferida, D12).
-6. Lista das dependências do `pom.xml` que mudaram desde a geração anterior (D4).
-7. MapStruct (D17), reaproveitamento de DTO (D19), "manter no DTO" (D31), JWS (D15), Maven
+2. Erro de validação da entrada no envelope da spec (hoje o Quarkus responde 400 no formato dele).
+3. Repasse do `x-fapi-interaction-id` nas chamadas e nos spans (D37).
+4. Segurança da principal com apiKey ou basic (hoje só OAuth2/OIDC é conferida, D12).
+5. Lista das dependências do `pom.xml` que mudaram desde a geração anterior (D4).
+6. MapStruct (D17), reaproveitamento de DTO (D19), "manter no DTO" (D31), JWS (D15), Maven
    Wrapper no zip, "Para cada" dentro de "Para cada", headers de resposta de secundárias.
-8. Teste de carga (D33).
+7. Teste de carga (D33).

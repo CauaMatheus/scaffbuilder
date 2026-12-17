@@ -3,8 +3,10 @@
 
 import {
   analyzeFlow,
+  analyzeTransforms,
   callStages,
   compatibility,
+  describeType,
   FIXED_NODES,
   innermostArray,
   isAncestorPath,
@@ -12,6 +14,10 @@ import {
   SOURCE_SIDES,
   splitFieldId,
   TARGET_SIDES,
+  TRANSFORM_LABELS,
+  TRANSFORM_OUTPUT,
+  transformInputField,
+  transformPorts,
   type ApiModel,
   type Compatibility,
   type FieldRef,
@@ -23,6 +29,8 @@ import {
   type NodeRole,
   type OperationModel,
   type StreamingInfo,
+  type Transform,
+  type TypedValue,
   type XY,
 } from '@scaffbuilder/core';
 import type { Edge, Node } from '@xyflow/react';
@@ -81,9 +89,23 @@ export interface LoopNodeData extends Record<string, unknown> {
   problem?: string;
 }
 
+export interface TransformNodeData extends Record<string, unknown> {
+  operationKey: string;
+  transform: Transform;
+  label: string;
+  /** Entradas, com o tipo do que está ligado nelas. */
+  ports: Array<{ name: string; handle: string; type?: string }>;
+  output?: string;
+  /** Tabela de valores (D42): valores do enum de origem e do de destino, quando as duas pontas estão ligadas. */
+  enumSource?: string[];
+  enumTarget?: string[];
+  problems: Array<{ severity: FlowDiagnostic['severity']; message: string }>;
+}
+
 export type FieldsNode = Node<FieldsNodeData, 'fields'>;
 export type LoopNode = Node<LoopNodeData, 'loop'>;
-export type CanvasNode = FieldsNode | LoopNode;
+export type TransformNode = Node<TransformNodeData, 'transform'>;
+export type CanvasNode = FieldsNode | LoopNode | TransformNode;
 
 export interface MappingEdgeData extends Record<string, unknown> {
   kind: 'mapping' | 'loop-source' | 'loop-target' | 'guard';
@@ -284,6 +306,44 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
     });
   }
 
+  // Transformações (D10): tipos das entradas e da saída e valores dos enums da tabela (D42).
+  const typed = (ref: FieldRef): TypedValue | undefined => {
+    const endpoint = endpoints.get(ref.node);
+    const field = endpoint && resolveField(endpoint.model, endpoint.operation, ref.field);
+    return endpoint && field ? { apiId: endpoint.apiId, model: endpoint.model, type: field.type } : undefined;
+  };
+  const transforms = analyzeTransforms(flow, typed, { apiId: principal.api.id, model: principal.model });
+  const enumValues = (value: TypedValue | undefined) => {
+    if (value?.type.kind !== 'named') return undefined;
+    const name = value.type.name;
+    const type = value.model.types.find((t) => t.name === name);
+    return type?.kind === 'enum' ? type.values.map(String) : undefined;
+  };
+  for (const transform of flow.transforms) {
+    const analysis = transforms.get(transform.id)!;
+    const enumSource = enumValues(analysis.inputs.get('valor'));
+    const enumTarget = enumValues(analysis.output);
+    nodes.push({
+      id: transform.id,
+      type: 'transform',
+      position: position(transform.id),
+      deletable: true,
+      data: {
+        operationKey,
+        transform,
+        label: TRANSFORM_LABELS[transform.fn],
+        ports: transformPorts(transform).map((name) => {
+          const type = analysis.inputs.get(name);
+          return { name, handle: transformInputField(name), ...(type ? { type: describeType(type) } : {}) };
+        }),
+        ...(analysis.output ? { output: describeType(analysis.output) } : {}),
+        ...(enumSource ? { enumSource } : {}),
+        ...(enumTarget ? { enumTarget } : {}),
+        problems: diagnostics.filter((d) => d.node === transform.id).map((d) => ({ severity: d.severity, message: d.message })),
+      },
+    });
+  }
+
   function guardView(field: FieldRef, operator: GuardOperator, value: GuardValue | GuardValue[] | undefined): GuardView {
     const endpoint = endpoints.get(field.node);
     const info = endpoint && resolveField(endpoint.model, endpoint.operation, field.field);
@@ -365,6 +425,36 @@ export function buildCanvas(input: FlowInput): CanvasGraph {
   }
 
   for (const mapping of flow.mappings) {
+    const fromTransform = transforms.get(mapping.source.node);
+    const toTransform = transforms.has(mapping.target.node);
+    if (fromTransform || toTransform) {
+      // Ligações de e para transformações: a cor diz se a saída precisa de outra conversão.
+      const from = fromTransform
+        ? mapping.source.field === TRANSFORM_OUTPUT
+          ? { node: mapping.source.node, handle: { id: TRANSFORM_OUTPUT, exact: true } }
+          : undefined
+        : sourceHandle(mapping.source, undefined);
+      const targetEndpoint = endpoints.get(mapping.target.node);
+      const to = toTransform ? { id: mapping.target.field, exact: true } : targetEndpoint && visibleHandle(targetEndpoint.rows, mapping.target.field);
+      if (!from || !to) continue;
+      const targetField = targetEndpoint && resolveField(targetEndpoint.model, targetEndpoint.operation, mapping.target.field);
+      const typedByTarget = fromTransform && ['convert', 'constant', 'enumTable', 'code'].includes(fromTransform.transform.fn);
+      const compat: Compatibility =
+        fromTransform && !typedByTarget && fromTransform.output && targetField && targetEndpoint
+          ? compatibility(fromTransform.output, { model: targetEndpoint.model, apiId: targetEndpoint.apiId, type: targetField.type })
+          : 'ok';
+      const collapsed = !from.handle.exact || !to.exact;
+      edges.push({
+        id: mapping.id,
+        source: from.node,
+        sourceHandle: from.handle.id,
+        target: mapping.target.node,
+        targetHandle: to.id,
+        className: `mapping-${compat}${collapsed ? ' mapping-collapsed' : ''}`,
+        data: { kind: 'mapping', compatibility: compat, collapsed },
+      });
+      continue;
+    }
     const source = endpoints.get(mapping.source.node);
     const target = endpoints.get(mapping.target.node);
     if (!source || !target) continue;

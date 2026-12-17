@@ -69,7 +69,8 @@ class FlowBuilder {
 
   /** Acrescenta uma transformação (D10) com as opções dadas; devolve o id. */
   transform(fn: TransformFunction, options: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>> = {}, inputs?: string[]): string {
-    const result = addTransform(this.flow, fn, at);
+    // Numa coluna entre a entrada e a saída, para o canvas ficar legível.
+    const result = addTransform(this.flow, fn, { x: 520, y: 40 + this.flow.transforms.length * 260 });
     this.flow = updateTransform(result.flow, result.id, options);
     if (inputs) this.flow = setTransformInputs(this.flow, result.id, inputs);
     return result.id;

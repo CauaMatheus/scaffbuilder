@@ -4,6 +4,7 @@
 import {
   addCall,
   addLoop,
+  addTransform,
   connect,
   dropApi,
   migrateFlowsV1,
@@ -12,17 +13,22 @@ import {
   removeCall,
   removeLoop,
   removeMapping,
+  removeTransform,
   resizeNode,
   setCallLoop,
   setGuard,
   setLoopTarget,
+  setTransformInputs,
   toggleField,
   toggleStreaming,
+  updateTransform,
   emptyFlow,
   type FieldRef,
   type Flow,
   type Guard,
   type Size,
+  type Transform,
+  type TransformFunction,
   type XY,
 } from '@scaffbuilder/core';
 import { create } from 'zustand';
@@ -48,6 +54,11 @@ interface FlowsState {
   setCallLoop(key: string, callId: string, loopId: string | undefined, position: XY): void;
   setGuard(key: string, callId: string, guard: Guard | undefined): void;
   toggleStreaming(key: string, target: FieldRef): void;
+  addTransform(key: string, fn: TransformFunction, position: XY): string;
+  removeTransform(key: string, id: string): void;
+  updateTransform(key: string, id: string, changes: Partial<Omit<Transform, 'id' | 'fn' | 'inputs'>>): void;
+  /** `renamed`: nome antigo de cada entrada que continua, para as ligações acompanharem. */
+  setTransformInputs(key: string, id: string, inputs: string[], renamed?: Record<string, string>): void;
   /** Redimensiona um nó; `position` muda quando o canto de cima ou da esquerda é arrastado. */
   resizeNode(key: string, nodeId: string, size: Size, position: XY): void;
   replaceAll(flows: Record<string, Flow>, selectedOperationId?: string): void;
@@ -84,6 +95,14 @@ export const useFlows = create<FlowsState>()(
         set((state) => update(state, key, (f) => setCallLoop(f, callId, loopId, position))),
       setGuard: (key, callId, guard) => set((state) => update(state, key, (f) => setGuard(f, callId, guard))),
       toggleStreaming: (key, target) => set((state) => update(state, key, (f) => toggleStreaming(f, target))),
+      addTransform: (key, fn, position) => {
+        const result = addTransform(get().flows[key] ?? emptyFlow(), fn, position);
+        set((state) => ({ flows: { ...state.flows, [key]: result.flow } }));
+        return result.id;
+      },
+      removeTransform: (key, id) => set((state) => update(state, key, (f) => removeTransform(f, id))),
+      updateTransform: (key, id, changes) => set((state) => update(state, key, (f) => updateTransform(f, id, changes))),
+      setTransformInputs: (key, id, inputs, renamed) => set((state) => update(state, key, (f) => setTransformInputs(f, id, inputs, renamed))),
       resizeNode: (key, nodeId, size, position) =>
         set((state) => update(state, key, (f) => moveNode(resizeNode(f, nodeId, size), nodeId, position))),
       replaceAll: (flows, selectedOperationId) => set({ flows, selectedOperationId }),
@@ -91,8 +110,8 @@ export const useFlows = create<FlowsState>()(
     {
       // A chave é a mesma do formato 1, para o que já estava salvo ser migrado.
       name: 'scaffbuilder:canvas',
-      // 3: "Para cada", condições e streaming no formato do fluxo; versões anteriores são completadas.
-      version: 3,
+      // 3: "Para cada", condições e streaming; 4: transformações (D10). Versões anteriores são completadas.
+      version: 4,
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({ flows: state.flows, selectedOperationId: state.selectedOperationId }),
       migrate: (persisted, version) => migratePersistedFlows(persisted, version),

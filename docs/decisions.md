@@ -101,7 +101,16 @@ Como funciona (2026-12-17):
 - **Falha de conversão.** Uma conversão que falha vira o erro de quem mandou o dado: se veio de uma secundária, segue a tabela de erros dela (D23); se veio da requisição ou do Contexto, a resposta é 400. A exceção só aparece no log.
 - **Em Java**, as funções simples viram uma expressão (`Transforms.convert`, `formatNumber`, `formatDate`, `concat`, `firstNonNull`, `Objects.requireNonNullElse`, literais). A tabela de valores vira um método estático no mapper com um `switch` que cobre todos os valores de origem. O código livre vira outro método estático, com as entradas como parâmetros tipados e o tipo do destino como retorno. Código livre marcado com outra linguagem bloqueia a geração.
 - **Onde é usado.** Nos cenários de referência: a tabela de valores no `tipo` do Resumo e no `type` do Accounts; constantes no header `x-v` e no `meta` do Accounts; e as nove funções no Casos difíceis. Todas foram verificadas em execução.
-Ainda não implementado: a tela (o nó no canvas e os editores de cada função).
+- **Na tela**, "+ Transformação" (no canto do canvas) acrescenta o nó de uma função no meio da área visível. O nó mostra as entradas com o tipo do que está ligado nelas e a saída com o tipo resultante. O editor de cada função fica no próprio nó:
+  - "Converter": tipo de destino;
+  - "Formatar número": casas decimais e arredondamento;
+  - "Formatar data": padrão;
+  - "Concatenar": separador e entradas;
+  - "Constante" e "Valor padrão": valor;
+  - "Tabela de valores": um seletor por valor de origem, com "preencher os de mesmo nome";
+  - "Código livre": nomes das entradas e o trecho.
+
+  Os problemas do nó aparecem nele mesmo e no painel de problemas. A condição de uma chamada não aceita ligação vinda de uma transformação.
 
 **D45. Conversões automáticas nas ligações, só quando não se perde nada.** Com ou sem transformações (D10), a geração converte sozinha: alargamento numérico, qualquer valor para texto (data/hora em UTC com `Z`), data/hora para data, enum para enum de outra API quando todos os valores de origem existem no destino, listas desses casos e objetos inteiros entre APIs, casando as propriedades pelo nome no JSON, recursivamente. O resto (texto para número, data ou enum; enums com valores diferentes, que pedem a tabela do D42) sai `null` com um TODO e um aviso, até a pessoa pôr uma transformação na ligação.
 Motivo: conversões que podem falhar ou perder dado, geradas sem a pessoa pedir, esconderiam erros; as que não perdem nada são o que qualquer dev escreveria.

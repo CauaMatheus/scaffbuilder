@@ -1,4 +1,4 @@
-import { COMPATIBILITY_LABELS, emptyFlow, wouldCreateCycle, type FlowDiagnostic } from '@scaffbuilder/core';
+import { COMPATIBILITY_LABELS, emptyFlow, TRANSFORM_FUNCTIONS, TRANSFORM_LABELS, wouldCreateCycle, type FlowDiagnostic, type TransformFunction } from '@scaffbuilder/core';
 import {
   Background,
   Controls,
@@ -22,11 +22,12 @@ import { useFlows } from '../state/flows.ts';
 import { modelOf, useSpecs } from '../state/specs.ts';
 import { FieldsNodeView } from './FieldsNodeView.tsx';
 import { LoopNodeView } from './LoopNodeView.tsx';
+import { TRANSFORM_HINTS, TransformNodeView } from './TransformNodeView.tsx';
 
 /** Tipo MIME usado ao arrastar uma operação da barra lateral para o canvas. */
 export const OPERATION_DRAG_TYPE = 'application/x-scaffbuilder-operation';
 
-const nodeTypes: NodeTypes = { fields: FieldsNodeView, loop: LoopNodeView };
+const nodeTypes: NodeTypes = { fields: FieldsNodeView, loop: LoopNodeView, transform: TransformNodeView };
 const EMPTY = emptyFlow();
 
 function mergeNodes(previous: CanvasNode[], next: CanvasNode[]): CanvasNode[] {
@@ -50,7 +51,7 @@ function mergeEdges(previous: MappingEdge[], next: MappingEdge[]): MappingEdge[]
 }
 
 function rowsOf(node: CanvasNode | undefined): FieldRow[] {
-  return node?.data.rows ?? [];
+  return node && node.type !== 'transform' ? node.data.rows : [];
 }
 
 export function OperationCanvasView({ operationKey }: { operationKey: string }) {
@@ -96,11 +97,12 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
         }
         if (change.type === 'remove') {
           if (flow.loops.some((l) => l.id === change.id)) store.removeLoop(operationKey, change.id);
+          else if (flow.transforms.some((t) => t.id === change.id)) store.removeTransform(operationKey, change.id);
           else store.removeCall(operationKey, change.id);
         }
       }
     },
-    [operationKey, store, flow.loops],
+    [operationKey, store, flow.loops, flow.transforms],
   );
 
   const onEdgesChange: OnEdgesChange<MappingEdge> = useCallback(
@@ -136,6 +138,8 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
       const { source, target, sourceHandle, targetHandle } = connection;
       if (!sourceHandle || !targetHandle || sourceHandle.includes(':section:') || targetHandle.includes(':section:')) return false;
       if (sourceHandle === HANDLES.loopItems || targetHandle === HANDLES.loopSource) return false;
+      // A condição de uma chamada usa o campo de origem, não a saída de uma transformação.
+      if (targetHandle === HANDLES.guard && flow.transforms.some((t) => t.id === source)) return false;
       if (sourceHandle === HANDLES.loopResult) {
         // O resultado de um "Para cada" só vai para um campo de lista.
         return rowsOf(nodes.find((n) => n.id === target)).find((r) => r.id === targetHandle)?.type?.kind === 'array';
@@ -188,6 +192,17 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
 
   const focusNode = useCallback((node: string) => void fitView({ nodes: [{ id: node }], duration: 300, maxZoom: 1 }), [fitView]);
 
+  /** Nova transformação no meio da área visível do canvas. */
+  const addTransformAtCenter = useCallback(
+    (fn: TransformFunction) => {
+      const bounds = document.querySelector('.react-flow')?.getBoundingClientRect();
+      const center = bounds ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      const at = screenToFlowPosition(center);
+      store.addTransform(operationKey, fn, { x: at.x - 140, y: at.y - 60 });
+    },
+    [operationKey, store, screenToFlowPosition],
+  );
+
   if (!graph) return null;
 
   const counts = { ok: 0, conversion: 0, object: 0 };
@@ -220,9 +235,30 @@ export function OperationCanvasView({ operationKey }: { operationKey: string }) 
         <Legend className="border-t-2 border-dotted border-amber-600" label="Condição" />
       </Panel>
       <ProblemsPanel diagnostics={graph.diagnostics} onFocus={focusNode} />
+      <Panel position="bottom-right" className="mb-6 rounded-md border border-amber-200 bg-white/95 px-2 py-1.5 text-xs shadow-sm">
+        <label className="flex items-center gap-2">
+          <span className="font-medium text-amber-900">+ Transformação</span>
+          <select
+            className="rounded border border-slate-300 bg-white px-1 py-0.5"
+            aria-label="Acrescentar transformação"
+            value=""
+            onChange={(e) => {
+              const fn = e.currentTarget.value as TransformFunction;
+              if (fn) addTransformAtCenter(fn);
+            }}
+          >
+            <option value="">escolha a função</option>
+            {TRANSFORM_FUNCTIONS.map((fn) => (
+              <option key={fn} value={fn} title={TRANSFORM_HINTS[fn]}>
+                {TRANSFORM_LABELS[fn]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Panel>
       {flow.calls.length === 0 && (
         <Panel position="bottom-center" className="mb-4 rounded-md bg-slate-800 px-3 py-2 text-xs text-white shadow">
-          Arraste operações das APIs secundárias para o canvas e ligue os campos.
+          Arraste operações das APIs secundárias para o canvas e ligue os campos. Para converter ou combinar valores, use “+ Transformação”.
         </Panel>
       )}
     </ReactFlow>

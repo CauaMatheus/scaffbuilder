@@ -115,6 +115,12 @@ describe('fluxos', () => {
     expect(migrated.flows.op?.mappings[0]?.source).toEqual({ node: 'context', field: 'ctx:now' });
     expect(migrated.flows.op?.layout.positions).toEqual({ 'call-1': { x: 1, y: 2 } });
   });
+
+  it('completa com transformações vazias os fluxos salvos antes delas (versão 3)', () => {
+    const migrated = migratePersistedFlows({ flows: { op: { calls: [], loops: [], mappings: [], nextCall: 1, nextLoop: 1 } } }, 3);
+    expect(migrated.flows.op?.transforms).toEqual([]);
+    expect(migrated.flows.op?.nextTransform).toBe(1);
+  });
 });
 
 describe('troca de versão de spec', () => {
