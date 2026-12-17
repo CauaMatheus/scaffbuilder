@@ -86,6 +86,13 @@ export function FieldRowView({ row, isSource, isTarget, missing, streaming, onTo
   );
 }
 
+const STREAMING_ON =
+  'Streaming ligado (D30): cada item é lido da secundária e escrito na resposta, com memória fixa por requisição. ' +
+  'Risco: se a secundária falhar no meio, a resposta já começou e é cortada, sem o envelope de erro. Clique para montar a lista em memória.';
+const STREAMING_OFF =
+  'Streaming desligado: a lista inteira é montada em memória antes de a resposta sair, e um erro no meio vira a resposta de erro da spec. ' +
+  'Custo: a memória cresce com o tamanho da lista, e listas muito grandes podem estourar o heap. Clique para ligar.';
+
 /** Situação do streaming de uma lista (D30): ligado, desligado pela pessoa, ou impossível e por quê. */
 export function StreamingBadgeView({ badge, onToggle }: { badge: StreamingBadge; onToggle?: ((badge: StreamingBadge) => void) | undefined }) {
   if (!badge.possible) {
@@ -99,7 +106,7 @@ export function StreamingBadgeView({ badge, onToggle }: { badge: StreamingBadge;
     <button
       type="button"
       className={`nodrag shrink-0 rounded px-1 text-[10px] ${badge.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}
-      title={badge.enabled ? 'Streaming ligado (D30). Clique para desligar.' : 'Streaming desligado. Clique para ligar.'}
+      title={badge.enabled ? STREAMING_ON : STREAMING_OFF}
       aria-pressed={badge.enabled}
       onClick={() => onToggle?.(badge)}
     >
