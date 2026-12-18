@@ -3,7 +3,7 @@ package com.example.resumofinanceiro.service;
 
 import com.example.resumofinanceiro.dto.server.saude.VerificarSaudeResponse200DTO;
 import com.example.resumofinanceiro.mapper.SaudeMapper;
-import com.example.resumofinanceiro.shared.RequestContext;
+import com.example.resumofinanceiro.shared.context.RequestContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.resteasy.reactive.RestResponse;

@@ -192,8 +192,8 @@ Motivo: o código do dev (D4) importa classes geradas. Se um mapeamento novo pud
 **D21. A organização de pacotes é configurável: por camada ou por funcionalidade.** A tela mostra a árvore real do projeto aberto nos dois formatos.
 Regra comum: todo DTO pertence a exatamente uma API. Nenhum DTO é compartilhado entre APIs, a não ser pelo reaproveitamento opcional (D19). `shared` nunca recebe DTO de secundária.
 Motivo da regra: `Meta`, `Links` e `Error` variam entre APIs. No corpus do Open Finance há 3 formatos de `Meta`, 5 de `Links` e 3 de erro, às vezes com o mesmo nome.
-- **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal, numa pasta por recurso, D48), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura: erros, segurança, contexto, transformações, paralelismo, streaming, JWS).
-- **Por funcionalidade:** um pacote por tag da principal (resource, service, hooks, mapper e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura.
+- **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal, numa pasta por recurso, D48), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura, num subpacote por papel, D52).
+- **Por funcionalidade:** um pacote por tag da principal (resource, service, hooks, mapper e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura, nos mesmos subpacotes por papel (D52).
 Como funciona: por funcionalidade, um DTO da principal fica no pacote da funcionalidade quando só as operações dela o alcançam pela spec, e em `shared.dto` nos outros casos (D20). Nos dois layouts, dentro desse pacote, cada DTO da principal vai para a pasta do recurso (D48). Classes por grupo: `<Grupo>Resource`, `<Grupo>Service`, `<Grupo>Hooks` e `<Grupo>Mapper`; por secundária: `<Api>Client`, `<Api>Errors` e `<Api>Auth`.
 
 **D48. DTOs da principal separados por recurso** (revisão do código gerado, 2026-12-13).
@@ -254,10 +254,10 @@ Como funciona (2026-12-17): a validação aponta como erro valor de origem fora 
 **D47. O serviço gerado publica a própria documentação OpenAPI, montada das anotações** (revisão do código gerado, 2026-12-13).
 O projeto usa `quarkus-smallrye-openapi`, e o código gerado leva as anotações do MicroProfile OpenAPI para que o Quarkus monte em `/q/openapi` um documento equivalente à spec da principal.
 - Resources: `@Operation` (operationId, resumo, descrição), `@Tag`, `@SecurityRequirementsSet` por alternativa de segurança, um `@APIResponse` por resposta declarada e o `@RequestBody` do corpo, todos no método; o `@Parameter` de cada parâmetro fica no record de parâmetros (D49). O resumo e a descrição ficam no `@Operation`; o Javadoc do método saiu, para não repetir o texto.
-- `shared/package-info.java` tem o `@OpenAPIDefinition`: info (com contato, licença e termos), servidores, tags, esquemas de segurança e os componentes que a spec reaproveita. Parâmetros, headers, corpos e respostas usados por `$ref` na spec viram `ref` para esses componentes, e o documento gerado mantém os mesmos `$ref`. Exceção: um parâmetro cujo componente tem nome diferente do parâmetro (no Open Finance, `xFapiInteractionId` para o header `x-fapi-interaction-id`) é escrito inteiro em cada operação, porque na anotação `name` é ao mesmo tempo a chave do componente e o nome do parâmetro.
+- `shared/openapi/package-info.java` tem o `@OpenAPIDefinition`: info (com contato, licença e termos), servidores, tags, esquemas de segurança e os componentes que a spec reaproveita. Parâmetros, headers, corpos e respostas usados por `$ref` na spec viram `ref` para esses componentes, e o documento gerado mantém os mesmos `$ref`. Exceção: um parâmetro cujo componente tem nome diferente do parâmetro (no Open Finance, `xFapiInteractionId` para o header `x-fapi-interaction-id`) é escrito inteiro em cada operação, porque na anotação `name` é ao mesmo tempo a chave do componente e o nome do parâmetro.
 - DTOs da principal: `@Schema(name = "<nome na spec>")`, sem o sufixo `DTO`, com a descrição, o exemplo, os valores do enum (só quando não é enum simples, D18) e as variantes da união. O exemplo vai em `examples`, porque `example` está deprecated desde o MicroProfile OpenAPI 4 (D51); num documento OpenAPI 3.0, o smallrye escreve o primeiro como o `example` do schema. Nas propriedades, o `@Schema` traz só o que o smallrye não deduz do tipo Java e do Bean Validation: descrição, exemplo, formato que o tipo Java não carrega, o `pattern` original quando o `@Pattern` precisou ajustá-lo ou ignorá-lo (D36), `nullable`, `readOnly` etc. Datas e UUID levam `implementation = String.class` com o formato; sem isso o smallrye descreve `LocalDateTime`, `LocalDate` e `UUID` como schemas à parte. A descrição de um tipo da principal vai no `@Schema`, não no Javadoc.
 - DTOs das secundárias não levam anotação de documentação: não fazem parte do contrato exposto.
-- Config gerada: o documento sai na mesma versão da spec (`quarkus.smallrye-openapi.open-api-version`), e o Quarkus não acrescenta nada por conta própria (tags, resumos, servidor, segurança, resposta 400). Um filtro gerado (`shared/OpenApiPaths`) tira dos paths o caminho base: na spec ele faz parte da URL do servidor, e o Quarkus o repetiria em cada path.
+- Config gerada: o documento sai na mesma versão da spec (`quarkus.smallrye-openapi.open-api-version`), e o Quarkus não acrescenta nada por conta própria (tags, resumos, servidor, segurança, resposta 400). Um filtro gerado (`shared/openapi/OpenApiPaths`) tira dos paths o caminho base: na spec ele faz parte da URL do servidor, e o Quarkus o repetiria em cada path.
 Motivo: pedido na revisão do código gerado. O serviço passa a publicar o próprio contrato, e o documento vem do mesmo código que atende as requisições.
 Alternativa considerada: servir a spec original como arquivo estático (`META-INF/openapi.yaml`). Seria idêntica por construção e não precisaria de anotações, mas a documentação não sairia do código.
 Trade-offs: o código gerado cresce (no Accounts, o resource tem cerca de 930 linhas e o `package-info` cerca de 490, por causa das descrições longas da spec); as descrições com várias linhas viram text blocks. O documento fica em `/q/openapi` também em produção, que é o padrão do Quarkus; para escondê-lo, `quarkus.smallrye-openapi.enabled=false` no `application.properties`. O Swagger UI só existe em dev.
@@ -302,7 +302,7 @@ No núcleo, isso é uma análise: para cada lista da resposta da principal monta
 Como funciona (2026-12-17):
 - o client da secundária ganha um método `<operação>Stream` que devolve `InputStream`;
 - o service faz a chamada antes de tudo, de modo que um erro HTTP dela ainda vira a resposta de erro da spec, e devolve `RestResponse<StreamingOutput>`;
-- dentro do `StreamingOutput`, `JsonStreams.Reader` (gerado em `shared`) percorre o corpo da secundária com o `JsonParser` do Jackson e entrega cada item. O item passa pelo mapper do item (`<operação>Item`), pelo hook do item (`null` descarta), pela validação da saída em dev e teste, e é escrito por `JsonStreams.Writer`;
+- dentro do `StreamingOutput`, `JsonStreams.Reader` (gerado em `shared/json`) percorre o corpo da secundária com o `JsonParser` do Jackson e entrega cada item. O item passa pelo mapper do item (`<operação>Item`), pelo hook do item (`null` descarta), pela validação da saída em dev e teste, e é escrito por `JsonStreams.Writer`;
 - os campos da resposta da secundária fora da lista ficam guardados e são lidos depois como o DTO dela, sem a lista. O resto do corpo da principal é montado por esse DTO (o mapper monta a lista vazia), passa pelo hook da resposta e é escrito depois da lista;
 - erros de leitura (conexão, JSON inválido, enum desconhecido) seguem a tabela da secundária (D23). Antes do primeiro byte enviado, viram a resposta de erro; depois, a conexão é interrompida;
 - a resposta comum e o `@APIResponse` (D47) não mudam: o documento OpenAPI continua igual.
@@ -369,6 +369,25 @@ Risco: um cliente da API gerada que dependesse do texto em português das mensag
 Nem no Java, nem nas anotações, nem na configuração: sempre a forma atual da API. Deprecated só como último recurso, quando não houver alternativa, e registrado aqui com o motivo.
 Motivo: pedido na revisão do código gerado. O que está deprecated tende a sumir na próxima versão maior (do Quarkus, do Jackson, do MicroProfile), e o projeto gerado quebraria na atualização.
 Como é verificado: o `pnpm check:java` compila os cenários com os avisos de deprecated ligados (`-Dmaven.compiler.showDeprecation=true`) e falha se o javac ou o build do Quarkus apontar algum. Na revisão de 2026-12-18 o único uso era `@Schema(example = ...)`, trocado por `examples` (D47). O fonte do scaffbuilder também foi conferido: nenhuma API marcada `@deprecated` do React, do React Flow ou do Zustand, nem API deprecated do Node.
+
+**D52. O pacote `shared` é dividido em subpacotes por papel** (revisão do código gerado, 2026-12-18).
+
+| Subpacote | Classes |
+|---|---|
+| `call` | `CallInfo`, `Calls` |
+| `concurrent` | `Parallel`, `Tasks` |
+| `context` | `RequestContext`, `RequestContexts` |
+| `error` | `ApiException`, `ApiExceptionMapper`, `ErrorResponses` |
+| `json` | `JacksonCustomizer`, `JsonStreams`, `UtcDateTime` |
+| `openapi` | `package-info` (`@OpenAPIDefinition`), `OpenApiPaths` |
+| `security` | `Scopes` |
+| `util` | `Guards`, `Nulls`, `Transforms` |
+| `validation` | `OutputValidator`, `ResponseValidator` |
+
+Um subpacote só aparece quando alguma classe dele é gerada: `security` só com OIDC na principal, `ResponseValidator` só com a validação da secundária ligada, `JsonStreams` só com streaming. Os nomes ficam no singular, como na biblioteca do Java (`java.util`, `java.security`).
+Motivo: pedido na revisão do código gerado, porque o `shared` tinha cerca de 20 classes soltas. Agrupadas, dá para achar uma classe pelo papel e ver o que cada grupo faz.
+Como funciona: o gerador guarda o subpacote de cada classe numa tabela (`SHARED_CLASSES` em `context.ts`), e todo o código gerado resolve o pacote por ela. Uma classe do `shared` que cita outra de outro subpacote ganha o import sozinha.
+Risco: código em `src/main` que importa uma classe do `shared` (por exemplo, `RequestContext` ou `CallInfo` num hook) precisa trocar o import ao regerar um projeto anterior a esta mudança. O compilador aponta cada import quebrado.
 
 ## Em discussão
 

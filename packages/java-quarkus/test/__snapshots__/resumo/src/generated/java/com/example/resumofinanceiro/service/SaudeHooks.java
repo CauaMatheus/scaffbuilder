@@ -2,9 +2,9 @@
 package com.example.resumofinanceiro.service;
 
 import com.example.resumofinanceiro.dto.server.saude.VerificarSaudeResponse200DTO;
-import com.example.resumofinanceiro.shared.ApiException;
-import com.example.resumofinanceiro.shared.CallInfo;
-import com.example.resumofinanceiro.shared.RequestContext;
+import com.example.resumofinanceiro.shared.call.CallInfo;
+import com.example.resumofinanceiro.shared.context.RequestContext;
+import com.example.resumofinanceiro.shared.error.ApiException;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**

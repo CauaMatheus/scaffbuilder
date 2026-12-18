@@ -12,8 +12,8 @@ import com.example.resumofinanceiro.dto.server.contas.TipoConta;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoNatureza;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
-import com.example.resumofinanceiro.shared.Nulls;
-import com.example.resumofinanceiro.shared.RequestContext;
+import com.example.resumofinanceiro.shared.context.RequestContext;
+import com.example.resumofinanceiro.shared.util.Nulls;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 

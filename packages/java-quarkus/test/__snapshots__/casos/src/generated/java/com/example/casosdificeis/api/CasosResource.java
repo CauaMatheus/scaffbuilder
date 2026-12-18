@@ -3,8 +3,8 @@ package com.example.casosdificeis.api;
 
 import com.example.casosdificeis.dto.server.casos.CasoDTO;
 import com.example.casosdificeis.service.CasosService;
-import com.example.casosdificeis.shared.RequestContext;
-import com.example.casosdificeis.shared.RequestContexts;
+import com.example.casosdificeis.shared.context.RequestContext;
+import com.example.casosdificeis.shared.context.RequestContexts;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;

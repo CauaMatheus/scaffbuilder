@@ -2,8 +2,8 @@
 package com.example.casosdificeis.service;
 
 import com.example.casosdificeis.dto.server.casos.CasoDTO;
-import com.example.casosdificeis.shared.CallInfo;
-import com.example.casosdificeis.shared.RequestContext;
+import com.example.casosdificeis.shared.call.CallInfo;
+import com.example.casosdificeis.shared.context.RequestContext;
 
 /**
  * Extension points of the endpoints of the casos group (D4). To use them, create

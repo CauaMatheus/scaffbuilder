@@ -3,8 +3,8 @@ package com.example.resumofinanceiro.api;
 
 import com.example.resumofinanceiro.dto.server.saude.VerificarSaudeResponse200DTO;
 import com.example.resumofinanceiro.service.SaudeService;
-import com.example.resumofinanceiro.shared.RequestContext;
-import com.example.resumofinanceiro.shared.RequestContexts;
+import com.example.resumofinanceiro.shared.context.RequestContext;
+import com.example.resumofinanceiro.shared.context.RequestContexts;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;

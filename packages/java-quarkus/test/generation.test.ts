@@ -250,7 +250,7 @@ describe('streaming (D30)', () => {
     expect(file(result, '/client/corebancario/CoreBancarioClient.java')).toContain('InputStream listarLancamentosStream(');
     expect(file(result, '/service/ResumoHooks.java')).toContain('LancamentoDTO listarLancamentosDaContaItem(');
     expect(file(result, '/api/ResumoResource.java')).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(');
-    expect(result.files.some((f) => f.path.endsWith('/shared/JsonStreams.java'))).toBe(true);
+    expect(result.files.some((f) => f.path.endsWith('/shared/json/JsonStreams.java'))).toBe(true);
   });
 
   it('builds the list in memory when the user turns streaming off', () => {
@@ -259,7 +259,7 @@ describe('streaming (D30)', () => {
     flows.listarLancamentosDaConta = toggleStreaming(flows.listarLancamentosDaConta!, { node: 'output', field: 'res:body.itens' });
     const result = generate(scenario);
     expect(file(result, '/service/ResumoService.java')).toContain('public RestResponse<LancamentosDTO> listarLancamentosDaConta(');
-    expect(result.files.some((f) => f.path.endsWith('/shared/JsonStreams.java'))).toBe(false);
+    expect(result.files.some((f) => f.path.endsWith('/shared/json/JsonStreams.java'))).toBe(false);
     expect(file(result, '/client/corebancario/CoreBancarioClient.java')).not.toContain('Stream(');
   });
 });

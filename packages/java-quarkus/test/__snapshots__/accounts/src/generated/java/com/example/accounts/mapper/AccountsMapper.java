@@ -15,8 +15,8 @@ import com.example.accounts.dto.server.balances.AccountBalancesDataDTO;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
 import com.example.accounts.dto.server.common.LinksDTO;
 import com.example.accounts.dto.server.common.MetaDTO;
-import com.example.accounts.shared.Nulls;
-import com.example.accounts.shared.RequestContext;
+import com.example.accounts.shared.context.RequestContext;
+import com.example.accounts.shared.util.Nulls;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 

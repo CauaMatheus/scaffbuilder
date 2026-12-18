@@ -12,7 +12,7 @@ const DETAIL = /^(detail|detalhe|details|detalhes|message|mensagem|description|d
 const MOMENT = /(date|time|data|hora|timestamp)/i;
 
 export function errorResponsesFile(ctx: JavaContext): GeneratedFile {
-  const pkg = ctx.sharedPkg;
+  const pkg = ctx.shared('ErrorResponses').pkg;
   const file = new JavaFile(pkg);
   const api = ctx.principal;
   const errorType = ctx.plan.principal.errorType;

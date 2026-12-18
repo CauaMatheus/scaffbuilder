@@ -14,9 +14,9 @@ import com.example.accounts.dto.server.common.transactions_transactionscurrent.R
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
 import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
 import com.example.accounts.service.AccountsService;
-import com.example.accounts.shared.RequestContext;
-import com.example.accounts.shared.RequestContexts;
-import com.example.accounts.shared.Scopes;
+import com.example.accounts.shared.context.RequestContext;
+import com.example.accounts.shared.context.RequestContexts;
+import com.example.accounts.shared.security.Scopes;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;

@@ -3,8 +3,8 @@ package com.example.casosdificeis.service;
 
 import com.example.casosdificeis.dto.server.casos.CasoDTO;
 import com.example.casosdificeis.mapper.CasosMapper;
-import com.example.casosdificeis.shared.OutputValidator;
-import com.example.casosdificeis.shared.RequestContext;
+import com.example.casosdificeis.shared.context.RequestContext;
+import com.example.casosdificeis.shared.validation.OutputValidator;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.resteasy.reactive.RestResponse;

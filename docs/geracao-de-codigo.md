@@ -41,7 +41,8 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   - `operations.ts` assinaturas compartilhadas; `expressions.ts` origens, conversões e
     condições; `flows.ts` services, hooks e mappers; `endpoints.ts` resources e as partes da
     Factory que usam `flows.ts`;
-  - `shared.ts` infraestrutura fixa; `errors.ts` envelope de erro; `project.ts` pom e config;
+  - `shared.ts` infraestrutura fixa, em subpacotes por papel (o de cada classe está em
+    `context.ts`, D52); `errors.ts` envelope de erro; `project.ts` pom e config;
   - `openapi.ts` anotações da documentação (D47); `annotations.ts` escreve anotações aninhadas;
   - `transforms.ts` gera o código das transformações (D10), a partir da análise de
     `packages/core/src/transforms.ts`;

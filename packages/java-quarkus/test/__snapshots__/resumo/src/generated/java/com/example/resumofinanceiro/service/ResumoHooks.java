@@ -6,8 +6,8 @@ import com.example.resumofinanceiro.api.params.ResumirContasParams;
 import com.example.resumofinanceiro.dto.server.contas.ResumoContasDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentoDTO;
 import com.example.resumofinanceiro.dto.server.lancamentos.LancamentosDTO;
-import com.example.resumofinanceiro.shared.CallInfo;
-import com.example.resumofinanceiro.shared.RequestContext;
+import com.example.resumofinanceiro.shared.call.CallInfo;
+import com.example.resumofinanceiro.shared.context.RequestContext;
 
 /**
  * Extension points of the endpoints of the Resumo group (D4). To use them, create

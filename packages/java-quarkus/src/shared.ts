@@ -2,13 +2,20 @@
 // independent of the specs. The error envelope, which depends on the spec, lives in errors.ts.
 
 import type { GeneratedFile } from '@scaffbuilder/core';
-import type { JavaContext } from './context.ts';
+import { SHARED_CLASS_NAMES, type JavaContext, type SharedClass } from './context.ts';
 import { GENERATED_HEADER, javaPath } from './java.ts';
 import { streamingPlan } from './streaming.ts';
 
-function source(ctx: JavaContext, name: string, imports: string[], body: string): GeneratedFile {
-  const importBlock = imports.length > 0 ? `${[...imports].sort().map((i) => `import ${i};`).join('\n')}\n\n` : '';
-  return { path: javaPath('generated', ctx.sharedPkg, name), content: `${GENERATED_HEADER}\npackage ${ctx.sharedPkg};\n\n${importBlock}${body.trim()}\n` };
+/**
+ * A class of `shared`, in its subpackage (D52). The other `shared` classes it names that live in
+ * another subpackage are imported here.
+ */
+function source(ctx: JavaContext, name: SharedClass, imports: string[], body: string): GeneratedFile {
+  const pkg = ctx.shared(name).pkg;
+  const siblings = SHARED_CLASS_NAMES.filter((other) => other !== name && ctx.shared(other).pkg !== pkg && new RegExp(`\\b${other}\\b`).test(body));
+  const all = [...imports, ...siblings.map((other) => ctx.shared(other).fqn)];
+  const importBlock = all.length > 0 ? `${[...all].sort().map((i) => `import ${i};`).join('\n')}\n\n` : '';
+  return { path: javaPath('generated', pkg, name), content: `${GENERATED_HEADER}\npackage ${pkg};\n\n${importBlock}${body.trim()}\n` };
 }
 
 export function sharedFiles(ctx: JavaContext): GeneratedFile[] {

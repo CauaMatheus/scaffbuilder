@@ -412,12 +412,12 @@ export function definitionAnnotation(ctx: JavaContext, file: JavaFile): JValue {
 }
 
 /**
- * Documentation files: the `package-info.java` of the `shared` package with the
+ * Documentation files: the `package-info.java` of the `shared.openapi` package with the
  * `@OpenAPIDefinition` and, when the main API has a base path, the filter that strips it from the
  * paths.
  */
 export function openApiFiles(ctx: JavaContext, basePath: string | undefined): GeneratedFile[] {
-  const pkg = ctx.sharedPkg;
+  const pkg = ctx.sharedPackage('openapi');
   const file = new JavaFile(pkg);
   const definition = render(definitionAnnotation(ctx, file), '');
   const files: GeneratedFile[] = [
@@ -469,7 +469,7 @@ export function openApiConfig(ctx: JavaContext, basePath: string | undefined): s
   return [
     '# OpenAPI document at /q/openapi, generated from the annotations and equivalent to the main API spec (D47)',
     `quarkus.smallrye-openapi.open-api-version=${ctx.plan.principal.model.openapiVersion}`,
-    ...(basePath ? [`mp.openapi.filter=${ctx.sharedPkg}.OpenApiPaths`] : []),
+    ...(basePath ? [`mp.openapi.filter=${ctx.shared('OpenApiPaths').fqn}`] : []),
     'quarkus.smallrye-openapi.auto-add-tags=false',
     'quarkus.smallrye-openapi.auto-add-operation-summary=false',
     'quarkus.smallrye-openapi.auto-add-server=false',

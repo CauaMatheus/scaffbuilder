@@ -15,9 +15,9 @@ import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
 import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
 import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
-import com.example.accounts.shared.ApiException;
-import com.example.accounts.shared.CallInfo;
-import com.example.accounts.shared.RequestContext;
+import com.example.accounts.shared.call.CallInfo;
+import com.example.accounts.shared.context.RequestContext;
+import com.example.accounts.shared.error.ApiException;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**

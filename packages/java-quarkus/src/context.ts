@@ -94,28 +94,35 @@ export interface GroupInfo {
   endpoints: EndpointPlan[];
 }
 
-const SHARED_CLASSES = [
-  'ApiException',
-  'ApiExceptionMapper',
-  'CallInfo',
-  'Calls',
-  'ErrorResponses',
-  'Guards',
-  'JacksonCustomizer',
-  'JsonStreams',
-  'Nulls',
-  'OutputValidator',
-  'Parallel',
-  'RequestContext',
-  'RequestContexts',
-  'ResponseValidator',
-  'Scopes',
-  'Tasks',
-  'Transforms',
-  'UtcDateTime',
-] as const;
+/**
+ * Classes of the `shared` package and the subpackage of each one, grouped by role (D52). In the
+ * feature layout, `shared` also holds the `dto` of the types several features use (D21).
+ */
+const SHARED_CLASSES = {
+  CallInfo: 'call',
+  Calls: 'call',
+  Parallel: 'concurrent',
+  Tasks: 'concurrent',
+  RequestContext: 'context',
+  RequestContexts: 'context',
+  ApiException: 'error',
+  ApiExceptionMapper: 'error',
+  ErrorResponses: 'error',
+  JacksonCustomizer: 'json',
+  JsonStreams: 'json',
+  UtcDateTime: 'json',
+  OpenApiPaths: 'openapi',
+  Scopes: 'security',
+  Guards: 'util',
+  Nulls: 'util',
+  Transforms: 'util',
+  OutputValidator: 'validation',
+  ResponseValidator: 'validation',
+} as const;
 
-export type SharedClass = (typeof SHARED_CLASSES)[number];
+export type SharedClass = keyof typeof SHARED_CLASSES;
+export type SharedGroup = (typeof SHARED_CLASSES)[SharedClass];
+export const SHARED_CLASS_NAMES = Object.keys(SHARED_CLASSES) as SharedClass[];
 
 /** Names an enum cannot have without shadowing types used in the generated code. */
 const TAKEN_SIMPLE_NAMES = new Set([
@@ -272,7 +279,7 @@ export class JavaContext {
     // Simple names, with a prefix for secondary API classes that collide (D22).
     const simple = (type: NamedType) => {
       const name = javaTypeName(type.name);
-      if (type.kind === 'enum') return TAKEN_SIMPLE_NAMES.has(name) || SHARED_CLASSES.includes(name as SharedClass) ? `${name}Enum` : name;
+      if (type.kind === 'enum') return TAKEN_SIMPLE_NAMES.has(name) || Object.hasOwn(SHARED_CLASSES, name) ? `${name}Enum` : name;
       return `${name}DTO`;
     };
     const apis: Array<{ apiId: string; model: ApiModel; types: TypeUse[] }> = [
@@ -406,7 +413,12 @@ export class JavaContext {
   }
 
   shared(name: SharedClass): ClassRef {
-    return classRef(this.sharedPkg, name);
+    return classRef(this.sharedPackage(SHARED_CLASSES[name]), name);
+  }
+
+  /** Subpackage of `shared` for a group of classes (D52): `<base>.shared.error`. */
+  sharedPackage(group: SharedGroup): string {
+    return `${this.sharedPkg}.${group}`;
   }
 
   /** `shared` classes generated only when some code uses them (the parts run before the project). */
