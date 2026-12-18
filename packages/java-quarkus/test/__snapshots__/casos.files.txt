@@ -9,13 +9,13 @@ src/generated/java/com/example/casosdificeis/dto/server/casos/CasoDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/FilhoDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/GatoDTO.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/PetDTO.java
-src/generated/java/com/example/casosdificeis/dto/server/casos/ResponseEnum.java
 src/generated/java/com/example/casosdificeis/dto/server/casos/TransformacoesDTO.java
-src/generated/java/com/example/casosdificeis/dto/server/casos/TransformacoesSituacao.java
+src/generated/java/com/example/casosdificeis/dto/server/casos/enums/ResponseEnum.java
+src/generated/java/com/example/casosdificeis/dto/server/casos/enums/TransformacoesSituacao.java
 src/generated/java/com/example/casosdificeis/mapper/CasosMapper.java
-src/generated/java/com/example/casosdificeis/service/CasosHooks.java
 src/generated/java/com/example/casosdificeis/service/CasosService.java
-src/generated/java/com/example/casosdificeis/service/DefaultCasosHooks.java
+src/generated/java/com/example/casosdificeis/service/hook/CasosHooks.java
+src/generated/java/com/example/casosdificeis/service/hook/DefaultCasosHooks.java
 src/generated/java/com/example/casosdificeis/shared/call/CallInfo.java
 src/generated/java/com/example/casosdificeis/shared/call/Calls.java
 src/generated/java/com/example/casosdificeis/shared/concurrent/Parallel.java

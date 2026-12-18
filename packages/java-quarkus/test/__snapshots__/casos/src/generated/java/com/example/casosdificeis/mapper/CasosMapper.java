@@ -2,9 +2,9 @@
 package com.example.casosdificeis.mapper;
 
 import com.example.casosdificeis.dto.server.casos.CasoDTO;
-import com.example.casosdificeis.dto.server.casos.ResponseEnum;
 import com.example.casosdificeis.dto.server.casos.TransformacoesDTO;
-import com.example.casosdificeis.dto.server.casos.TransformacoesSituacao;
+import com.example.casosdificeis.dto.server.casos.enums.ResponseEnum;
+import com.example.casosdificeis.dto.server.casos.enums.TransformacoesSituacao;
 import com.example.casosdificeis.shared.error.ApiException;
 import com.example.casosdificeis.shared.util.Nulls;
 import com.example.casosdificeis.shared.util.Transforms;

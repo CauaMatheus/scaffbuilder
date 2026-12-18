@@ -192,8 +192,8 @@ Motivo: o código do dev (D4) importa classes geradas. Se um mapeamento novo pud
 **D21. A organização de pacotes é configurável: por camada ou por funcionalidade.** A tela mostra a árvore real do projeto aberto nos dois formatos.
 Regra comum: todo DTO pertence a exatamente uma API. Nenhum DTO é compartilhado entre APIs, a não ser pelo reaproveitamento opcional (D19). `shared` nunca recebe DTO de secundária.
 Motivo da regra: `Meta`, `Links` e `Error` variam entre APIs. No corpus do Open Finance há 3 formatos de `Meta`, 5 de `Links` e 3 de erro, às vezes com o mesmo nome.
-- **Por camada:** `api/` (resources), `service/` (services e hooks), `mapper/`, `dto/server/` (DTOs da principal, numa pasta por recurso, D48), `dto/clients/<api>/` (DTOs de cada secundária), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura, num subpacote por papel, D52).
-- **Por funcionalidade:** um pacote por tag da principal (resource, service, hooks, mapper e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura, nos mesmos subpacotes por papel (D52).
+- **Por camada:** `api/` (resources), `service/` (services, com os hooks em `service/hook/`, D53), `mapper/`, `dto/server/` (DTOs da principal, numa pasta por recurso, D48), `dto/clients/<api>/` (DTOs de cada secundária, também por recurso, D53), `client/<api>/` (client, filtro de autenticação e tradução de erros de cada secundária) e `shared/` (só infraestrutura, num subpacote por papel, D52).
+- **Por funcionalidade:** um pacote por tag da principal (resource, service, mapper, `hook/` com os hooks e `dto/` com os DTOs da principal usados só ali), `client/<api>/` com os próprios `dto/`, `shared/dto/` só com DTOs da principal usados por mais de uma funcionalidade, e o restante de `shared/` com infraestrutura, nos mesmos subpacotes por papel (D52).
 Como funciona: por funcionalidade, um DTO da principal fica no pacote da funcionalidade quando só as operações dela o alcançam pela spec, e em `shared.dto` nos outros casos (D20). Nos dois layouts, dentro desse pacote, cada DTO da principal vai para a pasta do recurso (D48). Classes por grupo: `<Grupo>Resource`, `<Grupo>Service`, `<Grupo>Hooks` e `<Grupo>Mapper`; por secundária: `<Api>Client`, `<Api>Errors` e `<Api>Auth`.
 
 **D48. DTOs da principal separados por recurso** (revisão do código gerado, 2026-12-13).
@@ -206,6 +206,7 @@ Um recurso chamado `common` ou `error` ganha um número (`error2`). As pastas t�
 No Accounts 2.5.1 ficam `accounts` (7), `balances` (5), `overdraftlimits` (5), `reservedbalances` (8), `common/transactions_transactionscurrent` (8), `common` (3: `Links`, `Meta`, `MetaOnlyRequestDateTime`) e `error` (2), no lugar de 38 arquivos numa pasta só.
 Motivo: pedido na revisão do código gerado. Com dezenas de DTOs numa pasta, é difícil achar os de um endpoint. A regra depende só da spec, como pede o D20. O limite de três recursos para uma pasta própria dentro de `common` foi escolhido na revisão; no corpus do Open Finance, nenhuma spec passa de três dessas pastas.
 Alternativa considerada: agrupar pela raiz, o tipo da resposta de que o DTO faz parte. Manteria juntos os DTOs de endpoints que devolvem o mesmo tipo, mas os nomes das pastas viriam dos nomes dos schemas.
+Desde 2026-12-18 a mesma regra vale para os DTOs das secundárias, e os enums ficam num subpacote `enums` dentro da pasta (D53).
 Riscos aceitos:
 - Uma classe muda de pacote sempre que muda o conjunto de recursos que a usam, enquanto ele tiver até três recursos (1→2, 2→3, 3→4), e não só quando deixa de ser exclusiva. Como no D20, isso só acontece quando a spec muda, mas quebra os `import` do código em `src/main` que usa a classe.
 - O último segmento junta paths diferentes com o mesmo nome. Isso acontece em 4 das 25 specs do Open Finance. Na maioria é a mesma entidade (`/pix/payments` e `/consents/{consentId}/pix/payments`), mas em Customers `/personal/identifications` e `/business/identifications` caem na mesma pasta, e em Enrollments `authorise` junta dois fluxos de consentimento.
@@ -388,6 +389,20 @@ Um subpacote só aparece quando alguma classe dele é gerada: `security` só com
 Motivo: pedido na revisão do código gerado, porque o `shared` tinha cerca de 20 classes soltas. Agrupadas, dá para achar uma classe pelo papel e ver o que cada grupo faz.
 Como funciona: o gerador guarda o subpacote de cada classe numa tabela (`SHARED_CLASSES` em `context.ts`), e todo o código gerado resolve o pacote por ela. Uma classe do `shared` que cita outra de outro subpacote ganha o import sozinha.
 Risco: código em `src/main` que importa uma classe do `shared` (por exemplo, `RequestContext` ou `CallInfo` num hook) precisa trocar o import ao regerar um projeto anterior a esta mudança. O compilador aponta cada import quebrado.
+
+**D53. Enums, DTOs das secundárias e hooks em subpacotes próprios** (revisão do código gerado, 2026-12-18).
+- **Enums:** dentro de cada pasta de DTO (da principal ou de uma secundária), os enums vão para `enums/`. O nome fica no plural porque `enum` é palavra reservada do Java e não pode ser nome de pacote.
+- **DTOs das secundárias:** `dto/clients/<api>/` (por funcionalidade, `client/<api>/dto/`) segue a regra de pastas por recurso da D48. Os recursos são calculados pela spec inteira da secundária, não pelas operações que os fluxos chamam: assim o pacote de um DTO não muda quando uma chamada nova é ligada (D20). Como a projeção (D31) só gera os tipos usados, uma pasta pode ter um só arquivo.
+- **Hooks:** `<Grupo>Hooks` e `Default<Grupo>Hooks` ficam em `service/hook/` (por funcionalidade, `<grupo>/hook/`), separados do service, que orquestra as chamadas.
+
+Motivo: pedido na revisão do código gerado, depois de medir as 24 specs do Open Finance como principal.
+- A maior pasta de DTOs (`recurringconsents`, no automatic-payments) tinha 98 tipos; agora são 69 DTOs e 29 enums em `enums/`. Em `personals` (seguros), metade dos tipos eram enums (24 e 25).
+- Uma API grande como secundária punha todos os DTOs usados numa pasta só, que podia passar de 100 tipos.
+- Com 5 grupos (investments), o `service` tinha 15 arquivos; agora tem 5, e os hooks estão em `service/hook/`.
+
+Não foram divididos `api/params`, `client/<api>` e `mapper`: no corpus, têm no máximo 9, 5 e 5 arquivos. Também não foram separados DTOs de request e de response: um DTO usado nos dois sentidos precisaria de uma terceira pasta, e a pasta por recurso já divide bem.
+Risco: como na D52, código em `src/main` que importa um enum, um DTO de secundária ou um hook precisa trocar o import ao regerar um projeto anterior a esta mudança. Depois disso, o pacote só muda quando a spec muda.
+Verificado: nenhuma interface de união perdeu o `sealed`; os cenários compilam sem nada deprecated, com a documentação equivalente à spec; e o resumo rodou contra um Core Bancário simulado, com as três chamadas, a tabela de enum, o streaming e o hook padrão (501).
 
 ## Em discussão
 

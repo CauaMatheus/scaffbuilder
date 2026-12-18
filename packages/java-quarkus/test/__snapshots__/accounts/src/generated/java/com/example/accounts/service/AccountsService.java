@@ -10,9 +10,9 @@ import com.example.accounts.api.params.AccountsGetAccountsAccountIdTransactionsP
 import com.example.accounts.api.params.AccountsGetAccountsParams;
 import com.example.accounts.client.corebancario.CoreBancarioClient;
 import com.example.accounts.client.corebancario.CoreBancarioErrors;
-import com.example.accounts.dto.clients.corebancario.ContaDTO;
-import com.example.accounts.dto.clients.corebancario.ListaContasDTO;
-import com.example.accounts.dto.clients.corebancario.SaldosDTO;
+import com.example.accounts.dto.clients.corebancario.contas.ContaDTO;
+import com.example.accounts.dto.clients.corebancario.contas.ListaContasDTO;
+import com.example.accounts.dto.clients.corebancario.saldos.SaldosDTO;
 import com.example.accounts.dto.server.accounts.AccountDataDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
@@ -21,6 +21,7 @@ import com.example.accounts.dto.server.common.transactions_transactionscurrent.R
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
 import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;
 import com.example.accounts.mapper.AccountsMapper;
+import com.example.accounts.service.hook.AccountsHooks;
 import com.example.accounts.shared.call.CallInfo;
 import com.example.accounts.shared.call.Calls;
 import com.example.accounts.shared.context.RequestContext;

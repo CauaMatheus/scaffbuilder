@@ -463,12 +463,12 @@
 )
 package com.example.accounts.shared.openapi;
 
-import com.example.accounts.dto.server.accounts.EnumAccountType;
 import com.example.accounts.dto.server.accounts.ResponseAccountIdentificationDTO;
 import com.example.accounts.dto.server.accounts.ResponseAccountListDTO;
+import com.example.accounts.dto.server.accounts.enums.EnumAccountType;
 import com.example.accounts.dto.server.balances.ResponseAccountBalancesDTO;
-import com.example.accounts.dto.server.common.transactions_transactionscurrent.EnumCreditDebitIndicator;
 import com.example.accounts.dto.server.common.transactions_transactionscurrent.ResponseAccountTransactionsDTO;
+import com.example.accounts.dto.server.common.transactions_transactionscurrent.enums.EnumCreditDebitIndicator;
 import com.example.accounts.dto.server.error.ResponseErrorMetaSingleDTO;
 import com.example.accounts.dto.server.overdraftlimits.ResponseAccountOverdraftLimitsDTO;
 import com.example.accounts.dto.server.reservedbalances.ResponseReservedBalancesDTO;

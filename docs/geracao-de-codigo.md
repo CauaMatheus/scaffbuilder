@@ -29,6 +29,9 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   documentos continuam em português, e o texto das specs sai como veio (D50).
 - o código gerado não usa nada deprecated, e o `check:java` falha se usar (D51); enums cujos
   valores já são nomes de constante saem como enums simples (D18).
+- os pacotes gerados são divididos por papel: o `shared` em subpacotes (D52), os DTOs da
+  principal e das secundárias por recurso, com os enums em `enums/`, e os hooks em `hook/`
+  (D48, D53).
 
 ## Mapa do código
 

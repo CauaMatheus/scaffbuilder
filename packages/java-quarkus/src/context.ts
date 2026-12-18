@@ -203,6 +203,34 @@ function typeUsages(model: ApiModel, featureOf: (operationId: string) => string,
   return usages;
 }
 
+/** Folder names of a spec's resources (D48): package segments, with `common` and `error` reserved. */
+function resourceNames(model: ApiModel): Map<string, string> {
+  const names = new Map<string, string>();
+  const registry = new NameRegistry();
+  for (const reserved of ['common', 'error']) registry.reserve(reserved);
+  for (const raw of [...new Set(model.operations.map((o) => resourceSegment(o.path)))].sort()) names.set(raw, registry.reserve(packageSegment(raw)));
+  return names;
+}
+
+/**
+ * Folder of a DTO inside its base package, by the resources that use it (D48): used by one
+ * resource, its folder; by up to three, `common.<resources>`; by more, `common`; only in error
+ * responses, `error`.
+ */
+function resourceFolder(usage: TypeUsage | undefined): string {
+  if (!usage) return 'common';
+  if (!usage.outsideErrors) return 'error';
+  const resources = [...usage.resources].sort();
+  if (resources.length === 1) return resources[0]!;
+  if (resources.length <= MAX_RESOURCES_PER_SHARED_PACKAGE) return `common.${resources.join('_')}`;
+  return 'common';
+}
+
+/** Enums go in an `enums` subpackage of their folder (D53); `enum` is a reserved word in Java. */
+function kindPackage(pkg: string, type: NamedType): string {
+  return type.kind === 'enum' ? `${pkg}.enums` : pkg;
+}
+
 export class JavaContext {
   readonly plan: GenerationPlan;
   readonly options: JavaOptions;
@@ -241,39 +269,30 @@ export class JavaContext {
         pkg,
         resource: classRef(pkg.resource, `${prefix}Resource`),
         service: classRef(pkg.service, `${prefix}Service`),
-        hooks: classRef(pkg.service, `${prefix}Hooks`),
-        defaultHooks: classRef(pkg.service, `Default${prefix}Hooks`),
+        // The extension points live apart from the orchestration (D53).
+        hooks: classRef(`${pkg.service}.hook`, `${prefix}Hooks`),
+        defaultHooks: classRef(`${pkg.service}.hook`, `Default${prefix}Hooks`),
         mapper: classRef(pkg.mapper, `${prefix}Mapper`),
         endpoints: plan.endpoints.filter((e) => e.group === group.name),
       });
     }
 
     // Package of the main API's DTOs. The base is `dto.server` by layer; by feature, the `dto` of
-    // the only feature that uses the type, or `shared.dto` (D21). Inside it, the resource (D48):
-    // used by one resource, its folder; by up to three, `common.<resources>`; by more, `common`;
-    // only in error responses, `error`. Everything comes from the spec, never from the mappings (D20).
+    // the only feature that uses the type, or `shared.dto` (D21). Inside it, the resource folder
+    // (D48) and, for enums, `enums` (D53). Everything comes from the spec, never from the
+    // mappings (D20).
     const principalModel = plan.principal.model;
-    const resourceNames = new Map<string, string>();
-    const resourceRegistry = new NameRegistry();
-    for (const reserved of ['common', 'error']) resourceRegistry.reserve(reserved);
-    for (const raw of [...new Set(principalModel.operations.map((o) => resourceSegment(o.path)))].sort()) {
-      resourceNames.set(raw, resourceRegistry.reserve(packageSegment(raw)));
-    }
+    const principalResources = resourceNames(principalModel);
     const usages = typeUsages(
       principalModel,
       (operationId) => this.groups.find((g) => g.plan.operations.includes(operationId))?.pkg.resource ?? this.base,
-      (path) => resourceNames.get(resourceSegment(path))!,
+      (path) => principalResources.get(resourceSegment(path))!,
     );
-    const serverDtoPackage = (name: string) => {
-      const usage = usages.get(name);
+    const serverDtoPackage = (type: NamedType) => {
+      const usage = usages.get(type.name);
       const base =
         options.layout === 'layer' ? `${this.base}.dto.server` : usage?.features.size === 1 ? `${[...usage.features][0]}.dto` : `${this.base}.shared.dto`;
-      if (!usage) return `${base}.common`;
-      if (!usage.outsideErrors) return `${base}.error`;
-      const resources = [...usage.resources].sort();
-      if (resources.length === 1) return `${base}.${resources[0]}`;
-      if (resources.length <= MAX_RESOURCES_PER_SHARED_PACKAGE) return `${base}.common.${resources.join('_')}`;
-      return `${base}.common`;
+      return kindPackage(`${base}.${resourceFolder(usage)}`, type);
     };
 
     // Simple names, with a prefix for secondary API classes that collide (D22).
@@ -303,7 +322,7 @@ export class JavaContext {
       model: principalModel,
       role: 'server',
       title: principalModel.info.title,
-      dtos: this.buildDtos(principalModel, plan.principal.types, (type) => classRef(serverDtoPackage(type.name), simple(type))),
+      dtos: this.buildDtos(principalModel, plan.principal.types, (type) => classRef(serverDtoPackage(type), simple(type))),
     };
 
     for (const client of plan.clients) {
@@ -312,6 +331,10 @@ export class JavaContext {
       const segment = packageSegment(codeName);
       const pkg = `${this.base}.client.${segment}`;
       const dtoPkg = options.layout === 'feature' ? `${pkg}.dto` : `${this.base}.dto.clients.${segment}`;
+      // The same resource folders as the main API (D48, D53), over the secondary's whole spec: the
+      // package does not depend on which operations the flows call (D20).
+      const clientResources = resourceNames(client.model);
+      const clientUsages = typeUsages(client.model, () => dtoPkg, (path) => clientResources.get(resourceSegment(path))!);
       const auth = client.settings.auth.kind;
       const info: ClientInfo = {
         apiId: client.apiId,
@@ -327,7 +350,7 @@ export class JavaContext {
         configPrefix: `scaffbuilder.clients.${codeName}`,
         dtos: this.buildDtos(client.model, client.types, (type) => {
           const name = simple(type);
-          return classRef(dtoPkg, collides(name) ? `${prefix}${name}` : name);
+          return classRef(kindPackage(`${dtoPkg}.${resourceFolder(clientUsages.get(type.name))}`, type), collides(name) ? `${prefix}${name}` : name);
         }),
       };
       if (auth === 'apiKey' || auth === 'basic' || auth === 'bearer' || auth === 'custom') info.auth = classRef(pkg, `${prefix}Auth`);

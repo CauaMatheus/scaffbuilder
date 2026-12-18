@@ -3,6 +3,7 @@ package com.example.casosdificeis.service;
 
 import com.example.casosdificeis.dto.server.casos.CasoDTO;
 import com.example.casosdificeis.mapper.CasosMapper;
+import com.example.casosdificeis.service.hook.CasosHooks;
 import com.example.casosdificeis.shared.context.RequestContext;
 import com.example.casosdificeis.shared.validation.OutputValidator;
 import jakarta.enterprise.context.ApplicationScoped;

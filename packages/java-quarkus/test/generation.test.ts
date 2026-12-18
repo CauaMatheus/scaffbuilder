@@ -144,14 +144,14 @@ describe('resource parameters (D49)', () => {
     const mapper = file(result, '/mapper/ResumoMapper.java');
     expect(mapper).toContain('ListarLancamentosDaContaParams params');
     expect(mapper).toContain('params.contaId()');
-    expect(file(result, '/service/ResumoHooks.java')).toContain('ResumirContasParams params,');
+    expect(file(result, '/service/hook/ResumoHooks.java')).toContain('ResumirContasParams params,');
     expect(file(result, '/api/ResumoResource.java')).toContain('return service.listarLancamentosDaConta(context, params);');
   });
 
   it('does not give a record component the name of an Object method', () => {
     const result = generateSpec(spec);
     expect(file(result, '/api/params/LerItemParams.java')).toContain('String hashCode2');
-    expect(file(result, '/service/ItensHooks.java')).toContain('LerItemParams params');
+    expect(file(result, '/service/hook/ItensHooks.java')).toContain('LerItemParams params');
     const item = file(result, '/ItemDTO.java');
     expect(item).toContain('@JsonProperty("toString")');
     expect(item).toContain('String toString2');
@@ -248,7 +248,7 @@ describe('streaming (D30)', () => {
     expect(service).toContain('jsonStreams.reader(call1Stream, CoreBancarioErrors::failure, "lancamentos")');
     expect(service).toContain('jsonStreams.writer(output, "itens")');
     expect(file(result, '/client/corebancario/CoreBancarioClient.java')).toContain('InputStream listarLancamentosStream(');
-    expect(file(result, '/service/ResumoHooks.java')).toContain('LancamentoDTO listarLancamentosDaContaItem(');
+    expect(file(result, '/service/hook/ResumoHooks.java')).toContain('LancamentoDTO listarLancamentosDaContaItem(');
     expect(file(result, '/api/ResumoResource.java')).toContain('public RestResponse<StreamingOutput> listarLancamentosDaConta(');
     expect(result.files.some((f) => f.path.endsWith('/shared/json/JsonStreams.java'))).toBe(true);
   });
@@ -333,5 +333,27 @@ describe("packages of the main API's DTOs (D48)", () => {
     expect(found.Solo).toBe('shared.dto.a');
     expect(found.Quatro).toBe('shared.dto.common');
     expect(found.Erro).toBe('shared.dto.error');
+  });
+});
+
+describe('enums, secondary API DTOs and hooks in their own subpackages (D53)', () => {
+  const paths = (options: Partial<JavaOptions> = {}) =>
+    generate(resumoScenario(), options).files.map((f) => f.path.replace('src/generated/java/com/example/resumofinanceiro/', ''));
+
+  it('puts enums in `enums` and splits the secondary API DTOs by resource, like the main API', () => {
+    const files = paths();
+    expect(files).toContain('dto/server/contas/enums/TipoConta.java');
+    expect(files).toContain('dto/server/contas/ResumoContasDTO.java');
+    expect(files).toContain('dto/clients/corebancario/contas/enums/CoreBancarioTipoConta.java');
+    expect(files).toContain('dto/clients/corebancario/lancamentos/ListaLancamentosDTO.java');
+    // Used by three resources of the Core Bancário spec: a folder with their names inside common.
+    expect(files).toContain('dto/clients/corebancario/common/lancamentos_limites_saldos/ValorDTO.java');
+  });
+
+  it('puts the hooks in a `hook` subpackage, in both layouts', () => {
+    expect(paths()).toEqual(expect.arrayContaining(['service/hook/ResumoHooks.java', 'service/hook/DefaultResumoHooks.java', 'service/ResumoService.java']));
+    expect(paths({ layout: 'feature' })).toEqual(
+      expect.arrayContaining(['resumo/hook/ResumoHooks.java', 'resumo/hook/DefaultResumoHooks.java', 'resumo/ResumoService.java', 'client/corebancario/dto/contas/ContaDTO.java']),
+    );
   });
 });
