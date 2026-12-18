@@ -15,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public record AccountIdentificationDataDTO(
     @Schema(
         description = "Código identificador atribuído pelo Banco Central do Brasil às instituições participantes do STR (Sistema de Transferência de reservas). O número-código substituiu o antigo código COMPE. Todos os participantes do STR, exceto as Infraestruturas do Mercado Financeiro (IMF) e a Secretaria do Tesouro Nacional, possuem um número-código independentemente de participarem da Centralizadora da Compensação de Cheques (Compe).",
-        example = "001"
+        examples = "001"
     )
     @NotNull
     @Size(max = 3)
@@ -28,7 +28,7 @@ public record AccountIdentificationDataDTO(
 
             [Restrição] Obrigatoriamente deve ser preenchido quando o campo "type" for diferente de conta pré-paga.
             """,
-        example = "6272"
+        examples = "6272"
     )
     @Size(max = 4)
     @Pattern(regexp = "^\\d{4}$")
@@ -38,7 +38,7 @@ public record AccountIdentificationDataDTO(
         description = """
             Número da conta
             """,
-        example = "24550245"
+        examples = "24550245"
     )
     @NotNull
     @Size(max = 20)
@@ -52,7 +52,7 @@ public record AccountIdentificationDataDTO(
             [Restrição] Obrigatoriamente deve ser preenchido quando o campo "type" for diferente de conta pré-paga. Nos casos em que a conta pré-paga possua dígito, o envio é obrigatório
             """,
         pattern = "[\\w\\W\\s]*",
-        example = "4"
+        examples = "4"
     )
     @Size(max = 1)
     @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
@@ -69,7 +69,7 @@ public record AccountIdentificationDataDTO(
             Moeda referente ao valor da transação, segundo modelo ISO-4217. p.ex. 'BRL'\s
             Todos os saldos informados estão representados com a moeda vigente do Brasil
             """,
-        example = "BRL"
+        examples = "BRL"
     )
     @NotNull
     @Size(max = 3)

@@ -4,7 +4,7 @@ Registro das decisões tomadas antes da implementação, com o motivo de cada um
 Quando uma decisão mudar, edite o item e anote a data. Não apague o motivo antigo sem substituí-lo.
 Os números (D1, D2, …) são estáveis: decisões novas recebem o próximo número livre, mesmo que fiquem numa seção do meio.
 
-Última atualização: 2026-12-17.
+Última atualização: 2026-12-18.
 
 ## O que o scaffbuilder faz
 
@@ -253,7 +253,7 @@ Como funciona (2026-12-17): a validação aponta como erro valor de origem fora 
 O projeto usa `quarkus-smallrye-openapi`, e o código gerado leva as anotações do MicroProfile OpenAPI para que o Quarkus monte em `/q/openapi` um documento equivalente à spec da principal.
 - Resources: `@Operation` (operationId, resumo, descrição), `@Tag`, `@SecurityRequirementsSet` por alternativa de segurança, um `@APIResponse` por resposta declarada e o `@RequestBody` do corpo, todos no método; o `@Parameter` de cada parâmetro fica no record de parâmetros (D49). O resumo e a descrição ficam no `@Operation`; o Javadoc do método saiu, para não repetir o texto.
 - `shared/package-info.java` tem o `@OpenAPIDefinition`: info (com contato, licença e termos), servidores, tags, esquemas de segurança e os componentes que a spec reaproveita. Parâmetros, headers, corpos e respostas usados por `$ref` na spec viram `ref` para esses componentes, e o documento gerado mantém os mesmos `$ref`. Exceção: um parâmetro cujo componente tem nome diferente do parâmetro (no Open Finance, `xFapiInteractionId` para o header `x-fapi-interaction-id`) é escrito inteiro em cada operação, porque na anotação `name` é ao mesmo tempo a chave do componente e o nome do parâmetro.
-- DTOs da principal: `@Schema(name = "<nome na spec>")`, sem o sufixo `DTO`, com a descrição, o exemplo, os valores do enum e as variantes da união. Nas propriedades, o `@Schema` traz só o que o smallrye não deduz do tipo Java e do Bean Validation: descrição, exemplo, formato que o tipo Java não carrega, o `pattern` original quando o `@Pattern` precisou ajustá-lo ou ignorá-lo (D36), `nullable`, `readOnly` etc. Datas e UUID levam `implementation = String.class` com o formato; sem isso o smallrye descreve `LocalDateTime`, `LocalDate` e `UUID` como schemas à parte. A descrição de um tipo da principal vai no `@Schema`, não no Javadoc.
+- DTOs da principal: `@Schema(name = "<nome na spec>")`, sem o sufixo `DTO`, com a descrição, o exemplo, os valores do enum e as variantes da união. O exemplo vai em `examples`, porque `example` está deprecated desde o MicroProfile OpenAPI 4 (D51); num documento OpenAPI 3.0, o smallrye escreve o primeiro como o `example` do schema. Nas propriedades, o `@Schema` traz só o que o smallrye não deduz do tipo Java e do Bean Validation: descrição, exemplo, formato que o tipo Java não carrega, o `pattern` original quando o `@Pattern` precisou ajustá-lo ou ignorá-lo (D36), `nullable`, `readOnly` etc. Datas e UUID levam `implementation = String.class` com o formato; sem isso o smallrye descreve `LocalDateTime`, `LocalDate` e `UUID` como schemas à parte. A descrição de um tipo da principal vai no `@Schema`, não no Javadoc.
 - DTOs das secundárias não levam anotação de documentação: não fazem parte do contrato exposto.
 - Config gerada: o documento sai na mesma versão da spec (`quarkus.smallrye-openapi.open-api-version`), e o Quarkus não acrescenta nada por conta própria (tags, resumos, servidor, segurança, resposta 400). Um filtro gerado (`shared/OpenApiPaths`) tira dos paths o caminho base: na spec ele faz parte da URL do servidor, e o Quarkus o repetiria em cada path.
 Motivo: pedido na revisão do código gerado. O serviço passa a publicar o próprio contrato, e o documento vem do mesmo código que atende as requisições.
@@ -345,7 +345,7 @@ Na v1, os corpos de requisição e resposta são só JSON (`application/json` e 
 **D41. O repositório do scaffbuilder fica no GitHub, público, sob a licença Apache-2.0.** CI no GitHub Actions.
 Motivo da licença: é a mesma do Quarkus e inclui concessão de patentes.
 
-**D46. O código gerado é verificado em três níveis.** Snapshots do projeto gerado dos cenários de referência (D40); `pnpm check:java`, que gera esses projetos, roda `mvn package` (compilação e build do Quarkus) e compara a documentação OpenAPI gerada com a spec da principal (D47), também no CI; e, ao mudar a geração, o serviço gerado rodando contra uma secundária simulada.
+**D46. O código gerado é verificado em três níveis.** Snapshots do projeto gerado dos cenários de referência (D40); `pnpm check:java`, que gera esses projetos, roda `mvn package` (compilação e build do Quarkus), falha se algo deprecated for usado (D51) e compara a documentação OpenAPI gerada com a spec da principal (D47), também no CI; e, ao mudar a geração, o serviço gerado rodando contra uma secundária simulada.
 Motivo: os snapshots mostram o que mudou, mas só o Maven e a execução mostram se o código funciona. O teste em execução já pegou dois erros que compilavam: o módulo de datas do Quarkus sobrepondo o nosso e o `@Valid` em listas, descontinuado no Hibernate Validator 9.
 
 **D28. Front:** React, Vite, TypeScript, React Flow (`@xyflow/react`), Zustand e Tailwind. A interface fica em português (o código, em inglês: D50).
@@ -362,6 +362,11 @@ O que ficou em português, de propósito:
 - os padrões que reconhecem campos do envelope de erro (`codigo`, `titulo`, `mensagem`…), porque casam com os nomes das specs (D23).
 
 Risco: um cliente da API gerada que dependesse do texto em português das mensagens de erro passa a receber inglês. Para mudar o corpo do erro, `ErrorResponses` pode ser estendido em `src/main` (D23).
+
+**D51. O código gerado não usa nada deprecated** (revisão do código gerado, 2026-12-18).
+Nem no Java, nem nas anotações, nem na configuração: sempre a forma atual da API. Deprecated só como último recurso, quando não houver alternativa, e registrado aqui com o motivo.
+Motivo: pedido na revisão do código gerado. O que está deprecated tende a sumir na próxima versão maior (do Quarkus, do Jackson, do MicroProfile), e o projeto gerado quebraria na atualização.
+Como é verificado: o `pnpm check:java` compila os cenários com os avisos de deprecated ligados (`-Dmaven.compiler.showDeprecation=true`) e falha se o javac ou o build do Quarkus apontar algum. Na revisão de 2026-12-18 o único uso era `@Schema(example = ...)`, trocado por `examples` (D47). O fonte do scaffbuilder também foi conferido: nenhuma API marcada `@deprecated` do React, do React Flow ou do Zustand, nem API deprecated do Node.
 
 ## Em discussão
 

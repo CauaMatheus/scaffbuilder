@@ -35,7 +35,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         "TRANSFERENCIA_SALDO_RESERVADO",
         "OUTROS"
     },
-    example = "PIX"
+    examples = "PIX"
 )
 public enum EnumTransactionTypes {
     TED("TED"),

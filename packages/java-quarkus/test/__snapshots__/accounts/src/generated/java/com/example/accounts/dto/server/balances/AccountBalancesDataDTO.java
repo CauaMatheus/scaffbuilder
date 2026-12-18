@@ -38,7 +38,7 @@ public record AccountBalancesDataDTO(
         implementation = String.class,
         format = "date-time",
         pattern = "^(\\d{4})-(1[0-2]|0?[1-9])-(3[01]|[12][0-9]|0?[1-9])T(?:[01]\\d|2[0123]):(?:[012345]\\d):(?:[012345]\\d)Z$",
-        example = "2021-05-21T08:30:00Z"
+        examples = "2021-05-21T08:30:00Z"
     )
     @NotNull
     @Size(max = 20)
@@ -53,7 +53,7 @@ public record AccountBalancesDataDTO(
             Este campo refere-se exclusivamente a saldos de reserva que não estão associados a investimentos.\s
             Produtos de investimentos devem ser reportados nas APIs de Investimentos.
             """,
-        example = "true"
+        examples = "true"
     )
     Boolean hasReservedBalance
 ) {

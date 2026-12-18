@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         Conta de pagamento pré-paga: segundo CIRCULAR Nº 3.680, BCB de  2013, é a 'destinada à execução de transações de pagamento em moeda eletrônica realizadas com base em fundos denominados em reais previamente aportados'
         """,
     enumeration = {"CONTA_DEPOSITO_A_VISTA", "CONTA_POUPANCA", "CONTA_PAGAMENTO_PRE_PAGA"},
-    example = "CONTA_DEPOSITO_A_VISTA"
+    examples = "CONTA_DEPOSITO_A_VISTA"
 )
 public enum EnumAccountType {
     CONTA_DEPOSITO_A_VISTA("CONTA_DEPOSITO_A_VISTA"),

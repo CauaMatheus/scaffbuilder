@@ -11,13 +11,13 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
     description = "Valor do limite contratado do cheque especial."
 )
 public record AccountOverdraftLimitsDataOverdraftContractedLimitDTO(
-    @Schema(description = "Valor relacionado ao objeto.", format = "double", example = "1000.0400")
+    @Schema(description = "Valor relacionado ao objeto.", format = "double", examples = "1000.0400")
     @NotNull
     @Size(min = 4, max = 20)
     @Pattern(regexp = "^\\d{1,15}\\.\\d{2,4}$")
     String amount,
 
-    @Schema(description = "Moeda referente ao valor monetário, seguindo o modelo ISO-4217.", example = "BRL")
+    @Schema(description = "Moeda referente ao valor monetário, seguindo o modelo ISO-4217.", examples = "BRL")
     @NotNull
     @Size(max = 3)
     @Pattern(regexp = "^[A-Z]{3}$")

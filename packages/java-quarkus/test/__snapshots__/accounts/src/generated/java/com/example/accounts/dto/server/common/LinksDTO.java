@@ -10,7 +10,7 @@ public record LinksDTO(
     @Schema(
         description = "URI completo que gerou a resposta atual.",
         format = "url",
-        example = "https://api.banco.com.br/open-banking/api/v2/resource"
+        examples = "https://api.banco.com.br/open-banking/api/v2/resource"
     )
     @NotNull
     @Size(max = 4048)
@@ -19,7 +19,7 @@ public record LinksDTO(
     @Schema(
         description = "URI da primeira página que originou essa lista de resultados. Restrição - Obrigatório quando não for a primeira página da resposta",
         format = "url",
-        example = "https://api.banco.com.br/open-banking/api/v2/resource"
+        examples = "https://api.banco.com.br/open-banking/api/v2/resource"
     )
     @Size(max = 4048)
     String first,
@@ -27,7 +27,7 @@ public record LinksDTO(
     @Schema(
         description = "URI da página anterior dessa lista de resultados. Restrição - \tObrigatório quando não for a primeira página da resposta",
         format = "url",
-        example = "https://api.banco.com.br/open-banking/api/v2/resource"
+        examples = "https://api.banco.com.br/open-banking/api/v2/resource"
     )
     @Size(max = 4048)
     String prev,
@@ -35,7 +35,7 @@ public record LinksDTO(
     @Schema(
         description = "URI da próxima página dessa lista de resultados. Restrição - Obrigatório quando não for a última página da resposta",
         format = "url",
-        example = "https://api.banco.com.br/open-banking/api/v2/resource"
+        examples = "https://api.banco.com.br/open-banking/api/v2/resource"
     )
     @Size(max = 4048)
     String next,
@@ -43,7 +43,7 @@ public record LinksDTO(
     @Schema(
         description = "URI da última página dessa lista de resultados. Restrição - Obrigatório quando não for a última página da resposta",
         format = "url",
-        example = "https://api.banco.com.br/open-banking/api/v2/resource"
+        examples = "https://api.banco.com.br/open-banking/api/v2/resource"
     )
     @Size(max = 4048)
     String last

@@ -54,7 +54,7 @@ public record AccountsGetAccountsAccountIdTransactionsCurrentParams(
             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
             minLength = 1,
             maxLength = 36,
-            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
         )
     )
     @NotNull
@@ -105,7 +105,7 @@ public record AccountsGetAccountsAccountIdTransactionsCurrentParams(
 
             [Restrição] Deve obrigatoriamente ser enviado caso o campo toBookingDate seja informado. Caso não seja informado, deve ser assumido o dia atual.\s
             """,
-        schema = @Schema(type = SchemaType.STRING, format = "date", maxLength = 10, example = "2021-05-21")
+        schema = @Schema(type = SchemaType.STRING, format = "date", maxLength = 10, examples = "2021-05-21")
     )
     @Size(max = 10)
     LocalDate fromBookingDate,
@@ -117,7 +117,7 @@ public record AccountsGetAccountsAccountIdTransactionsCurrentParams(
 
             [Restrição] Deve obrigatoriamente ser enviado caso o campo fromBookingDate seja informado. Caso não seja informado, deve ser assumido o dia atual. \s
             """,
-        schema = @Schema(type = SchemaType.STRING, format = "date", maxLength = 10, example = "2021-05-21")
+        schema = @Schema(type = SchemaType.STRING, format = "date", maxLength = 10, examples = "2021-05-21")
     )
     @Size(max = 10)
     LocalDate toBookingDate,

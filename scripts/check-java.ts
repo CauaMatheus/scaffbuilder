@@ -1,5 +1,6 @@
 // Generates the reference scenarios (D40) and runs the Maven build on each generated project
 // (`mvn package`, which includes the Quarkus build: catches compilation, CDI and config errors).
+// Fails on any use of something deprecated, reported by javac or by the Quarkus build (D51).
 // Then compares the OpenAPI document Quarkus builds from the annotations with the main spec (D47).
 // Usage: pnpm check:java   (needs Java 25 and Maven; the accounts scenario needs `pnpm fixtures`)
 
@@ -49,10 +50,18 @@ for (const [name, scenario, overrides] of scenarios) {
     writeFileSync(join(dir, file.path), file.content);
   }
   const started = Date.now();
-  const build = spawnSync('mvn', ['-B', '-q', 'package', '-DskipTests', '-Dquarkus.smallrye-openapi.store-schema-directory=target/openapi'], {
-    cwd: dir,
-    encoding: 'utf8',
-  });
+  const build = spawnSync(
+    'mvn',
+    [
+      '-B',
+      'package',
+      '-DskipTests',
+      '-Dmaven.compiler.showDeprecation=true',
+      '-Dmaven.compiler.showWarnings=true',
+      '-Dquarkus.smallrye-openapi.store-schema-directory=target/openapi',
+    ],
+    { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  );
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   if (build.status !== 0) {
     failed++;
@@ -60,11 +69,18 @@ for (const [name, scenario, overrides] of scenarios) {
     console.error(`${build.stdout}\n${build.stderr}`.split('\n').filter((l) => /ERROR|error:/.test(l)).slice(0, 30).join('\n'));
     continue;
   }
+  const deprecated = [...new Set(`${build.stdout}\n${build.stderr}`.split('\n').filter((l) => /WARN/.test(l) && /deprecat/i.test(l)))];
+  if (deprecated.length > 0) {
+    failed++;
+    console.error(`${name}: the generated code uses something deprecated (${deprecated.length}):`);
+    console.error(deprecated.slice(0, 30).map((l) => `  ${l.slice(0, 300)}`).join('\n'));
+    continue;
+  }
   const spec = scenario.project.apis.find((a) => a.id === scenario.project.principalId)!.text;
   const generated = readFileSync(join(dir, 'target/openapi/openapi.yaml'), 'utf8');
   const differences = new OpenApiDiff(parse(spec), parse(generated)).run();
   if (differences.length === 0) {
-    console.log(`${name}: ok (${result.files.length} files, ${seconds}s, documentation equivalent to the spec)`);
+    console.log(`${name}: ok (${result.files.length} files, ${seconds}s, nothing deprecated, documentation equivalent to the spec)`);
   } else {
     failed++;
     console.error(`${name}: the generated documentation differs from the spec (${differences.length}):`);

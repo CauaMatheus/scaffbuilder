@@ -11,7 +11,7 @@ public record AccountDataDTO(
     @Schema(
         description = "Nome da Marca reportada pelo participante no Open Finance. Recomenda-se utilizar, sempre que possível, o mesmo nome de marca atribuído no campo do diretório Customer Friendly Server Name (Authorisation Server).",
         pattern = "[\\w\\W\\s]*",
-        example = "Organização A"
+        examples = "Organização A"
     )
     @NotNull
     @Size(max = 80)
@@ -20,7 +20,7 @@ public record AccountDataDTO(
 
     @Schema(
         description = "Registro completo do CNPJ da instituição responsável pelo Cadastro - o CNPJ corresponde a representação alfanumérica da inscrição no Cadastro de Pessoa Jurídica. Deve-se ter apenas os caracteres do CNPJ, sem máscara.",
-        example = "21128159000166"
+        examples = "21128159000166"
     )
     @NotNull
     @Size(max = 14)
@@ -32,7 +32,7 @@ public record AccountDataDTO(
 
     @Schema(
         description = "Código identificador atribuído pelo Banco Central do Brasil às instituições participantes do STR (Sistema de Transferência de reservas).O Compe (Sistema de Compensação de Cheques e Outros Papéis) é um sistema que identifica e processa as compensações bancárias. Ele é representado por um código de três dígitos que serve como identificador de bancos, sendo assim, cada instituição bancária possui um número exclusivo",
-        example = "001"
+        examples = "001"
     )
     @NotNull
     @Size(max = 3)
@@ -45,13 +45,13 @@ public record AccountDataDTO(
 
             [Restrição] Obrigatoriamente deve ser preenchido quando o campo "type" for diferente de CONTA_PAGAMENTO_PRE_PAGA.
             """,
-        example = "6272"
+        examples = "6272"
     )
     @Size(max = 4)
     @Pattern(regexp = "^\\d{4}$")
     String branchCode,
 
-    @Schema(description = "Número da conta", example = "94088392")
+    @Schema(description = "Número da conta", examples = "94088392")
     @NotNull
     @Size(max = 20)
     @Pattern(regexp = "^\\d{8,20}$")
@@ -64,7 +64,7 @@ public record AccountDataDTO(
             [Restrição] Obrigatoriamente deve ser preenchido quando o campo `type` for diferente de conta pré-paga. Nos casos em que a conta pré-paga possua dígito, o envio é obrigatório.
             """,
         pattern = "[\\w\\W\\s]*",
-        example = "4"
+        examples = "4"
     )
     @Size(max = 1)
     @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
@@ -72,7 +72,7 @@ public record AccountDataDTO(
 
     @Schema(
         description = "Identifica de forma única  a conta do cliente, mantendo as regras de imutabilidade dentro da instituição transmissora.",
-        example = "92792126019929279212650822221989319252576"
+        examples = "92792126019929279212650822221989319252576"
     )
     @NotNull
     @Size(min = 1, max = 100)

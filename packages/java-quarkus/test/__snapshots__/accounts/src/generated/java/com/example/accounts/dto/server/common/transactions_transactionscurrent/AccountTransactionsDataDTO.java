@@ -15,7 +15,7 @@ public record AccountTransactionsDataDTO(
             O ideal é que o `transactionId` seja imutável.\s
             No entanto, o `transactionId` deve obedecer, no mínimo, as regras de imutabilidade propostas conforme tabela “Data de imutabilidade por tipo de transação” presente nas orientações desta API.
             """,
-        example = "TXpRMU9UQTROMWhZV2xSU1FUazJSMDl"
+        examples = "TXpRMU9UQTROMWhZV2xSU1FUazJSMDl"
     )
     @NotNull
     @Size(min = 1, max = 100)
@@ -37,7 +37,7 @@ public record AccountTransactionsDataDTO(
             Adicionalmente, o Banco Central pode determinar o formato de compartilhamento a ser adotado por uma instituição participante específica.
             """,
         pattern = "[\\w\\W\\s]*",
-        example = "Transferencia Enviada Lima Santos"
+        examples = "Transferencia Enviada Lima Santos"
     )
     @NotNull
     @Size(max = 200)
@@ -54,7 +54,7 @@ public record AccountTransactionsDataDTO(
             [Restrição] Este campo é de envio obrigatório caso o campo `type` seja definido como `OUTROS`.
             """,
         pattern = "[\\w\\W\\s]*",
-        example = "APLIC_FINANCEIRA"
+        examples = "APLIC_FINANCEIRA"
     )
     @Size(max = 144)
     @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
@@ -69,7 +69,7 @@ public record AccountTransactionsDataDTO(
             Data e hora original da transação que é informada nos canais digitais. Para lançamentos Futuros a data informada deve ser a data prevista de efetivação informada nos canais digitais. Caso a instituição não saiba o horário certo da efetivação, os valores hora, minuto, segundo e milissegundo, podem ser preenchidos com zero. Após a efetivação da transação, o campo deve ser preenchido com a data e a hora da efetivação da transação.
             """,
         pattern = "(^(\\d{4})-(1[0-2]|0?[1-9])-(3[01]|[12][0-9]|0?[1-9])T(?:[01]\\d|2[0123]):(?:[012345]\\d):(?:[012345]\\d)\\.(?:[0-9]){3}Z$)",
-        example = "2016-01-29T12:29:03.374Z"
+        examples = "2016-01-29T12:29:03.374Z"
     )
     @NotNull
     @Size(max = 24)
@@ -82,7 +82,7 @@ public record AccountTransactionsDataDTO(
 
             [Restrição] Quando o "type“ for preenchido com valor FOLHA_PAGAMENTO e a transmissora for a responsável pelo pagamento de salário (banco-folha), o partieCnpjCpf informado deve ser do empregador relacionado.
             """,
-        example = "43908445778"
+        examples = "43908445778"
     )
     @Size(max = 14)
     @Pattern(regexp = "^([0-9]{11}|[0-9A-Z]{12}[0-9]{2})$")
@@ -96,7 +96,7 @@ public record AccountTransactionsDataDTO(
 
             [RESTRIÇÃO] É de preenchimento obrigatório quando a instituição possuir o número-código.
             """,
-        example = "001"
+        examples = "001"
     )
     @Size(max = 3)
     @Pattern(regexp = "^\\d{3}$")
@@ -104,13 +104,13 @@ public record AccountTransactionsDataDTO(
 
     @Schema(
         description = "Código da Agência detentora da conta da pessoa envolvida na transação. (Agência é a dependência destinada ao atendimento aos clientes, ao público em geral e aos associados de cooperativas de crédito, no exercício de atividades da instituição, não podendo ser móvel ou transitória)",
-        example = "6272"
+        examples = "6272"
     )
     @Size(max = 4)
     @Pattern(regexp = "^\\d{4}$")
     String partieBranchCode,
 
-    @Schema(description = "Número da conta da pessoa envolvida na transação", example = "67890854360")
+    @Schema(description = "Número da conta da pessoa envolvida na transação", examples = "67890854360")
     @Size(max = 20)
     @Pattern(regexp = "^\\d{8,20}$")
     String partieNumber,
@@ -118,7 +118,7 @@ public record AccountTransactionsDataDTO(
     @Schema(
         description = "Dígito da conta da pessoa envolvida na transação",
         pattern = "[\\w\\W\\s]*",
-        example = "4"
+        examples = "4"
     )
     @Size(max = 1)
     @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")
@@ -132,7 +132,7 @@ public record AccountTransactionsDataDTO(
              - Para transações de `CREDITO` (entrada de recursos na conta): informar o ISPB da instituição de origem dos recursos.
              - Para transações de `DEBITO` (saída de recursos na conta): informar o ISPB da instituição de destino dos recursos. [RESTRIÇÃO] É de preenchimento   obrigatório quando existir informação de contraparte. \s
             """,
-        example = "00300300"
+        examples = "00300300"
     )
     @Pattern(regexp = "^[0-9A-Z]{8}$")
     String codeISPB

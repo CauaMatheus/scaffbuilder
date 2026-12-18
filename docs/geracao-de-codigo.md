@@ -5,7 +5,7 @@ implementação já estão em [decisions.md](decisions.md) (D2, D3, D4, D11, D12
 D21–D24, D30, D36, D37, D39, D40 e as novas D44 a D47). Este arquivo guarda só o mapa do
 código, como verificar e o que ainda falta.
 
-Última atualização: 2026-12-17.
+Última atualização: 2026-12-18.
 
 ## Estado
 
@@ -27,6 +27,7 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   enums de texto; um valor que não serve vira erro de quem mandou o dado.
 - o código gerado e o fonte do scaffbuilder estão em inglês; a tela, os problemas e os
   documentos continuam em português, e o texto das specs sai como veio (D50).
+- o código gerado não usa nada deprecated, e o `check:java` falha se usar (D51).
 
 ## Mapa do código
 

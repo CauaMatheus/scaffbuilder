@@ -12,7 +12,7 @@ public record MetaOnlyRequestDateTimeDTO(
         description = "Data e hora da consulta, conforme especificação RFC-3339, formato UTC.",
         implementation = String.class,
         format = "date-time",
-        example = "2021-05-21T08:30:00Z"
+        examples = "2021-05-21T08:30:00Z"
     )
     @NotNull
     @Size(max = 20)

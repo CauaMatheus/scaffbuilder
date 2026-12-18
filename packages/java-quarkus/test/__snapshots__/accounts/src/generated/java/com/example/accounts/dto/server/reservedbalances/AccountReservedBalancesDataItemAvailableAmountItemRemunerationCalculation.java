@@ -9,7 +9,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
     name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation",
     description = "Base de cálculo (dias úteis ou dias corridos)",
     enumeration = {"DIAS_UTEIS", "DIAS_CORRIDOS"},
-    example = "DIAS_UTEIS"
+    examples = "DIAS_UTEIS"
 )
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationCalculation {
     DIAS_UTEIS("DIAS_UTEIS"),

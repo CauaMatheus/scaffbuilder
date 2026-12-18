@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
           - Transação processando: a transação está em processamento, ou seja, o `transactionId` pode mudar.
         """,
     enumeration = {"TRANSACAO_EFETIVADA", "LANCAMENTO_FUTURO", "TRANSACAO_PROCESSANDO"},
-    example = "TRANSACAO_EFETIVADA"
+    examples = "TRANSACAO_EFETIVADA"
 )
 public enum EnumCompletedAuthorisedPaymentIndicator {
     TRANSACAO_EFETIVADA("TRANSACAO_EFETIVADA"),

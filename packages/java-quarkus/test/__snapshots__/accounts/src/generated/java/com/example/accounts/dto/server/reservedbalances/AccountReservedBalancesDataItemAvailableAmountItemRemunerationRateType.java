@@ -9,7 +9,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
     name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType",
     description = "Tipo da taxa de remuneração (linear ou exponencial)",
     enumeration = {"LINEAR", "EXPONENCIAL"},
-    example = "LINEAR"
+    examples = "LINEAR"
 )
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRateType {
     LINEAR("LINEAR"),

@@ -49,7 +49,7 @@ public record AccountsGetAccountsAccountIdBalancesParams(
             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
             minLength = 1,
             maxLength = 36,
-            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
         )
     )
     @NotNull

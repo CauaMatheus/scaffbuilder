@@ -9,7 +9,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
     name = "AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity",
     description = "Periodicidade da taxa de remuneração (mensal, anual, diário, semestral)",
     enumeration = {"MENSAL", "ANUAL", "DIARIO", "SEMESTRAL"},
-    example = "MENSAL"
+    examples = "MENSAL"
 )
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationRatePeriodicity {
     MENSAL("MENSAL"),

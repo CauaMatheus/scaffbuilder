@@ -11,7 +11,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(name = "AccountReservedBalancesDataItem")
 public record AccountReservedBalancesDataItemDTO(
-    @Schema(description = "Nome dado pelo usuário para a reserva", example = "Caixinha Paras Férias")
+    @Schema(description = "Nome dado pelo usuário para a reserva", examples = "Caixinha Paras Férias")
     @Size(min = 5, max = 248)
     @Pattern(regexp = "^[^\\s][\\w\\W\\s]*[^\\s]$")
     String reservedName,
@@ -21,7 +21,7 @@ public record AccountReservedBalancesDataItemDTO(
         implementation = String.class,
         format = "uuid",
         pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+        examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
     )
     @NotNull
     @Size(min = 1, max = 36)

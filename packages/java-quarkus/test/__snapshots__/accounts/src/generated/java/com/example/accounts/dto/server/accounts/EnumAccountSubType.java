@@ -14,7 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         Conta conjunta solidária - é a modalidade cujos titulares podem realizar movimentações de forma isolada, isto é, sem que seja necessária a autorização dos demais titulares
         """,
     enumeration = {"INDIVIDUAL", "CONJUNTA_SIMPLES", "CONJUNTA_SOLIDARIA"},
-    example = "INDIVIDUAL"
+    examples = "INDIVIDUAL"
 )
 public enum EnumAccountSubType {
     INDIVIDUAL("INDIVIDUAL"),

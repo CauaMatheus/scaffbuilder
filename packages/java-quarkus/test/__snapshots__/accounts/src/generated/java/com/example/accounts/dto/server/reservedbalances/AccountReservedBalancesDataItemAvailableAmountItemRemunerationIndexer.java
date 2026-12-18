@@ -22,7 +22,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         "PRE_FIXADO",
         "OUTROS"
     },
-    example = "CDI"
+    examples = "CDI"
 )
 public enum AccountReservedBalancesDataItemAvailableAmountItemRemunerationIndexer {
     CDI("CDI"),

@@ -211,6 +211,16 @@ describe('generated code quality', () => {
     }
     expect(unused).toEqual([]);
   });
+
+  it('writes schema examples in `examples`, since `example` is deprecated (MicroProfile OpenAPI 4)', () => {
+    const scenarios = [resumoScenario(), casosScenario(), ...(hasAccountsSpec() ? [accountsScenario()] : [])];
+    const deprecated = scenarios.flatMap((s) =>
+      generate(s)
+        .files.filter((f) => f.path.endsWith('.java'))
+        .flatMap((f) => [...f.content.matchAll(/@Schema\((?:[^()]|\([^()]*\))*\)/g)].filter((m) => /\bexample = /.test(m[0])).map(() => f.path)),
+    );
+    expect(deprecated).toEqual([]);
+  });
 });
 
 describe('streaming (D30)', () => {

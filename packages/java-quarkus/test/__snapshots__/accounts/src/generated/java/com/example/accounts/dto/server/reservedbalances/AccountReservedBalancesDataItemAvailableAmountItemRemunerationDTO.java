@@ -18,7 +18,7 @@ public record AccountReservedBalancesDataItemAvailableAmountItemRemunerationDTO(
             [Restrição] Campo de preenchimento obrigatório pelas participantes quando campo `postFixedIndexerPercentage` não for preenchido
             """,
         format = "double",
-        example = "0.300000"
+        examples = "0.300000"
     )
     @Size(min = 8, max = 8)
     @Pattern(regexp = "^\\d{1}\\.\\d{6}$")
@@ -31,7 +31,7 @@ public record AccountReservedBalancesDataItemAvailableAmountItemRemunerationDTO(
             [Restrição] Campo de preenchimento obrigatório pelas participantes quando campo `preFixedRate` não for preenchido
             """,
         format = "double",
-        example = "0.300000"
+        examples = "0.300000"
     )
     @Size(min = 8, max = 8)
     @Pattern(regexp = "^\\d{1}\\.\\d{6}$")
@@ -60,7 +60,7 @@ public record AccountReservedBalancesDataItemAvailableAmountItemRemunerationDTO(
             [Restrição] Campo de preenchimento obrigatório pelas participantes quando houver `Outros` no campo `indexer`
             """,
         pattern = "[\\w\\W\\s]*",
-        example = "Dólar"
+        examples = "Dólar"
     )
     @Size(max = 50)
     @Pattern(regexp = "(?s).*(?:[\\w\\W\\s]*).*")

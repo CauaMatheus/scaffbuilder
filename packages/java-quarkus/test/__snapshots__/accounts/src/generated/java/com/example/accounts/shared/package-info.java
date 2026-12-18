@@ -168,7 +168,7 @@
                     type = SchemaType.STRING,
                     format = "date",
                     maxLength = 10,
-                    example = "2021-05-21"
+                    examples = "2021-05-21"
                 )
             ),
             @Parameter(
@@ -197,7 +197,7 @@
                     type = SchemaType.STRING,
                     format = "date",
                     maxLength = 10,
-                    example = "2021-05-21"
+                    examples = "2021-05-21"
                 )
             )
         },
@@ -207,7 +207,7 @@
                 Cabeçalho que indica a versão implementada da API pela instituição. Deve ser  preenchido de forma completa, por exemplo: x-v: 1.0.2
                 """,
             required = true,
-            schema = @Schema(type = SchemaType.STRING, pattern = "^\\d+\\.\\d+\\.\\d+$", example = "1.0.0")
+            schema = @Schema(type = SchemaType.STRING, pattern = "^\\d+\\.\\d+\\.\\d+$", examples = "1.0.0")
         ),
         responses = {
             @APIResponse(
@@ -296,7 +296,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")
@@ -320,7 +320,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")
@@ -344,7 +344,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")
@@ -368,7 +368,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")
@@ -392,7 +392,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")
@@ -416,7 +416,7 @@
                             format = "uuid",
                             pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
                             maxLength = 36,
-                            example = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
+                            examples = "d78fc4e5-37ca-4da3-adf2-9b082bf92280"
                         )
                     ),
                     @Header(name = "x-v", ref = "X-V")

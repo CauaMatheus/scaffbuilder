@@ -13,7 +13,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         Pessoa Jurídica - Informar CNPJ no campo “partieCnpjCpf”.
         """,
     enumeration = {"PESSOA_NATURAL", "PESSOA_JURIDICA"},
-    example = "PESSOA_NATURAL"
+    examples = "PESSOA_NATURAL"
 )
 public enum EnumPartiePersonType {
     PESSOA_NATURAL("PESSOA_NATURAL"),

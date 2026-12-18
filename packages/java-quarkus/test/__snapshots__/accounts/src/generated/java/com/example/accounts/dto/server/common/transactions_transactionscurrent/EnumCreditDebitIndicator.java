@@ -13,7 +13,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
         Crédito (no extrato) Em um extrato bancário, os créditos, marcados com a letra “C” ao lado do valor registrado, informam as entradas de dinheiro na conta-corrente.
         """,
     enumeration = {"CREDITO", "DEBITO"},
-    example = "DEBITO"
+    examples = "DEBITO"
 )
 public enum EnumCreditDebitIndicator {
     CREDITO("CREDITO"),

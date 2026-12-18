@@ -40,6 +40,15 @@ function valueText(value: unknown): JValue | undefined {
   return str(typeof value === 'string' ? value : JSON.stringify(value));
 }
 
+/**
+ * The example of a `@Schema`, in `examples`: `example` is deprecated since MicroProfile OpenAPI 4.
+ * For an OpenAPI 3.0 document, smallrye writes the first one as the schema's `example`.
+ */
+function schemaExamples(value: unknown): JValue | undefined {
+  const text = valueText(value);
+  return text ? arr([text]) : undefined;
+}
+
 function extensions(file: JavaFile, values: Extensions | undefined): JValue | undefined {
   const entries = Object.entries(values ?? {});
   if (entries.length === 0) return undefined;
@@ -88,7 +97,7 @@ export function valueSchema(ctx: JavaContext, ref: TypeRef, file: JavaFile): JVa
         ['exclusiveMaximum', flag(c.exclusiveMaximum)],
         ['multipleOf', integer(c.multipleOf)],
         ['defaultValue', valueText(c.default)],
-        ['example', valueText(ref.example)],
+        ['examples', schemaExamples(ref.example)],
         ['nullable', flag(ref.nullable)],
         ['extensions', extensions(file, ref.extensions)],
       ]);
@@ -103,7 +112,7 @@ export function valueSchema(ctx: JavaContext, ref: TypeRef, file: JavaFile): JVa
         ['minItems', integer(c.minItems)],
         ['maxItems', integer(c.maxItems)],
         ['uniqueItems', flag(c.uniqueItems)],
-        ['example', valueText(ref.example)],
+        ['examples', schemaExamples(ref.example)],
         ['nullable', flag(ref.nullable)],
       ]);
     }
@@ -113,7 +122,7 @@ export function valueSchema(ctx: JavaContext, ref: TypeRef, file: JavaFile): JVa
         ['type', schemaType(file, 'object')],
         ['description', optStr(ref.description)],
         ['additionalProperties', values ? lit(values) : undefined],
-        ['example', valueText(ref.example)],
+        ['examples', schemaExamples(ref.example)],
         ['nullable', flag(ref.nullable)],
       ]);
     }
@@ -157,7 +166,7 @@ export function propertySchema(ctx: JavaContext, property: PropertyInfo, file: J
     attrs.push(['uniqueItems', flag(c.uniqueItems)], ['defaultValue', valueText(c.default)]);
   }
   attrs.push(
-    ['example', valueText(ref.example)],
+    ['examples', schemaExamples(ref.example)],
     ['nullable', flag(ref.nullable)],
     // Required and nullable gets no @NotNull (D36), so smallrye does not mark it as required.
     ['required', flag(model.required && ref.nullable === true)],
@@ -177,7 +186,7 @@ export function typeSchema(ctx: JavaContext, dto: DtoInfo, file: JavaFile): JVal
     ['name', str(type.originalName ?? type.name)],
     ['description', optStr(type.description)],
   ];
-  const tail: Array<[string, JValue | undefined]> = [['example', valueText(type.example)], ['extensions', extensions(file, type.extensions)]];
+  const tail: Array<[string, JValue | undefined]> = [['examples', schemaExamples(type.example)], ['extensions', extensions(file, type.extensions)]];
   switch (dto.form) {
     case 'record':
     case 'class': {
