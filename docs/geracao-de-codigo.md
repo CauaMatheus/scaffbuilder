@@ -27,7 +27,8 @@ A geração funciona de ponta a ponta para o alvo Java 25 + Quarkus 3.40:
   enums de texto; um valor que não serve vira erro de quem mandou o dado.
 - o código gerado e o fonte do scaffbuilder estão em inglês; a tela, os problemas e os
   documentos continuam em português, e o texto das specs sai como veio (D50).
-- o código gerado não usa nada deprecated, e o `check:java` falha se usar (D51).
+- o código gerado não usa nada deprecated, e o `check:java` falha se usar (D51); enums cujos
+  valores já são nomes de constante saem como enums simples (D18).
 
 ## Mapa do código
 

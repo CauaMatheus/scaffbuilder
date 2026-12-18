@@ -17,6 +17,7 @@ import type {
 } from '@scaffbuilder/core';
 import { ann, arr, lit, optStr, render, str, type JValue } from './annotations.ts';
 import { patternKeptAsIs } from './constraints.ts';
+import { isPlainEnum } from './enums.ts';
 import type { DtoInfo, JavaContext, PropertyInfo } from './context.ts';
 import { JavaFile, javaPath, javaSource } from './java.ts';
 
@@ -198,7 +199,8 @@ export function typeSchema(ctx: JavaContext, dto: DtoInfo, file: JavaFile): JVal
       return ann(Schema, [
         ...common,
         ['type', type.base === 'string' ? undefined : schemaType(file, type.base)],
-        ['enumeration', arr(type.values.map((v) => str(String(v))))],
+        // A plain enum's constants are its values, and smallrye reads them from the Java enum.
+        ['enumeration', isPlainEnum(type) ? undefined : arr(type.values.map((v) => str(String(v))))],
         ...tail,
       ]);
     }

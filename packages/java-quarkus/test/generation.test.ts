@@ -212,6 +212,22 @@ describe('generated code quality', () => {
     expect(unused).toEqual([]);
   });
 
+  it('generates a plain enum when the values are already constant names (D18)', () => {
+    const resumo = generate(resumoScenario());
+    const plain = file(resumo, '/LancamentoNatureza.java');
+    expect(plain).toContain('public enum LancamentoNatureza {\n    CREDITO,\n    DEBITO\n}');
+    expect(plain).not.toContain('fromValue');
+    expect(plain).not.toContain('enumeration');
+    // Enum to enum between two plain enums goes through the constant name.
+    expect(file(resumo, '/ResumoMapper.java')).toContain('LancamentoNatureza.valueOf(v.name())');
+    // Without this, Jackson would accept a plain enum constant's index (0, "1") as a value (D42).
+    expect(file(resumo, '/JacksonCustomizer.java')).toContain('mapper.enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);');
+
+    const withValues = file(generate(casosScenario()), '/ResponseEnum.java');
+    expect(withValues).toContain('SIM("sim")');
+    expect(withValues).toContain('public static ResponseEnum fromValue(String value)');
+  });
+
   it('writes schema examples in `examples`, since `example` is deprecated (MicroProfile OpenAPI 4)', () => {
     const scenarios = [resumoScenario(), casosScenario(), ...(hasAccountsSpec() ? [accountsScenario()] : [])];
     const deprecated = scenarios.flatMap((s) =>

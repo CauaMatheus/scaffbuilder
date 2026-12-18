@@ -530,6 +530,7 @@ public final class UtcDateTime {
       ctx,
       'JacksonCustomizer',
       [
+        'com.fasterxml.jackson.databind.DeserializationFeature',
         'com.fasterxml.jackson.databind.ObjectMapper',
         'com.fasterxml.jackson.databind.module.SimpleModule',
         'io.quarkus.jackson.ObjectMapperCustomizer',
@@ -538,8 +539,8 @@ public final class UtcDateTime {
       ],
       `
 /**
- * Registers the {@link UtcDateTime} date format in the ObjectMapper used by the resources and
- * the clients.
+ * Adjusts the ObjectMapper used by the resources and the clients: the {@link UtcDateTime} date
+ * format (D24), and enums read only by their values (D42).
  */
 @Singleton
 public class JacksonCustomizer implements ObjectMapperCustomizer {
@@ -556,6 +557,8 @@ public class JacksonCustomizer implements ObjectMapperCustomizer {
         module.addSerializer(LocalDateTime.class, new UtcDateTime.Serializer());
         module.addDeserializer(LocalDateTime.class, new UtcDateTime.Deserializer());
         mapper.registerModule(module);
+        // Without this, a plain enum also accepts its constant's index (0, "1") as a value.
+        mapper.enable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
     }
 }
 `,

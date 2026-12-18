@@ -20,7 +20,7 @@ import {
 } from '@scaffbuilder/core';
 import type { ApiInfo, ClassRef, JavaContext } from './context.ts';
 import { JavaFile, stringLiteral } from './java.ts';
-import { enumConstants } from './models.ts';
+import { enumConstants, enumFrom, enumValue } from './enums.ts';
 import { transformValue } from './transforms.ts';
 
 /** List being iterated: inside it, item fields start from `item`. */
@@ -129,7 +129,7 @@ function failingConversion(x: Expressions, from: string, to: string, target: Typ
         return `${f.use('java.util.UUID')}.fromString(t.trim())`;
     }
     const dto = target.kind === 'named' ? targetApi.dtos.get(target.name) : undefined;
-    if (dto?.form === 'enum' && (dto.type as EnumType).base === 'string') return `${f.use(dto.ref.fqn)}.fromValue(t)`;
+    if (dto?.form === 'enum' && (dto.type as EnumType).base === 'string') return enumFrom(dto.type as EnumType, f.use(dto.ref.fqn), 't');
     return undefined;
   }
   // Functions, so the BigDecimal import is only registered when the conversion is used.
@@ -322,7 +322,10 @@ export class Expressions {
     const targetDto = target.kind === 'named' ? targetApi.dtos.get(target.name) : undefined;
 
     if (destination === 'String') {
-      if (sourceDto?.form === 'enum') return map((sourceDto.type as EnumType).base === 'string' ? `${v}.value()` : `String.valueOf(${v}.value())`);
+      if (sourceDto?.form === 'enum') {
+        const from = sourceDto.type as EnumType;
+        return map(from.base === 'string' ? enumValue(from, v) : `String.valueOf(${enumValue(from, v)})`);
+      }
       if (source === 'LocalDateTime') return map(`${this.file.use(this.ctx.shared('UtcDateTime').fqn)}.format(${v})`);
       if (source === 'BigDecimal') return map(`${v}.toPlainString()`);
       if (TO_STRING.has(source)) return map(`${v}.toString()`);
@@ -336,7 +339,7 @@ export class Expressions {
       const from = sourceDto.type as EnumType;
       const to = targetDto.type as EnumType;
       if (from.base === to.base && from.values.every((x) => to.values.includes(x))) {
-        return map(`${this.file.use(targetDto.ref.fqn)}.fromValue(${v}.value())`);
+        return map(enumFrom(to, this.file.use(targetDto.ref.fqn), enumValue(from, v)));
       }
       return this.todo(
         {

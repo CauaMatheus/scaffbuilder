@@ -15,7 +15,7 @@ import {
 import type { ApiInfo } from './context.ts';
 import type { Expressions, Scope, TodoReason, Value } from './expressions.ts';
 import { javaIdentifier, javaTypeName, stringLiteral } from './java.ts';
-import { enumConstants } from './models.ts';
+import { enumConstants } from './enums.ts';
 
 const cache = new WeakMap<Flow, Map<string, TransformAnalysis>>();
 

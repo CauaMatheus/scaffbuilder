@@ -48,7 +48,7 @@ public class ResumoMapper {
         return new LancamentoDTO(
                 Nulls.get(item, v -> v.id()),
                 Nulls.get(Nulls.get(item, v -> v.valor()), v -> v.valor()),
-                Nulls.get(Nulls.get(item, v -> v.natureza()), v -> LancamentoNatureza.fromValue(v.value())),
+                Nulls.get(Nulls.get(item, v -> v.natureza()), v -> LancamentoNatureza.valueOf(v.name())),
                 Nulls.get(item, v -> v.descricao()),
                 Nulls.get(item, v -> v.dataHora()));
     }

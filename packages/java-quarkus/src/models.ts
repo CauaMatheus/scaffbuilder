@@ -5,7 +5,8 @@ import type { ArtifactGenerator, EnumType, GeneratedFile, UnionType } from '@sca
 import { annotatedType, constraintAnnotations } from './constraints.ts';
 import type { ApiInfo, DtoInfo, JavaContext } from './context.ts';
 import { render } from './annotations.ts';
-import { constantName, javadoc, javaSource, JavaFile, stringLiteral } from './java.ts';
+import { enumConstants, isPlainEnum } from './enums.ts';
+import { javadoc, javaSource, JavaFile, stringLiteral } from './java.ts';
 import { propertySchema, typeSchema } from './openapi.ts';
 
 const JACKSON = 'com.fasterxml.jackson.annotation';
@@ -129,17 +130,16 @@ function enumLiteral(type: EnumType, value: string | number | boolean): string {
   return String(value);
 }
 
-export function enumConstants(type: EnumType): Array<{ name: string; value: string | number | boolean }> {
-  const used = new Set<string>();
-  return type.values.map((value) => {
-    let name = constantName(value);
-    for (let i = 2; used.has(name); i++) name = `${constantName(value)}_${i}`;
-    used.add(name);
-    return { name, value };
-  });
+function plainEnumBody(dto: DtoInfo, type: EnumType, annotations: string): string {
+  const list = enumConstants(type).map((c) => `    ${c.name}`).join(',\n');
+  return `${annotations}public enum ${dto.ref.name} {
+${list}
+}
+`;
 }
 
 function enumBody(dto: DtoInfo, type: EnumType, file: JavaFile, annotations: string): string {
+  if (isPlainEnum(type)) return plainEnumBody(dto, type, annotations);
   const valueType = ENUM_VALUE_TYPE[type.base];
   const constants = enumConstants(type);
   const name = dto.ref.name;
